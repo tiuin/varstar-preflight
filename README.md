@@ -50,7 +50,7 @@ report.to_json("report.json")
 
 ## Data Sources & Terms
 
-VSX (VizieR `B/vsx/vsx` or local snapshot), Gaia DR3/DR4, and IMCCE SkyBoT remain governed by their own licenses, terms, and citation rules.
+VSX (via VizieR `B/vsx/vsx`), Gaia DR3/DR4, and IMCCE SkyBoT remain governed by their own licenses, terms, and citation rules, not by Apache-2.0. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE). This repository contains no catalog data: tests are synthetic, and real-object test data is kept outside the repository and referenced by URL. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License & Disclaimer
 

@@ -8,6 +8,7 @@
 ## 1. Testing Principles
 
 - Public, reproducible data only; zero scraping of `aavso.org`.
+- The repository contains only synthetic test data (Apache-2.0, original). Real catalog/service responses are never committed: they live in a local directory outside the repository, and the repository holds only reference notes pointing to them (§5).
 - Default CI is strictly offline (`pytest -m "not network"`). Live API checks are opt-in via `@pytest.mark.network`.
 - Missing optional inputs, timeouts, HTTP 429/5xx, or `--offline` cache misses must return `NOT_CHECKED` (or `MANUAL_REVIEW` where specified), never silent `PASS`.
 - False `FAIL`s on clean objects are high-severity defects.
@@ -18,8 +19,10 @@
 ## 2. Test Layers & Layout
 
 - `tests/unit/`: Coordinate normalization, epoch propagation math, flux-contamination ratios, alias proximity, config hashing, `AuditReport` schema validation, AST boundary checks. Numeric helpers (propagation, separation, flux ratio, alias candidates) must cover: zero-PM and zero-Δt identity; forward-then-back propagation within a stated tolerance; RA wrap at 0°/360° and dec near ±90°; flux ratio vs Δmag consistency ($r = 10^{-0.4\,\Delta m}$); alias candidates against hand-computed values from the one shared frequency-space helper used by both `PERIOD_ALIAS` tests (e.g. $P = 0.3$ d with the sidereal window gives 0.42907 d and 0.23062 d), and a non-positive alias frequency yields no candidate; proper-motion track: zero PM gives a single point, the tangent-plane minimum distance matches brute-force sampling of the track within a stated tolerance, and `best_match_epoch_jyear` lies inside `vsx_track_epoch_range_jyear`; target query radius grows with `|coord_epoch - ref_epoch|` and respects `target_query_radius_cap_arcsec`; missing or non-positive flux yields "missing", never `inf`. Tolerances are explicit in each test.
-- `tests/golden/`: Curated YAML/JSON cases replaying recorded fixture bundles with strict `check_id` and `severity` assertions.
-- `tests/fixtures/<case_id>/`: Sanitized, pinned fixture bundles (no auth headers, cookies, or local machine paths).
+- `tests/golden/`: Curated YAML/JSON cases replaying synthetic fixture bundles with strict `check_id` and `severity` assertions. Runs in default CI.
+- `tests/fixtures/<case_id>/`: Synthetic fixture bundles built from scratch in the source's response format, with clearly synthetic identifiers (e.g. `TEST J123456.7+123456`, `MOCK_OBJ_001`, Gaia `source_id`s from a reserved fake range). Every `manifest.json` has `synthetic: true`.
+- `tests/real/cases/<case_id>.yaml`: committed **reference notes** for real-object cases (§5): query URLs, release, retrieval date, response checksums, input, and expected severities. No catalog content.
+- `tests/real/`: runner for the reference notes, marked `@pytest.mark.real_data`; reads responses from `$VSXLINT_REAL_DATA_DIR/<case_id>/` and skips when the variable is unset. Never runs in CI.
 - `tests/integration/`: End-to-end `audit()` runs with mock/cached adapters; opt-in live-API smoke tests marked `@pytest.mark.network`.
 
 ---
@@ -38,10 +41,10 @@ Required golden categories:
 6. **Incomplete inputs:** Missing amplitude, band, survey, or `variability_kind`; `periodic` without period or `ephemeris_epoch_bjd_tdb`; `aperiodic` without peak epoch -> `COMPLETENESS` `WARN` with `metrics.missing_fields` exact; dependent checks `NOT_CHECKED`/`INPUT_MISSING`; no crashes. Also: `periodic` with no peak epoch and `aperiodic` with no period -> `COMPLETENESS` `PASS` (fields not required for the kind).
 7. **SSO & outage cases:** Matching asteroid epoch (`WARN`), empty SkyBoT result (`PASS`), and timeout/429/5xx/`--offline` miss (`NOT_CHECKED` with the matching `reason_code`, `cache_status` recorded). With `period_days` given and VSX unavailable, `PERIOD_ALIAS` is `NOT_CHECKED` with VSX's `reason_code` unless test (a) gives `WARN`.
 8. **Target resolution failures:** no Gaia source, two sources inside `target_ambiguity_arcsec`, and 2-parameter solution without PM -> never `PASS` on `VSX_CROSSMATCH`/`PSF_CONTAMINATION` (SPEC §3.2). At least one case runs through the CLI and asserts exit code `4` (overall `MANUAL_REVIEW`, no `FAIL`).
-9. **Cache states & retries:** `FETCHED`, `HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`, and `allow_stale_offline=false`; any finding with a `STALE_*` record in `provenance.sources` is never `PASS`. Retry branches with a fake sleep: success on attempt N, exhaustion (last failure's `reason_code`, `attempts` asserted), 429 with `Retry-After`, non-retryable 4xx (exactly 1 attempt), malformed body (`BAD_RESPONSE`, exactly 1 attempt). Mostly unit-level with an injected clock.
+9. **Cache states & retries:** `FETCHED`, `HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`, and `allow_stale_offline=false`; any finding with a `STALE_*` record in `provenance.sources` is never `PASS`. Retry branches with a fake sleep: success on attempt N, exhaustion (last failure's `reason_code`, `attempts` asserted), 429 with `Retry-After`, non-retryable 4xx (exactly 1 attempt), malformed body (`BAD_RESPONSE`, exactly 1 attempt), `min_request_interval_s` respected between consecutive requests, and the `User-Agent` header carries no user or machine details. Mostly unit-level with an injected clock.
 10. **Boundary rejection:** `NaN`/`inf`, RA/Dec out of range, non-positive period/radius/amplitude, `survey` and `radius_arcsec` together, light-curve CSV with a time column other than `time_mjd_utc` or with `NaN` values, unknown `variability_kind`, `gaia_release="DR4"` while disabled -> `ValueError` (CLI exit code 2).
 
-Provenance of cases: positive, PM, blend, and alias cases come from real objects recorded once via `tests/tools/record_fixture.py` (network-marked, writes the `manifest.json`). Failure/outage/cache cases (and the slice-1 cases below) may use synthetic fixtures, labeled `synthetic: true` in `manifest.json`. At most 1/3 of the golden set may be synthetic.
+Provenance of cases: the committed golden set is 100% synthetic, and every category 1-8 and 10 has synthetic cases (a synthetic star with known proper motion exercises propagation as well as a real one). Real-object cases (positive, high-PM, blend, alias, clean negative controls) are additionally kept as reference notes (§5) and run locally before releases; they check the tool against real catalog behavior, which synthetic data cannot.
 
 ---
 
@@ -61,10 +64,10 @@ input:
   amplitude_mag: 0.4
   peak_epoch_mjd_utc: null
   offline: true
-fixture_bundle: tests/fixtures/pm_high_001
+fixture_bundle: tests/fixtures/pm_high_001   # synthetic: true
 pinned_snapshots:
-  vsx: vizier-B-vsx-vsx-2026-12-01
-  gaia: gaiadr3-tap-fixture-v1
+  vsx: synthetic-vsx-v1
+  gaia: synthetic-gaiadr3-v1
 expected:
   VSX_CROSSMATCH: {severity: FAIL, metrics: {matched_only_after_propagation: true}}
   PSF_CONTAMINATION: PASS
@@ -78,18 +81,40 @@ Rules: a case has either `expected` + `expected_overall`, or `expected_error: Va
 
 ---
 
-## 5. Fixture Pinning & Redaction
+## 5. Fixtures & Real-Object Reference Notes
 
-- Store catalog/API responses under `tests/fixtures/<case_id>/` with a `manifest.json` recording `source`, `release_or_snapshot`, `captured_at_utc`, and SHA-256 checksums.
-- Strip headers, tokens, user paths, and volatile server metadata before committing.
-- Re-record fixtures only when intentionally updating snapshot versions; note the `TP-NN` ID in the commit message.
+**Synthetic fixtures (committed).** Stored under `tests/fixtures/<case_id>/` with a `manifest.json` recording `synthetic: true`, the format version it imitates (e.g. `release_or_snapshot: synthetic-gaiadr3-v1`), and SHA-256 checksums. Values and identifiers are invented, never copied or derived from real records.
+
+**Real-object data (never committed).** `tests/tools/record_fixture.py` (network-marked) queries the live services for one case and writes the raw responses plus a `manifest.json` into `$VSXLINT_REAL_DATA_DIR/<case_id>/`, a directory outside the repository organized however the maintainer likes. It also writes or updates the committed reference note `tests/real/cases/<case_id>.yaml`:
+
+```yaml
+id: real_pm_high_001
+description: High-PM VSX entry matched only after propagation
+object: <designation as used in the source catalog>
+sources:
+  - source: gaia
+    release_or_snapshot: gaiadr3
+    query_url: <exact TAP/cone query URL>
+    retrieved_at_utc: "2026-12-01T00:00:00Z"
+    sha256: <checksum of the stored response>
+  - source: vsx
+    release_or_snapshot: <VizieR B/vsx/vsx release date>
+    query_url: <exact VizieR query URL>
+    retrieved_at_utc: "2026-12-01T00:00:00Z"
+    sha256: <checksum>
+input: {ra: ..., dec: ..., coord_epoch_mjd_utc: ...}   # audit() keyword names
+expected: {...}             # same rules as §4
+expected_overall: FAIL
+```
+
+The note holds references, checksums, inputs, and our expected outputs; it never holds response content. The runner fails (not skips) if a stored response's checksum differs from the note, telling the maintainer to re-record. Strip headers, tokens, and user paths from stored responses. Re-record only when intentionally updating a release; note the `TP-NN` ID in the commit message.
 
 ---
 
 ## 6. Target Sizes & Commands
 
 - **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8, plus category 10; category 9 is unit-level). Slice 1 (no network adapters) covers categories 6 and 10 only: its cases run with `offline: true` and an empty fixture bundle, so Gaia/VSX/SkyBoT-backed checks are honestly `NOT_CHECKED`/`OFFLINE_MISS` (or `INPUT_MISSING` where an input is absent, which takes precedence because no query is attempted). The same cases stay valid unchanged once real adapters land. Category 5 starts in slice 2 and the rest follow with their adapters (see `BACKLOG.md` Working Notes).
-- **MVP release gate:** 20–40 golden cases; 100% expected severity match.
+- **MVP release gate:** 20–40 synthetic golden cases in CI, plus at least one real-object reference case per category 1-5 run locally; 100% expected severity match on both.
 
 ```bash
 # Default CI (offline, deterministic)
@@ -100,6 +125,9 @@ pytest tests/golden/ -m "not network" -v
 
 # Opt-in live API smoke tests
 pytest -m network -v
+
+# Local real-object reference cases (data outside the repo)
+VSXLINT_REAL_DATA_DIR=/path/to/real-data pytest tests/real/ -m real_data -v
 ```
 
 ---
@@ -110,4 +138,5 @@ pytest -m network -v
 - Identical inputs, injected `now`, `config_hash`, and pinned fixture snapshots produce byte-identical `AuditReport` JSON (a test serializes twice and compares). `tool_version` is the one field masked in frozen-report regression files.
 - Frozen-report regression files (TP-29) are regenerated only by an explicit `--update-golden` flag and the diff is reviewed; they never auto-update in CI.
 - Boundary rules in `AGENTS.md` are enforced by an AST test that runs in the default suite.
-- Every report in tests must include non-empty `schema_version`, `config_hash`, `disclaimer`, and per-finding `provenance` with `thresholds` and `sources` keys.
+- A test fails if any `tests/fixtures/*/manifest.json` lacks `synthetic: true`, or if a tracked file under `tests/real/` is anything other than a reference note or the runner.
+- Every report in tests must include non-empty `schema_version`, `config_hash`, `disclaimer`, and per-finding `provenance` with `thresholds` and `sources` keys; `citations` has exactly one record per source appearing in any finding's `provenance.sources`.

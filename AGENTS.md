@@ -38,8 +38,16 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 - Reports are deterministic: timings (`elapsed_ms`) and other volatile values go to logs only, never into `AuditReport`/provenance. Use the SPEC §4 field names (`release_or_snapshot`, `parameters`), not synonyms.
 - Logging: stdlib `logging` with module loggers and explicit levels. The library never configures handlers or prints; only `cli` configures logging, to stderr. No secrets/headers in logs or fixtures.
 
+## Data Licensing
+Code is Apache-2.0; external catalogs and services (AAVSO VSX, ESA Gaia, IMCCE SkyBoT, CDS VizieR, and others such as SIMBAD) are not, and have their own terms. Keep the two separate:
+- Never commit real catalog or service data: no dumps, VOTables, CSV extracts, or recorded responses. Real-object test data lives only in `$VSXLINT_REAL_DATA_DIR` outside the repository; the repository holds reference notes (`tests/real/cases/`) with query URLs and checksums, never content (TESTING §5).
+- Committed fixtures and examples are synthetic: built from scratch in the source's format, with clearly fake identifiers (`TEST J123456.7+123456`, `MOCK_OBJ_001`), so they are original and Apache-2.0. Do not derive them from real records.
+- Write comments, docstrings, and messages in original prose; do not paste text from provider documentation (VSX FAQ, Gaia data model, IVOA/IMCCE specs). Link to it instead.
+- Runtime queries follow SPEC §5 (standard endpoints, generic `User-Agent`, `min_request_interval_s`). Reports carry provider acknowledgments via `citations` (SPEC §4), text taken only from the verified packaged files.
+
 ## Fixtures & IO
-- Offline tests must use deterministic fixtures under `tests/fixtures/` with no live network calls.
+- Offline tests must use deterministic synthetic fixtures under `tests/fixtures/` with no live network calls.
+- Tests reading real-object data carry `@pytest.mark.real_data` and skip when `VSXLINT_REAL_DATA_DIR` is unset.
 - Live API tests must carry `@pytest.mark.network`.
 - Non-network tests run with sockets disabled (`pytest-socket`, configured in `pyproject.toml`).
 - Tests inject `now` into `audit()`; no test may depend on wall-clock time (cache TTLs would make fixtures expire).
@@ -52,7 +60,7 @@ Run all four (do not short-circuit) and report each exit status:
 3. `mypy src/vsxlint`
 4. `pytest -m "not network"`
 
-Docs-only exemption: if the diff touches only `*.md`, `LICENSE`, or `NOTICE`, report each of the four as `not applicable: docs-only change` (still list all four; never omit them silently). Any diff touching other files runs all four, with no exemption, once `pyproject.toml` exists.
+Docs-only exemption: if the diff touches only `*.md`, `LICENSE`, or `NOTICE` (reference notes under `tests/real/cases/` are test data, not docs), report each of the four as `not applicable: docs-only change` (still list all four; never omit them silently). Any diff touching other files runs all four, with no exemption, once `pyproject.toml` exists.
 
 Stop conditions:
 - If a test fails, fix the code or document the exact failure; do not weaken assertions or delete golden cases to pass.

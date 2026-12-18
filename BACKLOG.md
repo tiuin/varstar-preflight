@@ -40,10 +40,10 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-18:** `COMPLETENESS` check (required fields keyed on user-declared `variability_kind` per SPEC §3.2; `ephemeris_epoch_bjd_tdb` presence only, no time-scale conversion)
 
 ### 4. Report System
-- [ ] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
+- [x] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
 - [ ] **TP-20:** Human-readable terminal summary with mandatory disclaimer
 - [ ] **TP-21:** Optional Markdown snippet suitable for VSX submission notes
-- [ ] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
+- [x] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 
 ### 5. Optional Plots (`--plots`)
 - [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle (`matplotlib` in optional `plots` extra, lazy import)

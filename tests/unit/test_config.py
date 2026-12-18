@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from vsxlint.config import DEFAULT_CONFIG_RESOURCE, Config, Source, load_config
-from vsxlint.models import Survey
+from vsxlint.config import DEFAULT_CONFIG_RESOURCE, Config, load_config
+from vsxlint.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.

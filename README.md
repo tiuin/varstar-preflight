@@ -59,7 +59,10 @@ vsxlint --ra 123.456 --dec -45.678 --survey ZTF --json report.json --plots plots
 The same audit from Python:
 
 ```python
+from pathlib import Path
+
 from vsxlint import audit
+from vsxlint.report import format_summary
 
 report = audit(
     ra=123.456,
@@ -70,8 +73,8 @@ report = audit(
     amplitude_mag=0.35,
     band="g",
 )
-print(report.summary())
-report.to_json("report.json")
+print(format_summary(report))
+Path("report.json").write_text(report.to_json(), encoding="utf-8")
 ```
 
 ## Reading a report

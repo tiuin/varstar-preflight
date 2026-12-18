@@ -12,7 +12,6 @@ from __future__ import annotations
 import hashlib
 import json
 import tomllib
-from enum import StrEnum
 from importlib import resources
 from pathlib import Path
 from typing import Annotated, Any, Generic, Self, TypeVar
@@ -26,14 +25,6 @@ PositiveInt = Annotated[int, Field(gt=0)]
 T = TypeVar("T")
 
 
-class Source(StrEnum):
-    """External services with their own cache, timeout and retry settings."""
-
-    VSX = "vsx"
-    GAIA = "gaia"
-    SKYBOT = "skybot"
-
-
 class FrozenConfigModel(BaseModel):
     """Immutable, no type coercion, no unknown keys, no NaN or infinity."""
 
@@ -43,14 +34,20 @@ class FrozenConfigModel(BaseModel):
 
 
 class PerSource(FrozenConfigModel, Generic[T]):
-    """One value per external source; every source must be given."""
+    """One value per external source; every source must be given.
+
+    Field names are the source names (``vsxlint.models.Source`` values).
+    """
 
     vsx: T
     gaia: T
     skybot: T
 
-    def get(self, source: Source) -> T:
-        value: T = getattr(self, source.value)
+    def get(self, source: str) -> T:
+        """Value for a source name such as ``"gaia"`` or ``Source.GAIA``."""
+        if source not in type(self).model_fields:
+            raise KeyError(source)
+        value: T = getattr(self, source)
         return value
 
 
@@ -149,7 +146,7 @@ class Config(FrozenConfigModel):
             )
         if self.flux_ratio_warn > self.flux_ratio_fail:
             problems.append("flux_ratio_warn > flux_ratio_fail")
-        for source in Source:
+        for source in PerSource.model_fields:
             if self.total_budget_s.get(source) < self.timeout_s.get(source):
                 problems.append(f"total_budget_s.{source} < timeout_s.{source}")
         if problems:

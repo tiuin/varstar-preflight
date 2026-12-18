@@ -9,15 +9,25 @@ Leaf module: imports nothing else from ``vsxlint``.
 
 from __future__ import annotations
 
+import json
 import warnings
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Final, Literal, Self
 
 import astropy.units as u
 from astropy.coordinates import Angle
 from astropy.utils.exceptions import AstropyWarning
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 # J2000.0 is JD 2451545.0 TT; the ~64 s TT-UTC offset is ignored (SPEC 2.1).
 J2000_MJD_UTC = 51544.5
@@ -150,3 +160,302 @@ class AuditInput(FrozenModel):
         if self.gaia_release not in ENABLED_GAIA_RELEASES:
             raise ValueError(f"Gaia {self.gaia_release} is not enabled yet")
         return self
+
+
+# --- Report (SPEC 3.1, 4) -------------------------------------------------------
+
+SCHEMA_VERSION: Final = "1.0.0"
+
+DISCLAIMER = (
+    "VSXlint assists with checking a candidate; it does not decide. A clean "
+    "report is not a discovery claim and does not mean a VSX submission will be "
+    "accepted. Verify findings independently; VSX moderators have the final word."
+)
+
+
+class Severity(StrEnum):
+    PASS = "PASS"
+    WARN = "WARN"
+    FAIL = "FAIL"
+    MANUAL_REVIEW = "MANUAL_REVIEW"
+    NOT_CHECKED = "NOT_CHECKED"
+
+    @property
+    def rank(self) -> int:
+        """Position in the worst-to-best order of SPEC 3.1 (higher is worse)."""
+        return _SEVERITY_RANK[self]
+
+
+_SEVERITY_RANK = {
+    Severity.PASS: 0,
+    Severity.NOT_CHECKED: 1,
+    Severity.WARN: 2,
+    Severity.MANUAL_REVIEW: 3,
+    Severity.FAIL: 4,
+}
+
+
+def worst(severities: Iterable[Severity]) -> Severity:
+    """Worst severity by the SPEC 3.1 order; at least one is required."""
+    ranked = list(severities)
+    if not ranked:
+        raise ValueError("worst() needs at least one severity")
+    return max(ranked, key=lambda s: s.rank)
+
+
+class CheckId(StrEnum):
+    """Canonical check IDs, in report order (SPEC 3.2)."""
+
+    VSX_CROSSMATCH = "VSX_CROSSMATCH"
+    PSF_CONTAMINATION = "PSF_CONTAMINATION"
+    PERIOD_ALIAS = "PERIOD_ALIAS"
+    SSO_SKYBOT = "SSO_SKYBOT"
+    COMPLETENESS = "COMPLETENESS"
+
+
+class ReasonCode(StrEnum):
+    """Why a check is NOT_CHECKED (SPEC 3.1). Tests assert these, never prose."""
+
+    INPUT_MISSING = "INPUT_MISSING"
+    TIMEOUT = "TIMEOUT"
+    RATE_LIMITED = "RATE_LIMITED"
+    SERVER_ERROR = "SERVER_ERROR"
+    OFFLINE_MISS = "OFFLINE_MISS"
+    STALE_DISALLOWED = "STALE_DISALLOWED"
+    BAD_RESPONSE = "BAD_RESPONSE"
+
+
+class Source(StrEnum):
+    """External services; values are the per-source config keys (SPEC 5)."""
+
+    VSX = "vsx"
+    GAIA = "gaia"
+    SKYBOT = "skybot"
+
+
+class CacheStatus(StrEnum):
+    """How a source's data was obtained (SPEC 5).
+
+    ``MISS`` means no usable data: not cached, and either offline or the fetch
+    failed (``attempts`` tells which).
+    """
+
+    FETCHED = "FETCHED"
+    HIT = "HIT"
+    STALE_FALLBACK = "STALE_FALLBACK"
+    STALE_OFFLINE = "STALE_OFFLINE"
+    MISS = "MISS"
+
+    @property
+    def is_stale(self) -> bool:
+        return self in (CacheStatus.STALE_FALLBACK, CacheStatus.STALE_OFFLINE)
+
+
+class TargetStatus(StrEnum):
+    """Outcome of Gaia target resolution (SPEC 3.2)."""
+
+    RESOLVED = "RESOLVED"
+    NONE = "NONE"
+    AMBIGUOUS = "AMBIGUOUS"
+    PM_UNKNOWN = "PM_UNKNOWN"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
+def _require_utc(value: datetime) -> datetime:
+    if value.utcoffset() != timedelta(0):
+        raise ValueError("timestamps must be timezone-aware UTC")
+    return value
+
+
+UtcDatetime = Annotated[datetime, AfterValidator(_require_utc)]
+NonEmptyStr = Annotated[str, Field(min_length=1)]
+
+# Metric and parameter values (AGENTS.md): scalars, lists of scalars, or lists
+# of flat records of scalars. NaN and infinity are rejected; missing is None.
+Scalar = float | int | str | bool | None
+Record = Mapping[str, Scalar]
+MetricValue = Scalar | tuple[Scalar, ...] | tuple[Record, ...]
+ParameterValue = Scalar | tuple[Scalar, ...]
+
+
+class SourceRecord(FrozenModel):
+    """Provenance of one external source used by a finding (SPEC 4)."""
+
+    source: Source
+    release_or_snapshot: NonEmptyStr
+    query_timestamp_utc: UtcDatetime | None
+    cache_status: CacheStatus
+    attempts: Annotated[int, Field(ge=0)]
+    parameters: Mapping[str, ParameterValue]
+
+
+class Provenance(FrozenModel):
+    """Config values a finding used, and every source its data came from."""
+
+    thresholds: Mapping[str, ParameterValue]
+    sources: tuple[SourceRecord, ...] = ()
+
+    @model_validator(mode="after")
+    def _one_record_per_source_sorted(self) -> Self:
+        names = [record.source for record in self.sources]
+        if names != sorted(set(names)):
+            raise ValueError("provenance sources must be unique and sorted by name")
+        return self
+
+    @property
+    def is_stale(self) -> bool:
+        return any(record.cache_status.is_stale for record in self.sources)
+
+
+def stale_capped(severity: Severity, provenance: Provenance) -> Severity:
+    """Promote PASS to WARN when any source data is stale (SPEC 3.1)."""
+    if severity is Severity.PASS and provenance.is_stale:
+        return Severity.WARN
+    return severity
+
+
+class Finding(FrozenModel):
+    """The result of one check (SPEC 4)."""
+
+    check_id: CheckId
+    severity: Severity
+    summary: NonEmptyStr
+    reason: NonEmptyStr | None = None
+    reason_code: ReasonCode | None = None
+    metrics: Mapping[str, MetricValue]
+    provenance: Provenance
+
+    @model_validator(mode="after")
+    def _severity_contract(self) -> Self:
+        if self.severity is not Severity.PASS and self.reason is None:
+            raise ValueError(
+                f"{self.check_id}: a {self.severity} finding needs a reason"
+            )
+        if (self.severity is Severity.NOT_CHECKED) != (self.reason_code is not None):
+            raise ValueError(
+                f"{self.check_id}: reason_code is required for NOT_CHECKED "
+                "and must be absent otherwise"
+            )
+        if self.reason_code is ReasonCode.INPUT_MISSING and self.provenance.sources:
+            raise ValueError(
+                f"{self.check_id}: INPUT_MISSING means no query, so no sources"
+            )
+        if self.severity is Severity.PASS and self.provenance.is_stale:
+            raise ValueError(
+                f"{self.check_id}: a finding from stale data cannot be PASS"
+            )
+        return self
+
+
+class TargetSummary(FrozenModel):
+    """Which Gaia source, if any, was taken as the target (SPEC 3.2)."""
+
+    status: TargetStatus
+    source_id: Annotated[int, Field(gt=0)] | None = None
+
+    @model_validator(mode="after")
+    def _source_id_matches_status(self) -> Self:
+        needs_id = self.status in (TargetStatus.RESOLVED, TargetStatus.PM_UNKNOWN)
+        forbids_id = self.status in (TargetStatus.NONE, TargetStatus.UNAVAILABLE)
+        if needs_id and self.source_id is None:
+            raise ValueError(f"target {self.status} needs a Gaia source_id")
+        if forbids_id and self.source_id is not None:
+            raise ValueError(f"target {self.status} cannot have a source_id")
+        return self
+
+
+class InputSummary(FrozenModel):
+    """What the audit was asked, as given and as parsed (SPEC 4)."""
+
+    frame: Literal["ICRS"] = "ICRS"
+    input: AuditInput
+    provided_fields: tuple[str, ...]
+    target: TargetSummary
+
+    @classmethod
+    def of(cls, audit_input: AuditInput, target: TargetSummary) -> Self:
+        provided = tuple(sorted(audit_input.model_fields_set - {"position"}))
+        return cls(input=audit_input, provided_fields=provided, target=target)
+
+    @field_validator("provided_fields")
+    @classmethod
+    def _known_sorted_fields(cls, fields: tuple[str, ...]) -> tuple[str, ...]:
+        known = set(AuditInput.model_fields) - {"position"}
+        if not set(fields) <= known or list(fields) != sorted(set(fields)):
+            raise ValueError("provided_fields must be sorted, unique AuditInput fields")
+        return fields
+
+
+class Citation(FrozenModel):
+    source: Source
+    acknowledgment: NonEmptyStr
+
+
+# A check that cannot trust its target position can never PASS (SPEC 3.2).
+_NEEDS_RESOLVED_TARGET = (CheckId.VSX_CROSSMATCH, CheckId.PSF_CONTAMINATION)
+
+
+class AuditReport(FrozenModel):
+    """The versioned report contract (SPEC 4).
+
+    Construction enforces the SPEC rules, so an invalid report cannot exist.
+    """
+
+    schema_version: Literal["1.0.0"] = SCHEMA_VERSION
+    tool_version: NonEmptyStr
+    config_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    generated_at_utc: UtcDatetime
+    offline_mode: bool
+    overall_severity: Severity
+    input_summary: InputSummary
+    findings: tuple[Finding, ...]
+    citations: tuple[Citation, ...]
+    disclaimer: NonEmptyStr = DISCLAIMER
+
+    @model_validator(mode="after")
+    def _report_contract(self) -> Self:
+        ids = tuple(finding.check_id for finding in self.findings)
+        if ids != tuple(CheckId):
+            raise ValueError(f"findings must be exactly {list(CheckId)} in order")
+        expected = worst(finding.severity for finding in self.findings)
+        if self.overall_severity is not expected:
+            raise ValueError(f"overall_severity must be {expected}")
+        if self.offline_mode != self.input_summary.input.offline:
+            raise ValueError("offline_mode must match the input")
+        if self.input_summary.target.status is not TargetStatus.RESOLVED:
+            for finding in self.findings:
+                if (
+                    finding.check_id in _NEEDS_RESOLVED_TARGET
+                    and finding.severity is Severity.PASS
+                ):
+                    raise ValueError(
+                        f"{finding.check_id} cannot PASS with target "
+                        f"{self.input_summary.target.status}"
+                    )
+        used = sorted({r.source for f in self.findings for r in f.provenance.sources})
+        cited = [citation.source for citation in self.citations]
+        if cited != used:
+            raise ValueError(
+                f"citations must be one per source used, sorted: expected {used}"
+            )
+        return self
+
+    def to_json(self) -> str:
+        """Canonical JSON: sorted keys, 2-space indent, UTF-8, trailing newline.
+
+        Identical reports give identical bytes (TESTING 7).
+        """
+        return (
+            json.dumps(
+                self.model_dump(mode="json"),
+                sort_keys=True,
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+            + "\n"
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> Self:
+        return cls.model_validate_json(text)

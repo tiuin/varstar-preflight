@@ -30,6 +30,7 @@ Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`.
 
 - **Licence of `B/vsx` on its VizieR dataset page:** **to be confirmed** (the page renders client-side and could not be read automatically).
 - **AAVSO terms and requested citation:** **to be confirmed**. aavso.org refuses automated access, so this needs a manual check in a browser.
+- **Submission requirements** (the fields `COMPLETENESS` checks, profile `vsx-requirements-2026.12-draft` in `SPEC.md` §3.2): **to be confirmed** against AAVSO's VSX submission guidance. VSX does not version its submission requirements, so record the page and the date checked here.
 
 ## SkyBoT — IMCCE (now LTE, Paris Observatory)
 

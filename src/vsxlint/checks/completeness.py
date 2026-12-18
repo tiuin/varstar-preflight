@@ -12,6 +12,12 @@ from vsxlint.models import (
     VariabilityKind,
 )
 
+# Identifies the field list below (SPEC 3.2 #5). VSX publishes no versioned
+# submission schema, so VSXlint versions its own reading of what a submission
+# needs. "draft": not yet checked against AAVSO's VSX submission guidance;
+# when it is, the ID changes and SPEC records the source page and date.
+REQUIREMENTS_PROFILE = "vsx-requirements-2026.12-draft"
+
 # A position is never missing (it is required input); survey and radius_arcsec
 # are alternatives and are reported under one name.
 SURVEY_OR_RADIUS = "survey_or_radius_arcsec"
@@ -95,6 +101,10 @@ def check_completeness(
             "lightcurve_rows": lightcurve_rows,
         },
         provenance=Provenance(
-            thresholds=config.values_for(["min_lightcurve_points"]), sources=()
+            thresholds={
+                **config.values_for(["min_lightcurve_points"]),
+                "vsx_requirements_profile": REQUIREMENTS_PROFILE,
+            },
+            sources=(),
         ),
     )

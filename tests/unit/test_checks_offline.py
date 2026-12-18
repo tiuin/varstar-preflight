@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from tests.unit.test_report_models import NOW
-from vsxlint.checks.completeness import check_completeness, missing_fields
+from vsxlint.checks.completeness import (
+    REQUIREMENTS_PROFILE,
+    check_completeness,
+    missing_fields,
+)
 from vsxlint.checks.period_alias import check_period_alias, window_aliases
 from vsxlint.config import load_config
 from vsxlint.models import (
@@ -82,7 +88,10 @@ def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> Non
     assert finding.severity is (Severity.WARN if missing else Severity.PASS)
     assert finding.check_id is CheckId.COMPLETENESS
     assert finding.provenance.sources == ()
-    assert finding.provenance.thresholds == {"min_lightcurve_points": 30}
+    assert finding.provenance.thresholds == {
+        "min_lightcurve_points": 30,
+        "vsx_requirements_profile": REQUIREMENTS_PROFILE,
+    }
 
 
 def test_fields_not_required_for_kind_never_warn() -> None:
@@ -115,6 +124,13 @@ def test_lightcurve_rows_contract(csv: str | None, rows: int | None) -> None:
     fields = {**COMPLETE_PERIODIC, **({"lightcurve_csv": csv} if csv else {})}
     with pytest.raises(ValueError):
         check_completeness(make(**fields), CONFIG, lightcurve_rows=rows)
+
+
+def test_requirements_profile_matches_spec() -> None:
+    """The profile ID in code and SPEC must agree; changing the list changes it."""
+    spec = (Path(__file__).resolve().parents[2] / "SPEC.md").read_text(encoding="utf-8")
+    profiles = set(re.findall(r"VSX requirements profile `([^`]+)`", spec))
+    assert profiles == {REQUIREMENTS_PROFILE}
 
 
 # --- window aliases (shared helper) ----------------------------------------

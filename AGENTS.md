@@ -6,15 +6,15 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 ## Module Boundaries (Forbidden Imports)
 - `vsxlint.cli`: may import `vsxlint.api`, `vsxlint.report`, `vsxlint.models`. Forbidden: `vsxlint.adapters.*`, `astroquery`, `requests`, `urllib`.
 - `vsxlint.checks.*`: may import `vsxlint.models`, `vsxlint.config`, `astropy.*`. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.adapters.*`, network/HTTP clients.
-- `vsxlint.adapters.*`: owns all external I/O and cache reads/writes. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.checks.*`.
+- `vsxlint.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.checks.*`.
 - `vsxlint.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `vsxlint.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
 - `vsxlint.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `vsxlint.cli`.
 - `vsxlint.report`: formatting only; may import `vsxlint.models`.
 - `vsxlint.models`, `vsxlint.config`: leaf modules; import nothing else from `vsxlint`.
 
 ## Data & Physics Contracts
-- Boundary types: validate external inputs in `vsxlint.models` (frozen Pydantic v2 models). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii with `ValueError`. Frozen is shallow: collections in models are `tuple`s, and `metrics`/`parameters` are typed `Mapping[str, float | str | bool | None]`; no untyped `dict`/`Any` crosses a module boundary. `audit()` takes `ra`/`dec` and everything else keyword-only.
-- Units/frames: store angles/separations/epochs as `astropy.units.Quantity` / `astropy.time.Time`, or suffix every bare float with its unit (`*_deg`, `*_arcsec`, `*_mas_yr`, `*_mjd_utc`, `*_days`, `*_mag`; dimensionless `*_ratio`). Never mix raw floats across frames.
+- Boundary types: validate external inputs in `vsxlint.models` (frozen Pydantic v2 models). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii/amplitudes with `ValueError`. Frozen is shallow: collections in models are `tuple`s. `Scalar = float | int | str | bool | None`; `parameters` is `Mapping[str, Scalar]`; `metrics` is `Mapping[str, Scalar | tuple[Scalar, ...] | tuple[Mapping[str, Scalar], ...]]` (SPEC §4: no deeper nesting); no untyped `dict`/`Any` crosses a module boundary. `audit()` takes `ra`/`dec` and everything else keyword-only.
+- Units/frames: store angles/separations/epochs as `astropy.units.Quantity` / `astropy.time.Time`, or suffix every bare float with its unit (`*_deg`, `*_arcsec`, `*_mas_yr`, `*_mjd_utc`, `*_bjd_tdb`, `*_days`, `*_mag`; dimensionless `*_ratio`). Never mix raw floats across frames.
 - Thresholds: read from loaded config only; no hardcoded PSF radii, alias windows, or contamination cutoffs in `checks/`.
 - Scraping: zero `aavso.org` HTML scraping/parsing.
 
@@ -29,7 +29,7 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 - Caller contract bugs (bad types, impossible schema states): raise exceptions.
 - Missing optional inputs, HTTP timeouts/429/5xx, cache misses under `--offline`: return `Finding(..., severity="NOT_CHECKED", reason=...)` with provenance. Never return `PASS` on missing/failed lookups.
 - Ambiguous matches: `MANUAL_REVIEW` or `WARN`.
-- Adapters return `Unavailable(kind, reason, provenance)` for expected failures (timeout, 429/5xx, offline miss); they do not raise. `api` maps it to `NOT_CHECKED`.
+- Adapters return `Unavailable(reason_code, reason, provenance)` for expected failures (timeout, 429/5xx, offline miss, stale disallowed, bad response); they do not raise. Invalid user files (`lightcurve_csv`) are input errors and raise `ValueError`. `api` maps it to `NOT_CHECKED`.
 - Per-check severity rules and threshold key names: `SPEC.md` §3. Do not invent severities or defaults in code.
 
 ## Resilience & Observability
@@ -51,6 +51,8 @@ Run all four (do not short-circuit) and report each exit status:
 2. `ruff format --check .`
 3. `mypy src/vsxlint`
 4. `pytest -m "not network"`
+
+Docs-only exemption: if the diff touches only `*.md`, `LICENSE`, or `NOTICE`, report each of the four as `not applicable: docs-only change` (still list all four; never omit them silently). Any diff touching other files runs all four, with no exemption, once `pyproject.toml` exists.
 
 Stop conditions:
 - If a test fails, fix the code or document the exact failure; do not weaken assertions or delete golden cases to pass.

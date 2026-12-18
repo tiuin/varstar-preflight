@@ -14,7 +14,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
 - [ ] **TP-02:** Write `pyproject.toml` (build system, dependencies, `vsxlint` entry point, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config)
 - [ ] **TP-03:** Add `LICENSE` (Apache-2.0), `NOTICE`, and upstream data-attribution notes
-- [ ] **TP-04:** Implement CLI (flags per SPEC §2.1/§6, exit codes `0/1/2/3`) as a thin wrapper over `vsxlint.audit()`
+- [ ] **TP-04:** Implement CLI (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
 - [ ] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`) and structured logging
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
@@ -28,15 +28,16 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-12:** Provenance helpers (`schema_version`, `tool_version`, `config_hash`, catalog ID/snapshot, UTC timestamps, parameters)
 - [ ] **TP-39:** `vsxlint.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
 - [ ] **TP-41:** `tests/tools/record_fixture.py` (network-marked): records Gaia/VSX/SkyBoT responses for a target into `tests/fixtures/<case_id>/` with redaction and `manifest.json` checksums (TESTING §5); prerequisite for TP-27
+- [ ] **TP-43:** Light-curve CSV adapter (SPEC §2.1 format; `time_mjd_utc` only in MVP; invalid file -> `ValueError`); needed by `COMPLETENESS` row count and TP-24
 - [ ] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
 
 ### 3. Core Checks
-- [ ] **TP-13:** Proper-motion epoch propagation (Gaia `ref_epoch` -> `coord_epoch_mjd_utc` and J2000.0 using `astropy`; includes target-resolution outcomes per SPEC §3.2)
-- [ ] **TP-14:** `VSX_CROSSMATCH` check (propagated cross-match, high-PM duplicate handling)
-- [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, neighbor-to-target flux ratio)
-- [ ] **TP-16:** `PERIOD_ALIAS` check ($P/2$, $2P$, 1-day sidereal alias, lunar synodic ~29.53 d)
+- [ ] **TP-13:** Proper-motion epoch propagation (Gaia `ref_epoch` -> `coord_epoch_mjd_utc` using `astropy`), proper-motion track over `vsx_track_epoch_range_jyear` with tangent-plane minimum distance, and target resolution per SPEC §3.2 (computed query radius, ambiguity judged after propagation)
+- [ ] **TP-14:** `VSX_CROSSMATCH` check (raw + track separations, match definition, `matched_only_after_propagation`, high-PM flag)
+- [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, neighbor-to-target flux ratio, no-neighbor and missing-`G` cases)
+- [ ] **TP-16:** `PERIOD_ALIAS` check (trap values; $P/2$, $2P$ and window aliases of the VSX period via one frequency-space helper over `alias_window_periods_days`/`alias_orders_k`)
 - [ ] **TP-17:** `SSO_SKYBOT` check (peak-epoch minor-planet lookup with `NOT_CHECKED` on failure)
-- [ ] **TP-18:** `COMPLETENESS` check (coordinates, epoch, magnitude band/amplitude, supporting evidence indicators)
+- [ ] **TP-18:** `COMPLETENESS` check (required fields keyed on user-declared `variability_kind` per SPEC §3.2; `ephemeris_epoch_bjd_tdb` presence only, no time-scale conversion)
 
 ### 4. Report System
 - [ ] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
@@ -81,5 +82,5 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - Full desktop/web GUI in MVP
 
 ## Working Notes
-- Slice 1 (no network): TP-01, 02, 04, 05, 07, 19, 22, 26, 39 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
+- Slice 1 (no network): TP-01, 02, 04, 05, 07, 12, 19, 22, 26, 39, 40 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases (TESTING §6). TP-39 lands without target resolution (that is TP-13); the adapter interface lands with a test-only adapter that behaves as an empty offline cache (`Unavailable(OFFLINE_MISS)`), replaced by the real cache path in slice 2 with no change to the golden cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
 - Keep all thresholds, radii, TTLs, and timeouts in declarative configuration rather than hard-coded constants.

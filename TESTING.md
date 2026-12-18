@@ -17,7 +17,7 @@
 
 ## 2. Test Layers & Layout
 
-- `tests/unit/`: Coordinate normalization, epoch propagation math, flux-contamination ratios, alias proximity, config hashing, `AuditReport` schema validation, AST boundary checks. Numeric helpers (propagation, separation, flux ratio, alias candidates) must cover: zero-PM and zero-Δt identity; forward-then-back propagation within a stated tolerance; RA wrap at 0°/360° and dec near ±90°; flux ratio vs Δmag consistency ($r = 10^{-0.4\,\Delta m}$); alias candidates against hand-computed values; missing or non-positive flux yields "missing", never `inf`. Tolerances are explicit in each test.
+- `tests/unit/`: Coordinate normalization, epoch propagation math, flux-contamination ratios, alias proximity, config hashing, `AuditReport` schema validation, AST boundary checks. Numeric helpers (propagation, separation, flux ratio, alias candidates) must cover: zero-PM and zero-Δt identity; forward-then-back propagation within a stated tolerance; RA wrap at 0°/360° and dec near ±90°; flux ratio vs Δmag consistency ($r = 10^{-0.4\,\Delta m}$); alias candidates against hand-computed values from the one shared frequency-space helper used by both `PERIOD_ALIAS` tests (e.g. $P = 0.3$ d with the sidereal window gives 0.42907 d and 0.23062 d), and a non-positive alias frequency yields no candidate; proper-motion track: zero PM gives a single point, the tangent-plane minimum distance matches brute-force sampling of the track within a stated tolerance, and `best_match_epoch_jyear` lies inside `vsx_track_epoch_range_jyear`; target query radius grows with `|coord_epoch - ref_epoch|` and respects `target_query_radius_cap_arcsec`; missing or non-positive flux yields "missing", never `inf`. Tolerances are explicit in each test.
 - `tests/golden/`: Curated YAML/JSON cases replaying recorded fixture bundles with strict `check_id` and `severity` assertions.
 - `tests/fixtures/<case_id>/`: Sanitized, pinned fixture bundles (no auth headers, cookies, or local machine paths).
 - `tests/integration/`: End-to-end `audit()` runs with mock/cached adapters; opt-in live-API smoke tests marked `@pytest.mark.network`.
@@ -31,17 +31,17 @@ Assertions must reference the canonical IDs from `SPEC.md`:
 
 Required golden categories:
 1. **Positive controls:** Known VSX entries at catalog positions -> `FAIL` or `WARN` on `VSX_CROSSMATCH`.
-2. **High proper motion ($\mu \gtrsim 100\text{ mas yr}^{-1}$):** Cataloged VSX objects requiring epoch propagation -> `VSX_CROSSMATCH` match only after propagation.
-3. **PSF blend / contamination:** Brighter Gaia neighbors inside survey PSF or custom radius -> `WARN` or `FAIL` on `PSF_CONTAMINATION`.
-4. **Period aliases:** Known variables supplied with $P/2$, $2P$, 1-day sidereal, or lunar synodic (~29.53 d) -> `WARN` or `MANUAL_REVIEW` on `PERIOD_ALIAS`.
-5. **Clean negative controls:** Isolated objects with all optional inputs supplied -> zero `FAIL`s, and every finding `PASS` except where SPEC mandates otherwise (e.g. `PERIOD_ALIAS` is `PASS` only if `P` is not a trap value and no VSX period exists). Minimum 5 distinct stars, including at least one high-PM and one crowded-but-benign field; false `FAIL`s here are release blockers (SPEC §1 quality gate).
-6. **Incomplete inputs:** Missing period, amplitude, band, peak epoch, or survey -> `COMPLETENESS` `WARN` with `metrics.missing_fields` exact; dependent checks `NOT_CHECKED`/`INPUT_MISSING`; no crashes.
-7. **SSO & outage cases:** Matching asteroid epoch (`WARN`), empty SkyBoT result (`PASS`), and timeout/429/5xx/`--offline` miss (`NOT_CHECKED` with the matching `reason_code`, `cache_status` recorded).
-8. **Target resolution failures:** no Gaia source, two sources inside `target_ambiguity_arcsec`, and 2-parameter solution without PM -> never `PASS` on `VSX_CROSSMATCH`/`PSF_CONTAMINATION` (SPEC §3.2).
-9. **Cache states & retries:** `FETCHED`, `HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`, and `allow_stale_offline=false`; stale-derived findings are never `PASS`. Retry branches with a fake sleep: success on attempt N, exhaustion (last failure's `reason_code`, `attempts` asserted), 429 with `Retry-After`, non-retryable 4xx (exactly 1 attempt), malformed body (`BAD_RESPONSE`, exactly 1 attempt). Mostly unit-level with an injected clock.
-10. **Boundary rejection:** `NaN`/`inf`, RA/Dec out of range, non-positive period/radius, `survey` and `radius_arcsec` together, `gaia_release="DR4"` while disabled -> `ValueError` (CLI exit code 2).
+2. **High proper motion ($\mu \gtrsim 100\text{ mas yr}^{-1}$):** Cataloged VSX objects requiring epoch propagation -> `VSX_CROSSMATCH` match only after propagation. Include at least one VSX entry whose position is at a Gaia epoch while the input uses the default J2000.0 epoch.
+3. **PSF blend / contamination:** Brighter Gaia neighbors inside survey PSF or custom radius -> `WARN` or `FAIL` on `PSF_CONTAMINATION`. Also: no neighbors -> `PASS` with `n_neighbors = 0`; a neighbor missing `G` -> `MANUAL_REVIEW`.
+4. **Period aliases:** VSX variables supplied with $P/2$, $2P$, or a sidereal-day or lunar-month window alias of their catalog period ($1/|1/P_{\text{vsx}} \pm k/T|$) -> `MANUAL_REVIEW`; periods at trap values (multiples of the sidereal day or lunar synodic month) -> `WARN` on `PERIOD_ALIAS`.
+5. **Clean negative controls:** Isolated objects with all optional inputs supplied (both `periodic` and `aperiodic` kinds represented) -> zero `FAIL`s, and every finding `PASS` except where SPEC mandates otherwise (e.g. `PERIOD_ALIAS` is `PASS` only if `P` is not a trap value and no VSX period exists). Minimum 5 distinct stars, including at least one high-PM and one crowded-but-benign field; false `FAIL`s here are release blockers (SPEC §6 quality gate).
+6. **Incomplete inputs:** Missing amplitude, band, survey, or `variability_kind`; `periodic` without period or `ephemeris_epoch_bjd_tdb`; `aperiodic` without peak epoch -> `COMPLETENESS` `WARN` with `metrics.missing_fields` exact; dependent checks `NOT_CHECKED`/`INPUT_MISSING`; no crashes. Also: `periodic` with no peak epoch and `aperiodic` with no period -> `COMPLETENESS` `PASS` (fields not required for the kind).
+7. **SSO & outage cases:** Matching asteroid epoch (`WARN`), empty SkyBoT result (`PASS`), and timeout/429/5xx/`--offline` miss (`NOT_CHECKED` with the matching `reason_code`, `cache_status` recorded). With `period_days` given and VSX unavailable, `PERIOD_ALIAS` is `NOT_CHECKED` with VSX's `reason_code` unless test (a) gives `WARN`.
+8. **Target resolution failures:** no Gaia source, two sources inside `target_ambiguity_arcsec`, and 2-parameter solution without PM -> never `PASS` on `VSX_CROSSMATCH`/`PSF_CONTAMINATION` (SPEC §3.2). At least one case runs through the CLI and asserts exit code `4` (overall `MANUAL_REVIEW`, no `FAIL`).
+9. **Cache states & retries:** `FETCHED`, `HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`, and `allow_stale_offline=false`; any finding with a `STALE_*` record in `provenance.sources` is never `PASS`. Retry branches with a fake sleep: success on attempt N, exhaustion (last failure's `reason_code`, `attempts` asserted), 429 with `Retry-After`, non-retryable 4xx (exactly 1 attempt), malformed body (`BAD_RESPONSE`, exactly 1 attempt). Mostly unit-level with an injected clock.
+10. **Boundary rejection:** `NaN`/`inf`, RA/Dec out of range, non-positive period/radius/amplitude, `survey` and `radius_arcsec` together, light-curve CSV with a time column other than `time_mjd_utc` or with `NaN` values, unknown `variability_kind`, `gaia_release="DR4"` while disabled -> `ValueError` (CLI exit code 2).
 
-Provenance of cases: positive, PM, blend, and alias cases come from real objects recorded once via `tests/tools/record_fixture.py` (network-marked, writes the `manifest.json`). Failure/outage/cache cases may use synthetic fixtures, labeled `synthetic: true` in `manifest.json`. At most 1/3 of the golden set may be synthetic.
+Provenance of cases: positive, PM, blend, and alias cases come from real objects recorded once via `tests/tools/record_fixture.py` (network-marked, writes the `manifest.json`). Failure/outage/cache cases (and the slice-1 cases below) may use synthetic fixtures, labeled `synthetic: true` in `manifest.json`. At most 1/3 of the golden set may be synthetic.
 
 ---
 
@@ -51,11 +51,11 @@ Provenance of cases: positive, PM, blend, and alias cases come from real objects
 id: pm_high_001
 tp_id: TP-27
 description: High-PM VSX entry matched only after propagation (raw input sits at a 2016 epoch)
-now_utc: "2026-12-01T00:00:00Z"   # injected clock; fixtures never expire
+now_utc: "2026-12-01T00:00:00Z"   # passed to audit() as now; fixtures never expire
 input:
-  ra_deg: 123.456789               # position valid at coord_epoch_mjd_utc
-  dec_deg: -45.678901
-  coord_epoch_mjd_utc: 57388.0     # ~2016.0; raw offset from VSX J2000 position must exceed vsx_fail_arcsec
+  ra: 123.456789                   # degrees; keys are audit() keyword names; position valid at coord_epoch_mjd_utc
+  dec: -45.678901
+  coord_epoch_mjd_utc: 57388.0     # ~2016.0; raw offset from the VSX position must exceed vsx_warn_arcsec
   survey: ZTF
   period_days: null
   amplitude_mag: 0.4
@@ -70,11 +70,11 @@ expected:
   PSF_CONTAMINATION: PASS
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
-  COMPLETENESS: WARN               # no band, period, or peak epoch
+  COMPLETENESS: WARN               # no band or variability_kind
 expected_overall: FAIL
 ```
 
-Rules: `expected` lists all five check IDs (SPEC §3.1 guarantees one finding each). A bare string asserts severity only; the mapping form may also assert `reason_code` and exact-match booleans/enums in `metrics`. Float metrics are asserted with an explicit tolerance in the case file. Never assert on `reason` prose. The runner fails if a case file contains no `expected_overall`.
+Rules: a case has either `expected` + `expected_overall`, or `expected_error: ValueError` + `expected_exit_code: 2` (boundary rejection, category 10: no report exists); the runner fails if a case has neither or both. `expected` lists all five check IDs (SPEC §3.1 guarantees one finding each). A bare string asserts severity only; the mapping form may also assert `reason_code` and exact-match booleans/enums in `metrics`. Float metrics are asserted with an explicit tolerance in the case file. Never assert on `reason` prose. Report cases may also set `expected_exit_code` (`0`, `1`, or `4`) to run through the CLI.
 
 ---
 
@@ -88,7 +88,7 @@ Rules: `expected` lists all five check IDs (SPEC §3.1 guarantees one finding ea
 
 ## 6. Target Sizes & Commands
 
-- **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8). Slice 1 (no network adapters) covers categories 6 and 10 only, because a clean negative control needs Gaia/VSX fixtures; category 5 starts in slice 2 and the rest follow with their adapters (see `BACKLOG.md` Working Notes).
+- **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8, plus category 10; category 9 is unit-level). Slice 1 (no network adapters) covers categories 6 and 10 only: its cases run with `offline: true` and an empty fixture bundle, so Gaia/VSX/SkyBoT-backed checks are honestly `NOT_CHECKED`/`OFFLINE_MISS` (or `INPUT_MISSING` where an input is absent, which takes precedence because no query is attempted). The same cases stay valid unchanged once real adapters land. Category 5 starts in slice 2 and the rest follow with their adapters (see `BACKLOG.md` Working Notes).
 - **MVP release gate:** 20–40 golden cases; 100% expected severity match.
 
 ```bash
@@ -110,4 +110,4 @@ pytest -m network -v
 - Identical inputs, injected `now`, `config_hash`, and pinned fixture snapshots produce byte-identical `AuditReport` JSON (a test serializes twice and compares). `tool_version` is the one field masked in frozen-report regression files.
 - Frozen-report regression files (TP-29) are regenerated only by an explicit `--update-golden` flag and the diff is reviewed; they never auto-update in CI.
 - Boundary rules in `AGENTS.md` are enforced by an AST test that runs in the default suite.
-- Every report in tests must include non-empty `schema_version`, `config_hash`, `disclaimer`, and per-finding `provenance`.
+- Every report in tests must include non-empty `schema_version`, `config_hash`, `disclaimer`, and per-finding `provenance` with `thresholds` and `sources` keys.

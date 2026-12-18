@@ -43,9 +43,10 @@ report.to_json("report.json")
 ## Checks & Outputs
 
 - **Checks:** Epoch-propagated VSX cross-match (via Gaia proper motions), survey PSF contamination (`ASAS-SN`, `ZTF`, `ATLAS`, `TESS`, or custom radius), period-alias screening, SkyBoT minor-planet check, and metadata completeness.
+- **Known limit (VSX positions):** VSX does not record each entry's position epoch, so the cross-match follows the star's proper-motion track from 1990.0 to the Gaia epoch. VSX entries whose positions come from older catalogs (e.g. photographic plates) can fall outside that range; widen it with the config key `vsx_track_epoch_range_jyear`.
 - **Severities:** `PASS`, `WARN`, `FAIL`, `MANUAL_REVIEW`, `NOT_CHECKED` (used when a lookup is missing/unavailable rather than assuming a clean pass).
 - **Caching:** Cached queries (per-source TTL) and `--offline` replay; no `aavso.org` HTML scraping. VSX data comes from the VizieR `B/vsx/vsx` mirror, which can lag the live VSX: "no match" means no match in the dated mirror release recorded in the report.
-- **Exit codes:** `0` no `FAIL`; `1` at least one `FAIL`; `2` invalid input; `3` internal error.
+- **Exit codes:** `0` no `FAIL` or `MANUAL_REVIEW`; `1` at least one `FAIL`; `4` needs manual review (no `FAIL`); `2` invalid input; `3` internal error.
 
 ## Data Sources & Terms
 

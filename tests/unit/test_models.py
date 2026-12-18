@@ -107,13 +107,17 @@ def test_defaults() -> None:
 def test_all_fields_accepted() -> None:
     audit_input = make(
         coord_epoch_mjd_utc=60000.0,
-        period_days=0.42,
-        amplitude_mag=0.35,
-        band="V",
-        survey="ZTF",
+        max_mag=12.1,
+        min_mag=12.45,
+        range_band="V",
+        variability_type="EA",
         variability_kind="periodic",
-        ephemeris_epoch_bjd_tdb=2460000.5,
+        period_days=0.42,
+        ephemeris_epoch_hjd_utc=2460000.5,
         peak_epoch_mjd_utc=60001.25,
+        survey="ZTF",
+        survey_id="TEST J000000.0+000000",
+        references=["TEST-REF-1", "TEST-REF-2"],
         lightcurve_csv="lc.csv",
         gaia_release="DR3",
         offline=True,
@@ -121,6 +125,32 @@ def test_all_fields_accepted() -> None:
     assert audit_input.survey is Survey.ZTF
     assert audit_input.variability_kind is VariabilityKind.PERIODIC
     assert audit_input.lightcurve_csv == Path("lc.csv")
+    assert audit_input.references == ("TEST-REF-1", "TEST-REF-2")
+    assert audit_input.amplitude == (pytest.approx(0.35), "V")
+
+
+def test_mean_form_gives_amplitude() -> None:
+    audit_input = make(
+        mean_mag=14.0, mean_band="V", amplitude_mag=0.2, amplitude_band="CV"
+    )
+    assert audit_input.amplitude == (0.2, "CV")
+
+
+def test_incomplete_form_gives_no_amplitude() -> None:
+    assert make(max_mag=12.0, min_mag=12.5).amplitude is None
+    assert make(amplitude_mag=0.3).amplitude is None
+    assert make().amplitude is None
+
+
+def test_negative_magnitudes_accepted() -> None:
+    # Bright stars have negative magnitudes; only the order is constrained.
+    assert make(max_mag=-1.2, min_mag=-0.8, range_band="V").amplitude is not None
+
+
+def test_full_hjd_boundary() -> None:
+    assert make(ephemeris_epoch_hjd_utc=2400000.5).ephemeris_epoch_hjd_utc == 2400000.5
+    with pytest.raises(ValueError, match="reduced"):
+        make(ephemeris_epoch_hjd_utc=60000.5)
 
 
 def test_integer_values_accepted_for_floats() -> None:
@@ -136,7 +166,7 @@ def test_non_positive_or_non_finite_rejected(field: str, value: float) -> None:
 
 @pytest.mark.parametrize(
     "field",
-    ["coord_epoch_mjd_utc", "ephemeris_epoch_bjd_tdb", "peak_epoch_mjd_utc"],
+    ["coord_epoch_mjd_utc", "ephemeris_epoch_hjd_utc", "peak_epoch_mjd_utc"],
 )
 @pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
 def test_non_finite_epochs_rejected(field: str, value: float) -> None:
@@ -152,8 +182,19 @@ def test_non_finite_epochs_rejected(field: str, value: float) -> None:
         {"variability_kind": "eclipsing"},
         {"gaia_release": "DR4"},
         {"gaia_release": "DR2"},
-        {"band": ""},
-        {"band": "  "},
+        {"range_band": ""},
+        {"mean_band": "  "},
+        {"variability_type": " "},
+        {"survey_id": ""},
+        {"references": []},
+        {"references": ["2019PASP..131a8003M", "2019PASP..131a8003M"]},
+        {"references": [""]},
+        {"max_mag": 12.5, "min_mag": 12.5},  # max is the brighter end
+        {"max_mag": 13.0, "min_mag": 12.0},
+        {"max_mag": 12.0, "mean_mag": 12.2},  # the two forms never mix
+        {"min_mag": 12.0, "amplitude_mag": 0.2},
+        {"range_band": "V", "amplitude_band": "V"},
+        {"max_mag": math.nan},
         {"period_days": "0.42"},
         {"period_days": True},
         {"offline": "yes"},

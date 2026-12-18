@@ -1,19 +1,24 @@
 id: periodic_vsx_offline_001
 tp_id: TP-27
 description: >
-  Categories 6 and 7. A complete periodic candidate whose period is no trap
-  value: with VSX an offline miss, PERIOD_ALIAS is NOT_CHECKED with VSX's
-  reason code (no catalog period is not the same as an unavailable catalog).
+  Categories 6 and 7. A complete periodic candidate from the observer's own
+  data (blending radius, no survey, so no survey ID needed), with the mean
+  magnitude plus amplitude form. Its period is no trap value: with VSX an
+  offline miss, PERIOD_ALIAS is NOT_CHECKED with VSX's reason code (no
+  catalog period is not the same as an unavailable catalog).
 now_utc: "2026-12-01T00:00:00Z"
 input:
   ra: 300.0
   dec: 45.0
   coord_epoch_mjd_utc: 57388.5
+  variability_type: EW
   variability_kind: periodic
   period_days: 0.4321
-  ephemeris_epoch_bjd_tdb: 2461000.5
+  ephemeris_epoch_hjd_utc: 2461000.5
+  mean_mag: 14.2
+  mean_band: V
   amplitude_mag: 0.3
-  band: g
+  amplitude_band: CV
   radius_arcsec: 12.0
   offline: true
 fixture_bundle: tests/fixtures/empty

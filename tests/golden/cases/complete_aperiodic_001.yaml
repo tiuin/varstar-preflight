@@ -1,18 +1,23 @@
 id: complete_aperiodic_001
 tp_id: TP-27
 description: >
-  Category 6. An aperiodic candidate with every field its kind needs (no
-  period, which aperiodic does not require): COMPLETENESS passes; the Gaia,
-  VSX and SkyBoT checks are offline misses, so overall is NOT_CHECKED.
+  Category 6. An aperiodic candidate found in a survey, with everything VSX
+  needs for it (type, magnitude range in one passband, survey ID, reference;
+  no period or epoch, which aperiodic does not need): COMPLETENESS passes; the
+  Gaia, VSX and SkyBoT checks are offline misses, so overall is NOT_CHECKED.
 now_utc: "2026-12-01T00:00:00Z"
 input:
   ra: "14:15:16.17"
   dec: "-33:22:11.0"
+  variability_type: UGSU
   variability_kind: aperiodic
   peak_epoch_mjd_utc: 61000.25
-  amplitude_mag: 2.5
-  band: V
+  max_mag: 13.2
+  min_mag: 17.9
+  range_band: V
   survey: ASAS-SN
+  survey_id: TEST J141516.17-332211.0
+  references: [TEST-REF-0001]
   offline: true
 fixture_bundle: tests/fixtures/empty
 expected:

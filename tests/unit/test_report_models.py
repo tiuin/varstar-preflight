@@ -97,7 +97,7 @@ def default_findings() -> dict[CheckId, Finding]:
             CheckId.COMPLETENESS,
             S.WARN,
             reason="missing fields",
-            metrics={"missing_fields": ("band", "variability_kind")},
+            metrics={"missing_fields": ("magnitude_range", "variability_type")},
         ),
     }
 
@@ -198,7 +198,7 @@ def test_finding_accepts_structured_metrics_and_stale_warn() -> None:
                 {"name": "MOCK_OBJ_001", "sep_arcsec": 4.2, "vmag": 17.1},
                 {"name": "MOCK_OBJ_002", "sep_arcsec": 9.0, "vmag": None},
             ),
-            "missing_fields": ("band",),
+            "missing_fields": ("magnitude_range",),
             "n_neighbors": 0,
         },
     )
@@ -274,12 +274,12 @@ def test_target_source_id_rules(
 
 def test_input_summary_lists_provided_fields() -> None:
     audit_input = AuditInput.from_user(
-        ra="08:13:49.44", dec=-45.678, survey="ZTF", band="g"
+        ra="08:13:49.44", dec=-45.678, survey="ZTF", range_band="g"
     )
     summary = InputSummary.of(
         audit_input, TargetSummary(status=TargetStatus.UNAVAILABLE)
     )
-    assert summary.provided_fields == ("band", "survey")
+    assert summary.provided_fields == ("range_band", "survey")
     assert summary.input.position.ra_input == "08:13:49.44"
     assert summary.frame == "ICRS"
 
@@ -287,7 +287,7 @@ def test_input_summary_lists_provided_fields() -> None:
 def test_input_summary_rejects_unknown_fields() -> None:
     audit_input = AuditInput.from_user(ra=1.0, dec=1.0)
     target = TargetSummary(status=TargetStatus.UNAVAILABLE)
-    for fields in [("position",), ("survey", "band"), ("nope",)]:
+    for fields in [("position",), ("survey", "range_band"), ("nope",)]:
         with pytest.raises(ValueError):
             InputSummary(input=audit_input, provided_fields=fields, target=target)
 

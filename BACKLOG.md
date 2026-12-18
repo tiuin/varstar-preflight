@@ -13,7 +13,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 ### 1. Project Skeleton & Legal Hygiene
 - [x] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
 - [x] **TP-02:** Write `pyproject.toml` (build system, dependencies, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config, `dev` dependency group); `vsxlint` entry point moves to TP-04
-- [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and mark every entry in `src/vsxlint/citations.toml` `verified = true` (VSX is still unverified); confirm the VSX requirements profile (SPEC §3.2 #5) against AAVSO's submission guidance and drop its `-draft` suffix
+- [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and mark every entry in `src/vsxlint/citations.toml` `verified = true` (all three are verified as of 2026-12-19); review the VSX requirements profile (SPEC §3.2 #5, drafted from the VSX guidelines on 2026-12-19) and drop its `-draft` suffix; decide the project name in view of AAVSO's "VSX" trademark (VSX copyright page)
 - [x] **TP-04:** Implement CLI and add the `vsxlint` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
 - [x] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`, user override file); logging setup moves to TP-04 (only `cli` configures logging)
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
@@ -37,12 +37,12 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, summed neighbor-to-target flux ratio for severity, brightest neighbor for the could-it-be-the-source test, no-neighbor and missing-`G` cases)
 - [x] **TP-16:** `PERIOD_ALIAS` check (trap values; $P/2$, $2P$ and window aliases of the VSX period via one frequency-space helper over `alias_window_periods_days`/`alias_orders_k`)
 - [ ] **TP-17:** `SSO_SKYBOT` check (peak-epoch minor-planet lookup with `NOT_CHECKED` on failure)
-- [x] **TP-18:** `COMPLETENESS` check (required fields keyed on user-declared `variability_kind` per SPEC §3.2; `ephemeris_epoch_bjd_tdb` presence only, no time-scale conversion)
+- [x] **TP-18:** `COMPLETENESS` check (required fields from the VSX guidelines, keyed on user-declared `variability_kind` per SPEC §3.2; profile `vsx-guidelines-2026-12-19-draft`; `ephemeris_epoch_hjd_utc` presence and full-JD check only, no time-scale conversion)
 
 ### 4. Report System
 - [x] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
 - [x] **TP-20:** Human-readable terminal summary with mandatory disclaimer
-- [ ] **TP-21:** Optional Markdown snippet suitable for VSX submission notes
+- [ ] **TP-21:** Optional short remark text for the VSX remarks field, rescoped 2026-12-19: only facts the form fields cannot hold, in the moderators' style (VSX FAQ example: "ASAS-3 magnitudes contaminated by GSC 00000-00000 (V= 14.5; sep. 17\"). Range has been corrected."), never VSXlint output or method explanations (VSX forum post 2026-07-27; VSX blog post 2026-11-24: verbose AI-written remarks are a main moderation burden). The report itself stays for the submitter, not for VSX
 - [x] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 
 ### 5. Optional Plots (`--plots`)
@@ -66,13 +66,21 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ## MVP Stretch (Only If Time Remains)
 - [ ] **TP-33:** Helper command to build/update a local VSX snapshot
-- [ ] **TP-34:** CSV batch audit mode (`vsxlint batch targets.csv`)
+- [ ] **TP-34:** CSV batch audit mode (`vsxlint batch targets.csv`), caveated 2026-12-19: for vetting one's own candidate list locally only. VSX limits first-time submitters to 1 submission until approved and everyone to 5 per week (VSX guidelines I; blog post 2026-11-24), so batch output must say so and must not produce anything submission-ready in bulk
 
 ## Post-MVP (v0.2+)
 - [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `vsxlint.audit()`
 - [ ] **TP-36:** Expand golden set from real moderator/submitter feedback
 - [ ] **TP-37:** Refined PSF/contamination models and neighbor-query indexing
 - [ ] **TP-38:** `conda-forge` packaging
+
+## From the VSX guidelines review (2026-12-19)
+Gaps between the VSX submission guidelines and VSXlint (SPEC §3.2 #5, `metrics.unchecked_requirements`; DATA_SOURCES.md lists the pages).
+- [ ] **TP-45:** Literature check beyond VSX: cone search of known-variable catalogs on VizieR (e.g. ATLAS variables `J/AJ/156/241`, Gaia DR3 variability `I/358`) and SIMBAD, as the guidelines require (I, III.c: "VSX is not complete"). Not a full literature search (out of scope below). Probably a sixth check ID, so a `schema_version` bump
+- [ ] **TP-46:** Survey magnitude limits: `WARN` when the given magnitudes fall outside the survey's useful range (guidelines V.e, e.g. ASAS-SN V 10-16.5, ZTF g/r 13-21, ATLAS c/o 11-18), with the ranges in config and cited
+- [ ] **TP-47:** Validate `variability_type` and passbands against the VSX lists ([Variability Types](https://vsx.aavso.org/index.php?view=about.vartypes), [Passbands](https://vsx.aavso.org/index.php?view=about.passbands)); note unfiltered passbands (guidelines II.b: discouraged, more evidence requested)
+- [ ] **TP-48:** Survey references: suggest the standard reference for the declared `survey` (e.g. ZTF: Masci et al. 2019, 2019PASP..131a8003M) when `references` lacks it; bibcodes taken from the survey's own pages
+- [ ] **TP-49:** Plot requirements: VSXlint's own plots follow the guidelines (time plot with brightest at the top; phase plot for periodic stars; jpg/png/gif, never bmp or FITS: guidelines IV.d-e); then drop `light_curve_plot` from `unchecked_requirements` when a plot was produced
 
 ## Explicitly Deferred / Out of Scope
 - Automated variability classification

@@ -295,3 +295,19 @@ def test_unavailable_rejects_input_missing() -> None:
             reason="no query",
             record=record(Source.VSX, attempts=0),
         )
+
+
+def test_audit_signature_matches_input_fields() -> None:
+    """audit() lists each AuditInput field by name, so they must not drift."""
+    import inspect
+
+    from vsxlint.models import AuditInput
+
+    params = set(inspect.signature(audit).parameters) - {
+        "ra",
+        "dec",
+        "config",
+        "now",
+        "services",
+    }
+    assert params == set(AuditInput.model_fields) - {"position"}

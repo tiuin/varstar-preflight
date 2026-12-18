@@ -135,16 +135,22 @@ DR3 = 2016.0
 start = 1990.0
 
 # Top-hat radius per survey within which Gaia neighbors are counted.
-#   ASAS-SN  8.0"/px, FWHM ~2 px, 2 px (16") aperture; neighbors out to 30"
-#            are treated as blending (crowding cut r1 > 30") [ASN-X] -> 30"
-#   ZTF      1.0"/px, FWHM ~2"             -> 4"   (not yet source-backed)
-#   ATLAS    1.86"/px, FWHM ~4"            -> 8"   (not yet source-backed)
-#   TESS     21"/px, apertures of 2-3 px   -> 63"  (not yet source-backed)
+# Reference: VSX guidelines V.f (https://vsx.aavso.org/index.php?view=about.notice,
+# checked 2026-12-19), "approximate distances in arcseconds where a companion
+# will be included in the survey photometric aperture; for bright stars
+# contamination will reach longer distances": ASAS-SN ~17", ATLAS ~7",
+# ZTF ~2", TESS ~120" (variable). Each value below is at least the VSX value,
+# so blending is over- rather than under-counted (SPEC 3.1: WARN over PASS).
+#   ASAS-SN  8.0"/px, 2 px (16") aperture; neighbors out to 30" are treated
+#            as blending (crowding cut r1 > 30") [ASN-X]       -> 30"  (VSX 17")
+#   ZTF      1.0"/px, FWHM ~2"                                 -> 4"   (VSX 2")
+#   ATLAS    1.86"/px, FWHM ~4"                                -> 8"   (VSX 7")
+#   TESS     21"/px; VSX: ~120", variable                      -> 120" (VSX 120")
 [psf_radius_arcsec]
 ASAS-SN = 30.0
 ZTF = 4.0
 ATLAS = 8.0
-TESS = 63.0
+TESS = 120.0
 
 # Cache lifetime per source (days). VizieR's VSX mirror is refreshed often;
 # a Gaia release never changes; SkyBoT orbits improve slowly.

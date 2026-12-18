@@ -7,12 +7,16 @@ now_utc: "2026-12-01T00:00:00Z"
 input:
   ra: 45.0
   dec: -10.0
+  variability_type: ROT
   variability_kind: periodic
   period_days: 0.9973
-  ephemeris_epoch_bjd_tdb: 2461000.5
-  amplitude_mag: 0.1
-  band: V
+  ephemeris_epoch_hjd_utc: 2461000.5
+  max_mag: 15.0
+  min_mag: 15.1
+  range_band: r
   survey: ZTF
+  survey_id: TEST J030000.00-100000.0
+  references: [TEST-REF-0002, TEST-REF-0003]
   offline: true
 fixture_bundle: tests/fixtures/empty
 expected:

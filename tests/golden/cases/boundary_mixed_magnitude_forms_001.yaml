@@ -1,0 +1,16 @@
+id: boundary_mixed_magnitude_forms_001
+tp_id: TP-27
+description: >
+  Category 10. A magnitude range given in both forms at once (max/min and
+  mean plus amplitude) is rejected: the two could disagree, and VSX takes one.
+input:
+  ra: 10.0
+  dec: 20.0
+  max_mag: 12.0
+  min_mag: 12.5
+  range_band: V
+  amplitude_mag: 0.4
+  amplitude_band: V
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

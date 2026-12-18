@@ -38,11 +38,11 @@ Required golden categories:
 3. **PSF blend / contamination:** Brighter Gaia neighbors inside survey PSF or custom radius -> `WARN` or `FAIL` on `PSF_CONTAMINATION`. Also: no neighbors -> `PASS` with `n_neighbors = 0`; a neighbor missing `G` -> `MANUAL_REVIEW`; several neighbors each below `flux_ratio_warn` whose sum exceeds it -> `WARN`.
 4. **Period aliases:** VSX variables supplied with $P/2$, $2P$, or a sidereal-day or lunar-month window alias of their catalog period ($1/|1/P_{\text{vsx}} \pm k/T|$) -> `MANUAL_REVIEW`; periods at trap values (multiples of the sidereal day or lunar synodic month) -> `WARN` on `PERIOD_ALIAS`.
 5. **Clean negative controls:** Isolated objects with all optional inputs supplied (both `periodic` and `aperiodic` kinds represented) -> zero `FAIL`s, and every finding `PASS` except where SPEC mandates otherwise (e.g. `PERIOD_ALIAS` is `PASS` only if `P` is not a trap value and no VSX period exists). Minimum 5 distinct stars, including at least one high-PM and one crowded-but-benign field; false `FAIL`s here are release blockers (SPEC §6 quality gate).
-6. **Incomplete inputs:** Missing amplitude, band, survey, or `variability_kind`; `periodic` without period or `ephemeris_epoch_bjd_tdb`; `aperiodic` without peak epoch -> `COMPLETENESS` `WARN` with `metrics.missing_fields` exact; dependent checks `NOT_CHECKED`/`INPUT_MISSING`; no crashes. Also: `periodic` with no peak epoch and `aperiodic` with no period -> `COMPLETENESS` `PASS` (fields not required for the kind).
+6. **Incomplete inputs:** Missing `variability_type`, magnitude range (none given, or a form begun but incomplete), or `variability_kind`; `periodic` without period or `ephemeris_epoch_hjd_utc`; `survey` given without `survey_id` or `references` -> `COMPLETENESS` `WARN` with `metrics.missing_fields` exact; dependent checks `NOT_CHECKED`/`INPUT_MISSING`; no crashes. Also: `aperiodic` with no period, epoch, or peak epoch, and own data (`radius_arcsec`) with no `survey_id` -> `COMPLETENESS` `PASS` (fields not required).
 7. **SSO & outage cases:** Matching asteroid epoch (`WARN`), empty SkyBoT result (`PASS`), and timeout/429/5xx/`--offline` miss (`NOT_CHECKED` with the matching `reason_code`, `cache_status` recorded). With `period_days` given and VSX unavailable, `PERIOD_ALIAS` is `NOT_CHECKED` with VSX's `reason_code` unless test (a) gives `WARN`.
 8. **Target resolution failures:** no Gaia source, two sources inside `target_ambiguity_arcsec`, and 2-parameter solution without PM -> never `PASS` on `VSX_CROSSMATCH`/`PSF_CONTAMINATION` (SPEC §3.2). At least one case runs through the CLI and asserts exit code `4` (overall `MANUAL_REVIEW`, no `FAIL`).
 9. **Cache states & retries:** `FETCHED`, `HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`, and `allow_stale_offline=false`; any finding with a `STALE_*` record in `provenance.sources` is never `PASS`. Retry branches with a fake sleep: success on attempt N, exhaustion (last failure's `reason_code`, `attempts` asserted), 429 with `Retry-After`, non-retryable 4xx (exactly 1 attempt), malformed body (`BAD_RESPONSE`, exactly 1 attempt), `min_request_interval_s` respected between consecutive requests, and the `User-Agent` header carries no user or machine details. Mostly unit-level with an injected clock.
-10. **Boundary rejection:** `NaN`/`inf`, RA/Dec out of range, non-positive period/radius/amplitude, `survey` and `radius_arcsec` together, light-curve CSV with a time column other than `time_mjd_utc` or with `NaN` values, unknown `variability_kind`, `gaia_release="DR4"` while disabled -> `ValueError` (CLI exit code 2).
+10. **Boundary rejection:** `NaN`/`inf`, RA/Dec out of range, non-positive period/radius/amplitude, `max_mag >= min_mag`, both magnitude forms at once, a reduced `ephemeris_epoch_hjd_utc` (below 2400000.5), `survey` and `radius_arcsec` together, light-curve CSV with a time column other than `time_mjd_utc` or with `NaN` values, unknown `variability_kind`, `gaia_release="DR4"` while disabled -> `ValueError` (CLI exit code 2).
 
 Provenance of cases: the committed golden set is 100% synthetic, and every category 1-8 and 10 has synthetic cases (a synthetic star with known proper motion exercises propagation as well as a real one). Real-object cases (positive, high-PM, blend, alias, clean negative controls) are additionally kept as reference notes (§5) and run locally before releases; they check the tool against real catalog behavior, which synthetic data cannot.
 
@@ -61,7 +61,9 @@ input:
   coord_epoch_mjd_utc: 57388.0     # ~2016.0; raw offset from the VSX position must exceed vsx_warn_arcsec
   survey: ZTF
   period_days: null
-  amplitude_mag: 0.4
+  max_mag: 14.1
+  min_mag: 14.5
+  range_band: V
   peak_epoch_mjd_utc: null
   offline: true
 fixture_bundle: tests/fixtures/pm_high_001   # synthetic: true
@@ -73,7 +75,7 @@ expected:
   PSF_CONTAMINATION: PASS
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
-  COMPLETENESS: WARN               # no band or variability_kind
+  COMPLETENESS: WARN               # no variability_type or variability_kind; no survey_id or references
 expected_overall: FAIL
 ```
 

@@ -15,7 +15,7 @@ from vsxlint.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "453bd32f604e29a8db788f812f20d29da5dfe6fcf827dd116e1e7b34a9a8d54c"
+PINNED_DEFAULT_HASH = "a0417821f1538a2842a88e3044ea573f4576184261801a4d9ad536a909422a7a"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -60,7 +60,7 @@ def test_every_survey_has_a_psf_radius() -> None:
         Survey.ASAS_SN: 30.0,
         Survey.ZTF: 4.0,
         Survey.ATLAS: 8.0,
-        Survey.TESS: 63.0,
+        Survey.TESS: 120.0,
     }
 
 

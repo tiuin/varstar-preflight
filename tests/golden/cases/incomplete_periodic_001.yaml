@@ -1,9 +1,10 @@
 id: incomplete_periodic_001
 tp_id: TP-27
 description: >
-  Category 6. A periodic candidate with no period, ephemeris, amplitude, band,
-  or survey: COMPLETENESS lists exactly what is missing, checks that need an
-  absent input are INPUT_MISSING, and VSX is an offline miss.
+  Category 6. A periodic candidate with no type, magnitudes, period or epoch,
+  and no survey or radius: COMPLETENESS lists exactly what VSX needs,
+  checks that need an absent input are INPUT_MISSING, and VSX is an offline
+  miss.
 now_utc: "2026-12-01T00:00:00Z"
 input:
   ra: 187.654321
@@ -19,7 +20,7 @@ expected:
   COMPLETENESS:
     severity: WARN
     metrics:
-      missing_fields: [amplitude_mag, band, ephemeris_epoch_bjd_tdb, period_days, survey_or_radius_arcsec]
+      missing_fields: [ephemeris_epoch_hjd_utc, magnitude_range, period_days, variability_type]
       variability_kind: periodic
 expected_overall: WARN
 expected_exit_code: 0

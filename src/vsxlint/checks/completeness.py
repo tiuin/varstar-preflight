@@ -1,9 +1,16 @@
-"""COMPLETENESS: are the fields a VSX submission needs present? (SPEC 3.2 #5)."""
+"""COMPLETENESS: are the fields a VSX submission needs present? (SPEC 3.2 #5).
+
+Source: the VSX submission guidelines, https://vsx.aavso.org/index.php?view=about.notice
+(checked 2026-12-19; sections cited below), the VSX FAQ and the VSX manual.
+DATA_SOURCES.md records the pages.
+"""
 
 from __future__ import annotations
 
 from vsxlint.config import Config
 from vsxlint.models import (
+    MEAN_FORM,
+    RANGE_FORM,
     AuditInput,
     CheckId,
     Finding,
@@ -12,42 +19,58 @@ from vsxlint.models import (
     VariabilityKind,
 )
 
-# Identifies the field list below (SPEC 3.2 #5). VSX publishes no versioned
-# submission schema, so VSXlint versions its own reading of what a submission
-# needs. "draft": not yet checked against AAVSO's VSX submission guidance;
-# when it is, the ID changes and SPEC records the source page and date.
-REQUIREMENTS_PROFILE = "vsx-requirements-2026.12-draft"
+# Identifies the requirement list below (SPEC 3.2 #5). VSX publishes no
+# versioned submission schema, so VSXlint versions its own reading of the
+# guidelines; any change to the list changes the ID. "draft" until the
+# maintainer has reviewed the reading against the pages.
+REQUIREMENTS_PROFILE = "vsx-guidelines-2026-12-19-draft"
 
-# A position is never missing (it is required input); survey and radius_arcsec
-# are alternatives and are reported under one name.
-SURVEY_OR_RADIUS = "survey_or_radius_arcsec"
+# Reported when no magnitude field at all is given: either form would do.
+MAGNITUDE_RANGE = "magnitude_range"
 
-_KIND_REQUIRED = {
-    VariabilityKind.PERIODIC: ("period_days", "ephemeris_epoch_bjd_tdb"),
-    VariabilityKind.APERIODIC: ("peak_epoch_mjd_utc",),
-}
+# Required by the guidelines but not checkable from the inputs (yet); listed in
+# every finding so a PASS is never read as "everything checked".
+UNCHECKED_REQUIREMENTS = (
+    "light_curve_plot",  # IV.d: time plot always; FAQ: phase plot if periodic
+    "literature_check",  # I, III.c: VizieR/SIMBAD, not only VSX (BACKLOG TP-45)
+    "variability_type_in_vsx_list",  # VSX "Variability Types" page (TP-47)
+)
 
 
 def missing_fields(audit_input: AuditInput) -> tuple[str, ...]:
     """Required fields that are absent, sorted.
 
-    Always required: amplitude, band, survey or radius, variability kind. The
-    declared kind adds its own fields; an undeclared kind adds nothing (no
-    kind is guessed).
+    - Always (guidelines V): variability type, and the magnitude range
+      (IV.c) in one of its two forms; a partly given form lists its
+      remaining fields.
+    - ``variability_kind`` (VSXlint's own declaration): needed to know whether
+      period and epoch are required; never inferred from ``variability_type``.
+    - Periodic (V): period and epoch (``ephemeris_epoch_hjd_utc``).
+    - Found in a survey (V.a, IX): the survey's object ID and at least one
+      reference.
     """
-    missing = [
-        name
-        for name in ("amplitude_mag", "band", "variability_kind")
-        if getattr(audit_input, name) is None
-    ]
-    if audit_input.survey is None and audit_input.radius_arcsec is None:
-        missing.append(SURVEY_OR_RADIUS)
-    if audit_input.variability_kind is not None:
-        missing.extend(
-            name
-            for name in _KIND_REQUIRED[audit_input.variability_kind]
-            if getattr(audit_input, name) is None
-        )
+    missing: list[str] = []
+    for name in ("variability_type", "variability_kind"):
+        if getattr(audit_input, name) is None:
+            missing.append(name)
+
+    range_given = any(getattr(audit_input, name) is not None for name in RANGE_FORM)
+    mean_given = any(getattr(audit_input, name) is not None for name in MEAN_FORM)
+    if range_given or mean_given:
+        form = RANGE_FORM if range_given else MEAN_FORM
+        missing.extend(name for name in form if getattr(audit_input, name) is None)
+    else:
+        missing.append(MAGNITUDE_RANGE)
+
+    if audit_input.variability_kind is VariabilityKind.PERIODIC:
+        for name in ("period_days", "ephemeris_epoch_hjd_utc"):
+            if getattr(audit_input, name) is None:
+                missing.append(name)
+
+    if audit_input.survey is not None:
+        for name in ("survey_id", "references"):
+            if getattr(audit_input, name) is None:
+                missing.append(name)
     return tuple(sorted(missing))
 
 
@@ -69,6 +92,11 @@ def check_completeness(
     problems = []
     if missing:
         problems.append("missing " + ", ".join(missing))
+    if MAGNITUDE_RANGE in missing:
+        problems.append(
+            "give the magnitude range as max_mag, min_mag and range_band, or as "
+            "mean_mag, mean_band, amplitude_mag and amplitude_band"
+        )
     if too_few_rows:
         problems.append(
             f"light curve has {lightcurve_rows} rows, fewer than "
@@ -76,9 +104,9 @@ def check_completeness(
         )
     if audit_input.variability_kind is None:
         problems.append(
-            "without a declared variability_kind, kind-specific "
-            "fields (period and ephemeris, or peak epoch) were not checked"
+            "without a declared variability_kind, period and epoch were not checked"
         )
+    problems.append("not checked by VSXlint: " + ", ".join(UNCHECKED_REQUIREMENTS))
 
     severity = Severity.WARN if (missing or too_few_rows) else Severity.PASS
     return Finding(
@@ -89,10 +117,11 @@ def check_completeness(
             if severity is Severity.WARN
             else "required submission fields present"
         ),
-        reason="; ".join(problems) if problems else None,
+        reason="; ".join(problems),
         reason_code=None,
         metrics={
             "missing_fields": missing,
+            "unchecked_requirements": UNCHECKED_REQUIREMENTS,
             "variability_kind": (
                 None
                 if audit_input.variability_kind is None

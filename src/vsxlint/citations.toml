@@ -13,5 +13,5 @@ verified = true
 acknowledgment = "This research has made use of LTE SkyBoT VO tool"
 
 [vsx]
-verified = false
-acknowledgment = "VSX data accessed through CDS/VizieR. The acknowledgment AAVSO requests for VSX is not yet confirmed; see DATA_SOURCES.md."
+verified = true
+acknowledgment = "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."

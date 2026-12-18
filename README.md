@@ -12,7 +12,7 @@ Spotting a new variable in survey data is often the easy part. Making sure it re
 - Was a single bright night just an asteroid passing through?
 - Is the submission missing something a moderator will ask for?
 
-These are some of the most common avoidable reasons a submission gets sent back. VSXlint runs those checks against public catalogs (Gaia, VSX through VizieR, and IMCCE SkyBoT) and produces a report you can read, keep, and refer to in your submission notes.
+These are some of the most common avoidable reasons a submission gets sent back. VSXlint runs those checks against public catalogs (Gaia, VSX through VizieR, and IMCCE SkyBoT) and produces a report you can read and keep while you prepare the submission yourself.
 
 The background and the original MVP plan are in the [project proposal](project-proposal.md). The [specification](SPEC.md) is the current, authoritative description of what the tool does.
 
@@ -23,6 +23,16 @@ Anyone preparing a VSX submission who wants a second opinion first: amateur and 
 ## What it is not
 
 VSXlint assists; it does not decide. It never submits anything to VSX and never declares a discovery, and a clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
+
+## Before you submit
+
+VSXlint covers only part of what VSX asks for. Read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) and the [FAQ](https://vsx.aavso.org/index.php?view=about.faq) before your first submission. Points the VSX moderators stress (guidelines; [forum post, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856); [blog post, 2026-11-24](https://aavso.org/blog/ai-and-vsx/)):
+
+- **Check the literature, not just VSX.** VSX is not complete; search VizieR and SIMBAD too. VSXlint does not do this yet.
+- **Give the survey ID and references** for survey data (ZTF, TESS, ASAS-SN, ...).
+- **Keep remarks short.** Remarks are only for facts the form fields cannot hold. Do not paste VSXlint output or explanations of your method into them.
+- **Submit slowly.** First-time submitters get one submission until it is approved; after that, at most five stars per week. Wait for feedback before submitting more.
+- **VSX 2.0** (announced for 2027) will add mandatory fields and automated checks of its own; VSXlint will follow it with a new requirements profile.
 
 ## Status
 
@@ -50,10 +60,13 @@ For development, install the pinned tools as well:
 Give the position in decimal degrees or sexagesimal (RA in hours, Dec in degrees), plus whatever you know about the candidate:
 
 ```bash
-vsxlint --ra 123.456 --dec -45.678 --survey ASAS-SN
-vsxlint --ra 08:13:49.44 --dec -45:40:40.8 --survey ZTF \
-        --variability-kind periodic --period-days 0.42 --amplitude-mag 0.35 --band g
-vsxlint --ra 123.456 --dec -45.678 --survey ZTF --json report.json --plots plots/
+vsxlint --ra 123.456 --dec -45.678 --survey ASAS-SN --offline
+vsxlint --ra 08:13:49.44 --dec -45:40:40.8 --offline \
+        --survey ZTF --survey-id "ZTF18abcdefg" --references 2019PASP..131a8003M \
+        --variability-type EW --variability-kind periodic \
+        --period-days 0.42 --ephemeris-epoch-hjd-utc 2460000.4321 \
+        --max-mag 14.10 --min-mag 14.45 --range-band g \
+        --json report.json
 ```
 
 The same audit from Python:
@@ -68,10 +81,16 @@ report = audit(
     ra=123.456,
     dec=-45.678,
     survey="ZTF",
+    survey_id="ZTF18abcdefg",
+    references=["2019PASP..131a8003M"],
+    variability_type="EW",
     variability_kind="periodic",
     period_days=0.42,
-    amplitude_mag=0.35,
-    band="g",
+    ephemeris_epoch_hjd_utc=2460000.4321,
+    max_mag=14.10,
+    min_mag=14.45,
+    range_band="g",
+    offline=True,
 )
 print(format_summary(report))
 Path("report.json").write_text(report.to_json(), encoding="utf-8")
@@ -94,6 +113,7 @@ Every report records the catalog releases, query times, thresholds, and configur
 ### Known limits
 
 - **VSX data can lag.** VSX is read from its VizieR mirror, which may be a few days behind the live index. "No match" means no match in the mirror release named in the report.
+- **Literature beyond VSX is not checked**, nor are plots or the variability type against the VSX type list. Every completeness result lists these as `unchecked_requirements`.
 - **Old VSX positions.** VSX does not record the epoch of each position, so the duplicate check follows the star's proper-motion track from 1990 to the Gaia epoch. Entries whose positions come from older plate catalogs can fall outside that range; widen it with the `vsx_track_epoch_range_jyear` setting.
 
 ## Data sources and credit

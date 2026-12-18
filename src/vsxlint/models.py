@@ -57,6 +57,26 @@ ENABLED_GAIA_RELEASES = frozenset({GaiaRelease.DR3})
 PositiveFloat = Annotated[float, Field(gt=0.0)]
 
 
+def _not_blank(text: str) -> str:
+    if not text.strip():
+        raise ValueError("must not be blank")
+    return text
+
+
+# Free text the user supplies (passbands, names, references): never blank.
+Label = Annotated[str, AfterValidator(_not_blank)]
+
+# Earliest plausible full HJD: MJD 0 (1858-11-17). A smaller value is almost
+# always a reduced date (HJD - 2400000), which VSX does not accept.
+MIN_FULL_JD = 2400000.5
+
+# The two ways VSX accepts a magnitude range (VSX guidelines IV.c): maximum and
+# minimum in one passband, or a catalogue (mean) magnitude plus the amplitude
+# in another passband. One meaning per field: the forms never mix.
+RANGE_FORM = ("max_mag", "min_mag", "range_band")
+MEAN_FORM = ("mean_mag", "mean_band", "amplitude_mag", "amplitude_band")
+
+
 class FrozenModel(BaseModel):
     """Base for boundary types: immutable, no type coercion, no unknown fields.
 
@@ -126,18 +146,33 @@ class SkyPosition(FrozenModel):
 
 
 class AuditInput(FrozenModel):
-    """Everything one audit needs from the user (SPEC 2.1), validated."""
+    """Everything one audit needs from the user (SPEC 2.1), validated.
+
+    Field meanings follow the VSX submission guidelines (SPEC 3.2 #5): ``max_mag``
+    is the magnitude at maximum light (brightest, smallest number).
+    """
 
     position: SkyPosition
     coord_epoch_mjd_utc: float = J2000_MJD_UTC
-    period_days: PositiveFloat | None = None
+    # Magnitude range: RANGE_FORM or MEAN_FORM, never both.
+    max_mag: float | None = None
+    min_mag: float | None = None
+    range_band: Label | None = None
+    mean_mag: float | None = None
+    mean_band: Label | None = None
     amplitude_mag: PositiveFloat | None = None
-    band: str | None = None
+    amplitude_band: Label | None = None
+    # Classification and elements
+    variability_type: Label | None = None
+    variability_kind: Annotated[VariabilityKind | None, Field(strict=False)] = None
+    period_days: PositiveFloat | None = None
+    ephemeris_epoch_hjd_utc: float | None = None
+    peak_epoch_mjd_utc: float | None = None
+    # Where the candidate was found
     survey: Annotated[Survey | None, Field(strict=False)] = None
     radius_arcsec: PositiveFloat | None = None
-    variability_kind: Annotated[VariabilityKind | None, Field(strict=False)] = None
-    ephemeris_epoch_bjd_tdb: float | None = None
-    peak_epoch_mjd_utc: float | None = None
+    survey_id: Label | None = None
+    references: tuple[Label, ...] | None = Field(default=None, strict=False)
     lightcurve_csv: Annotated[Path | None, Field(strict=False)] = None
     gaia_release: Annotated[GaiaRelease, Field(strict=False)] = GaiaRelease.DR3
     offline: bool = False
@@ -147,12 +182,27 @@ class AuditInput(FrozenModel):
         """Build from the ``audit()`` keyword names (``ra``, ``dec``, ...)."""
         return cls.model_validate({"position": SkyPosition.parse(ra, dec), **fields})
 
-    @field_validator("band")
+    @field_validator("references")
     @classmethod
-    def _band_not_blank(cls, band: str | None) -> str | None:
-        if band is not None and not band.strip():
-            raise ValueError("band must not be blank")
-        return band
+    def _references_listed(
+        cls, references: tuple[str, ...] | None
+    ) -> tuple[str, ...] | None:
+        if references is not None:
+            if not references:
+                raise ValueError("references must not be empty; omit it instead")
+            if len(set(references)) != len(references):
+                raise ValueError("references must not repeat")
+        return references
+
+    @field_validator("ephemeris_epoch_hjd_utc")
+    @classmethod
+    def _full_hjd(cls, epoch: float | None) -> float | None:
+        if epoch is not None and epoch < MIN_FULL_JD:
+            raise ValueError(
+                f"ephemeris_epoch_hjd_utc {epoch} looks reduced; VSX expects the "
+                f"full HJD (e.g. 2460000.5), at least {MIN_FULL_JD}"
+            )
+        return epoch
 
     @model_validator(mode="after")
     def _check_combinations(self) -> Self:
@@ -160,7 +210,36 @@ class AuditInput(FrozenModel):
             raise ValueError("give either survey or radius_arcsec, not both")
         if self.gaia_release not in ENABLED_GAIA_RELEASES:
             raise ValueError(f"Gaia {self.gaia_release} is not enabled yet")
+        range_given = [name for name in RANGE_FORM if getattr(self, name) is not None]
+        mean_given = [name for name in MEAN_FORM if getattr(self, name) is not None]
+        if range_given and mean_given:
+            raise ValueError(
+                f"give the magnitude range either as {', '.join(RANGE_FORM)} or as "
+                f"{', '.join(MEAN_FORM)}, not both (got {range_given + mean_given})"
+            )
+        if (
+            self.max_mag is not None
+            and self.min_mag is not None
+            and self.max_mag >= self.min_mag
+        ):
+            raise ValueError(
+                "max_mag is the magnitude at maximum light (brightest), so it "
+                f"must be smaller than min_mag; got {self.max_mag} >= {self.min_mag}"
+            )
         return self
+
+    @property
+    def amplitude(self) -> tuple[float, str] | None:
+        """Amplitude and its passband, from whichever form is complete, else None."""
+        if (
+            self.max_mag is not None
+            and self.min_mag is not None
+            and self.range_band is not None
+        ):
+            return self.min_mag - self.max_mag, self.range_band
+        if self.amplitude_mag is not None and self.amplitude_band is not None:
+            return self.amplitude_mag, self.amplitude_band
+        return None
 
 
 def describe_input_error(exc: ValueError) -> str:

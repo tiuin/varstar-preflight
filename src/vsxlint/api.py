@@ -11,7 +11,7 @@ every catalog check is ``NOT_CHECKED``. Paths that need catalog rows raise
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -66,14 +66,22 @@ def audit(
     dec: float | str,
     *,
     coord_epoch_mjd_utc: float | None = None,
-    period_days: float | None = None,
+    max_mag: float | None = None,
+    min_mag: float | None = None,
+    range_band: str | None = None,
+    mean_mag: float | None = None,
+    mean_band: str | None = None,
     amplitude_mag: float | None = None,
-    band: str | None = None,
+    amplitude_band: str | None = None,
+    variability_type: str | None = None,
+    variability_kind: str | None = None,
+    period_days: float | None = None,
+    ephemeris_epoch_hjd_utc: float | None = None,
+    peak_epoch_mjd_utc: float | None = None,
     survey: str | None = None,
     radius_arcsec: float | None = None,
-    variability_kind: str | None = None,
-    ephemeris_epoch_bjd_tdb: float | None = None,
-    peak_epoch_mjd_utc: float | None = None,
+    survey_id: str | None = None,
+    references: Sequence[str] | None = None,
     lightcurve_csv: Path | str | None = None,
     gaia_release: str | None = None,
     offline: bool | None = None,
@@ -90,24 +98,29 @@ def audit(
 
     Raises ``ValueError`` for invalid input or config (CLI exit 2).
     """
-    given = {
-        name: value
-        for name, value in {
-            "coord_epoch_mjd_utc": coord_epoch_mjd_utc,
-            "period_days": period_days,
-            "amplitude_mag": amplitude_mag,
-            "band": band,
-            "survey": survey,
-            "radius_arcsec": radius_arcsec,
-            "variability_kind": variability_kind,
-            "ephemeris_epoch_bjd_tdb": ephemeris_epoch_bjd_tdb,
-            "peak_epoch_mjd_utc": peak_epoch_mjd_utc,
-            "lightcurve_csv": lightcurve_csv,
-            "gaia_release": gaia_release,
-            "offline": offline,
-        }.items()
-        if value is not None
+    fields = {
+        "coord_epoch_mjd_utc": coord_epoch_mjd_utc,
+        "max_mag": max_mag,
+        "min_mag": min_mag,
+        "range_band": range_band,
+        "mean_mag": mean_mag,
+        "mean_band": mean_band,
+        "amplitude_mag": amplitude_mag,
+        "amplitude_band": amplitude_band,
+        "variability_type": variability_type,
+        "variability_kind": variability_kind,
+        "period_days": period_days,
+        "ephemeris_epoch_hjd_utc": ephemeris_epoch_hjd_utc,
+        "peak_epoch_mjd_utc": peak_epoch_mjd_utc,
+        "survey": survey,
+        "radius_arcsec": radius_arcsec,
+        "survey_id": survey_id,
+        "references": None if references is None else tuple(references),
+        "lightcurve_csv": lightcurve_csv,
+        "gaia_release": gaia_release,
+        "offline": offline,
     }
+    given = {name: value for name, value in fields.items() if value is not None}
     audit_input = AuditInput.from_user(ra, dec, **given)
     effective_config = load_config(config)
     generated_at = resolve_now(now)

@@ -16,6 +16,7 @@ from pathlib import Path
 
 from vsxlint.api import audit
 from vsxlint.models import (
+    AuditInput,
     AuditReport,
     GaiaRelease,
     Severity,
@@ -83,29 +84,47 @@ def build_parser() -> argparse.ArgumentParser:
         help="epoch at which the position is valid, MJD (UTC); default J2000.0",
     )
 
-    candidate = parser.add_argument_group("candidate")
-    candidate.add_argument("--period-days", type=float)
-    candidate.add_argument("--amplitude-mag", type=float)
-    candidate.add_argument("--band", help="photometric band of the amplitude")
+    magnitudes = parser.add_argument_group(
+        "magnitude range (VSX guidelines IV.c): either --max-mag, --min-mag and "
+        "--range-band, or --mean-mag, --mean-band, --amplitude-mag and "
+        "--amplitude-band"
+    )
+    magnitudes.add_argument(
+        "--max-mag", type=float, help="magnitude at maximum light (brightest)"
+    )
+    magnitudes.add_argument(
+        "--min-mag", type=float, help="magnitude at minimum light (faintest)"
+    )
+    magnitudes.add_argument("--range-band", help="passband of --max-mag/--min-mag")
+    magnitudes.add_argument("--mean-mag", type=float, help="catalogue (mean) magnitude")
+    magnitudes.add_argument("--mean-band", help="passband of --mean-mag")
+    magnitudes.add_argument("--amplitude-mag", type=float)
+    magnitudes.add_argument("--amplitude-band", help="passband of --amplitude-mag")
+
+    candidate = parser.add_argument_group("classification and elements")
     candidate.add_argument(
-        "--variability-kind", choices=[kind.value for kind in VariabilityKind]
+        "--variability-type", help="VSX variability type, e.g. EA, RRAB, SR"
     )
     candidate.add_argument(
-        "--ephemeris-epoch-bjd-tdb",
+        "--variability-kind",
+        choices=[kind.value for kind in VariabilityKind],
+        help="periodic candidates also need a period and an epoch",
+    )
+    candidate.add_argument("--period-days", type=float)
+    candidate.add_argument(
+        "--ephemeris-epoch-hjd-utc",
         type=float,
-        help="epoch of minimum/maximum, BJD (TDB); periodic candidates",
+        help="full HJD of minimum (eclipsing, rotating, ellipsoidal, RV Tau) or "
+        "maximum (pulsating), as VSX expects",
     )
     candidate.add_argument(
         "--peak-epoch-mjd-utc",
         type=float,
         help="observed peak time, MJD (UTC); used for the minor-planet check",
     )
-    candidate.add_argument(
-        "--lightcurve-csv",
-        type=Path,
-        help="CSV with columns time_mjd_utc, mag[, mag_err]",
-    )
-    photometry = candidate.add_mutually_exclusive_group()
+
+    found = parser.add_argument_group("where the candidate was found")
+    photometry = found.add_mutually_exclusive_group()
     photometry.add_argument(
         "--survey",
         choices=[survey.value for survey in Survey],
@@ -113,6 +132,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     photometry.add_argument(
         "--radius-arcsec", type=float, help="blending radius, instead of --survey"
+    )
+    found.add_argument("--survey-id", help="the object's ID in that survey")
+    found.add_argument(
+        "--references",
+        nargs="+",
+        metavar="REF",
+        help="bibcodes or URLs of the data and papers used",
+    )
+    found.add_argument(
+        "--lightcurve-csv",
+        type=Path,
+        help="CSV with columns time_mjd_utc, mag[, mag_err]",
     )
 
     run = parser.add_argument_group("run")
@@ -152,20 +183,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     _configure_logging(args.verbose)
     fields = {
         name: getattr(args, name)
-        for name in (
-            "coord_epoch_mjd_utc",
-            "period_days",
-            "amplitude_mag",
-            "band",
-            "survey",
-            "radius_arcsec",
-            "variability_kind",
-            "ephemeris_epoch_bjd_tdb",
-            "peak_epoch_mjd_utc",
-            "lightcurve_csv",
-            "gaia_release",
-            "offline",
-        )
+        for name in AuditInput.model_fields
+        if name != "position"
     }
     try:
         report = audit(args.ra, args.dec, config=args.config, **fields)

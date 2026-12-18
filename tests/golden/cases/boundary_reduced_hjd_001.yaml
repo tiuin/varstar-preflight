@@ -1,0 +1,15 @@
+id: boundary_reduced_hjd_001
+tp_id: TP-27
+description: >
+  Category 10. A reduced epoch (HJD - 2400000) is rejected: VSX expects the
+  full HJD (VSX guidelines V.d), and a silent 2.4-million-day error is worse
+  than an error message.
+input:
+  ra: 10.0
+  dec: 20.0
+  variability_kind: periodic
+  period_days: 1.5
+  ephemeris_epoch_hjd_utc: 61000.5
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

@@ -11,6 +11,7 @@ import pytest
 from tests.unit.test_report_models import NOW
 from vsxlint.checks.completeness import (
     REQUIREMENTS_PROFILE,
+    UNCHECKED_REQUIREMENTS,
     check_completeness,
     missing_fields,
 )
@@ -39,13 +40,27 @@ def make(**fields: Any) -> AuditInput:
 
 
 COMPLETE_PERIODIC = {
-    "amplitude_mag": 0.4,
-    "band": "V",
-    "survey": "ASAS-SN",
+    "variability_type": "EW",
     "variability_kind": "periodic",
     "period_days": 0.42,
-    "ephemeris_epoch_bjd_tdb": 2460000.5,
+    "ephemeris_epoch_hjd_utc": 2460000.5,
+    "max_mag": 12.1,
+    "min_mag": 12.5,
+    "range_band": "V",
+    "radius_arcsec": 15.0,
 }
+FROM_SURVEY = {
+    "survey": "ASAS-SN",
+    "survey_id": "TEST J000000.0+000000",
+    "references": ("TEST-REF-1",),
+}
+MEAN_FORM_FIELDS = {
+    "mean_mag": 14.0,
+    "mean_band": "V",
+    "amplitude_mag": 0.3,
+    "amplitude_band": "CV",
+}
+NO_RANGE = {"max_mag": None, "min_mag": None, "range_band": None}
 
 
 # --- COMPLETENESS ------------------------------------------------------------
@@ -55,29 +70,45 @@ COMPLETE_PERIODIC = {
     ("fields", "missing"),
     [
         (COMPLETE_PERIODIC, ()),
+        ({**COMPLETE_PERIODIC, **NO_RANGE, **MEAN_FORM_FIELDS}, ()),
         (
-            {
-                "amplitude_mag": 1.2,
-                "band": "g",
-                "radius_arcsec": 10.0,
-                "variability_kind": "aperiodic",
-                "peak_epoch_mjd_utc": 60000.25,
-            },
+            {**COMPLETE_PERIODIC, "radius_arcsec": None, **FROM_SURVEY},
             (),
         ),
-        ({}, ("amplitude_mag", "band", "survey_or_radius_arcsec", "variability_kind")),
-        # The TESTING.md golden example: amplitude and survey only.
-        ({"amplitude_mag": 0.4, "survey": "ZTF"}, ("band", "variability_kind")),
         (
-            {**COMPLETE_PERIODIC, "period_days": None, "ephemeris_epoch_bjd_tdb": None},
-            ("ephemeris_epoch_bjd_tdb", "period_days"),
+            {
+                "variability_type": "UGSU",
+                "variability_kind": "aperiodic",
+                "max_mag": 13.0,
+                "min_mag": 18.0,
+                "range_band": "V",
+            },
+            (),  # aperiodic: no period, epoch, or peak epoch needed
+        ),
+        ({}, ("magnitude_range", "variability_kind", "variability_type")),
+        # A partly given form lists its own remaining fields.
+        (
+            {**COMPLETE_PERIODIC, "min_mag": None, "range_band": None},
+            ("min_mag", "range_band"),
         ),
         (
-            {**COMPLETE_PERIODIC, "variability_kind": "aperiodic"},
-            ("peak_epoch_mjd_utc",),
+            {**COMPLETE_PERIODIC, **NO_RANGE, "amplitude_mag": 0.3},
+            ("amplitude_band", "mean_band", "mean_mag"),
+        ),
+        (
+            {**COMPLETE_PERIODIC, "period_days": None, "ephemeris_epoch_hjd_utc": None},
+            ("ephemeris_epoch_hjd_utc", "period_days"),
+        ),
+        # Found in a survey: its ID and a reference are needed.
+        (
+            {**COMPLETE_PERIODIC, "radius_arcsec": None, "survey": "ZTF"},
+            ("references", "survey_id"),
         ),
         # No kind declared: kind-specific fields are not guessed.
-        ({**COMPLETE_PERIODIC, "variability_kind": None}, ("variability_kind",)),
+        (
+            {**COMPLETE_PERIODIC, "variability_kind": None, "period_days": None},
+            ("variability_kind",),
+        ),
     ],
 )
 def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> None:
@@ -85,6 +116,7 @@ def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> Non
     finding = check_completeness(audit_input, CONFIG, lightcurve_rows=None)
     assert missing_fields(audit_input) == missing
     assert finding.metrics["missing_fields"] == missing
+    assert finding.metrics["unchecked_requirements"] == UNCHECKED_REQUIREMENTS
     assert finding.severity is (Severity.WARN if missing else Severity.PASS)
     assert finding.check_id is CheckId.COMPLETENESS
     assert finding.provenance.sources == ()
@@ -94,17 +126,17 @@ def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> Non
     }
 
 
-def test_fields_not_required_for_kind_never_warn() -> None:
-    periodic = make(**COMPLETE_PERIODIC)  # no peak epoch
-    aperiodic = make(
-        amplitude_mag=1.0,
-        band="V",
-        survey="ZTF",
-        variability_kind="aperiodic",
-        peak_epoch_mjd_utc=60000.0,
-    )  # no period
-    for audit_input in (periodic, aperiodic):
-        assert check_completeness(audit_input, CONFIG, None).severity is Severity.PASS
+def test_survey_and_radius_are_not_submission_fields() -> None:
+    """Neither is a VSX field; they only set the blending radius (PSF check)."""
+    fields = {k: v for k, v in COMPLETE_PERIODIC.items() if k != "radius_arcsec"}
+    assert missing_fields(make(**fields)) == ()
+
+
+def test_pass_still_names_what_was_not_checked() -> None:
+    finding = check_completeness(make(**COMPLETE_PERIODIC), CONFIG, None)
+    assert finding.severity is Severity.PASS
+    assert finding.reason is not None
+    assert all(item in finding.reason for item in UNCHECKED_REQUIREMENTS)
 
 
 @pytest.mark.parametrize(

@@ -26,11 +26,18 @@ Access service for the VSX catalogue (`B/vsx/vsx`). Checked 2026-12-18.
 
 ## AAVSO International Variable Star Index (VSX) — AAVSO
 
-Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`.
+Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`; its submission guidance defines the `COMPLETENESS` requirements. All pages below were checked 2026-12-19 (vsx.aavso.org and aavso.org answered automated requests that day).
 
+- **Acknowledgment** ([VSX Acknowledgments page](https://vsx.aavso.org/index.php?view=about.acknowledgments), "VSX in Your Research"): "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."
+- **Copyright and trademarks** ([VSX Copyright page](https://vsx.aavso.org/index.php?view=about.copyright)): material on the VSX site is © AAVSO or the original creator; permission is granted to display, copy, and download it for personal, non-commercial use only, without modification, and it may not be mirrored on another server without AAVSO's permission. "The International Variable Star Index", "VSX" and the light curve logo are trademarks of AAVSO. VSXlint reads VSX through VizieR, never the VSX site, and keeps only a local per-user cache (TP-11). The use of "VSX" in this project's name is an open question (BACKLOG TP-03).
 - **Licence of `B/vsx` on its VizieR dataset page:** **to be confirmed** (the page renders client-side and could not be read automatically).
-- **AAVSO terms and requested citation:** **to be confirmed**. aavso.org refuses automated access, so this needs a manual check in a browser.
-- **Submission requirements** (the fields `COMPLETENESS` checks, profile `vsx-requirements-2026.12-draft` in `SPEC.md` §3.2): **to be confirmed** against AAVSO's VSX submission guidance. VSX does not version its submission requirements, so record the page and the date checked here.
+- **Submission requirements** (profile `vsx-guidelines-2026-12-19-draft`, `SPEC.md` §3.2 #5). VSX does not version its requirements, so the profile records the date these pages were read:
+  - [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) ("Submitting Variables to VSX"): required fields (V), magnitude range forms (IV.c), HJD epoch (V.d), survey ID (V.a), survey references (IX), companion distances per survey (V.f, used for `psf_radius_arcsec`), survey magnitude limits (V.e), submission limits (I).
+  - [VSX FAQ](https://vsx.aavso.org/index.php?view=about.faq): phase plot required for periodic variables; contamination remark example.
+  - [VSX manual (PDF)](https://vsx.aavso.org/_images/Manual.pdf): epoch of minimum or maximum by type; "VSX expects HJD for the epoch".
+  - [Forum post by S. Otero, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856): remarks only for information the form fields cannot hold.
+  - [Blog post by S. Otero, "Artificial Intelligence and the Future of VSX", 2026-11-24](https://aavso.org/blog/ai-and-vsx/): 1 submission for first-time submitters until approved, then 5 per week; missing references and literature checks as the most common problems; VSX 2.0 announced for 2027.
+  - Also consulted, not used as a source: [mferraznw/vsx-submitter-skills](https://github.com/mferraznw/vsx-submitter-skills) (MIT), an independent submitter aid whose `obligations.json` (reviewed 2026-11-27) pointed to these pages.
 
 ## SkyBoT — IMCCE (now LTE, Paris Observatory)
 

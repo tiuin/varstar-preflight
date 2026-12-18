@@ -163,6 +163,8 @@ def cli_argv(inputs: dict[str, Any]) -> list[str]:
             continue
         if value is True:
             argv.append(flag)
+        elif isinstance(value, list):
+            argv += [flag, *(str(item) for item in value)]
         else:
             argv += [flag, str(value)]
     return argv

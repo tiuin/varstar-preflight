@@ -41,6 +41,6 @@ MVP specification is locked. Implementation is in progress; public PyPI and cond
 `vsxlint` is currently installed from source while initial releases are being prepared:
 
 ```bash
-git clone [https://github.com/](https://github.com/)<org-or-user>/vsxlint.git
+git clone [https://github.com/](https://github.com/)tiuin/vsxlint.git
 cd vsxlint
 pip install -e .

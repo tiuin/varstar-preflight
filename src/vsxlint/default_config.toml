@@ -8,9 +8,13 @@
 # TOML note: top-level keys come first; the [tables] follow at the end.
 #
 # References cited below (ASAS-SN Catalog of Variable Stars):
-#   [ASN-I]  Jayasinghe et al. 2018, MNRAS 477, 3145 (arXiv:1803.01001)
-#   [ASN-II] Jayasinghe et al. 2019, MNRAS 486, 1907 (arXiv:1809.07329)
-#   [ASN-X]  Christy et al. 2023, MNRAS 519, 5271 (arXiv:2205.02239)
+#   [ASN-I]  Jayasinghe et al. 2018, MNRAS 477, 3145, doi:10.1093/mnras/sty838
+#            (arXiv:1803.01001)
+#   [ASN-II] Jayasinghe et al. 2019, MNRAS 486, 1907, doi:10.1093/mnras/stz844
+#            (arXiv:1809.07329)
+#   [ASN-X]  Christy et al. 2023, MNRAS 519, 5271, doi:10.1093/mnras/stac3801
+#            (arXiv:2205.02239)
+#   Volume, page and DOI checked against Crossref on 2026-12-18.
 
 # --- Target resolution (SPEC 3.2) -------------------------------------------
 

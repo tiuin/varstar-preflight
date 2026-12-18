@@ -1,6 +1,6 @@
 # varstar-preflight
 
-A pre-flight check for variable-star candidates before they are submitted to the AAVSO [Variable Star Index](https://vsx.aavso.org) (VSX).
+A pre-flight check for variable-star candidates before they are submitted to the AAVSO [Variable Star Index](https://vsx.aavso.org) (VSX). It is an independent hobbyist project, not affiliated with the AAVSO.
 
 ## Why
 
@@ -124,4 +124,4 @@ Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Apache License 2.0. varstar-preflight is an independent project, not affiliated with or endorsed by the AAVSO, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.
+Apache License 2.0. varstar-preflight is an independent hobbyist project, not affiliated with or endorsed by the AAVSO in any way, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.

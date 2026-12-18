@@ -1,40 +1,62 @@
 # VSXlint
 
-Pre-submission linter for the AAVSO Variable Star Index (VSX). `vsxlint` is a local-first CLI tool and Python library that audits variable-star candidates before submission to catch preventable issues:
+A pre-flight check for variable-star candidates before they are submitted to the AAVSO [Variable Star Index](https://vsx.aavso.org) (VSX).
 
-- Duplicate or proper-motion-shifted VSX entries
-- PSF blends and flux contamination from neighbors
-- Trivial period aliases
-- Passing asteroids or minor planets (SkyBoT)
-- Incomplete or malformed submission metadata
+## Why
 
-It never submits to VSX and never claims discoveries.
+Spotting a new variable in survey data is often the easy part. Making sure it really is new, and really is variable, means working through a set of checks that are tedious by hand and easy to get wrong:
+
+- Is the star already in VSX, perhaps at a position that no longer matches because the star has a large proper motion?
+- Is the signal really coming from a brighter neighbor that falls in the same survey aperture? This is common with ASAS-SN's 8″ pixels and TESS's 21″ pixels.
+- Is the period an alias of the true one: half or double, or an artifact of observing once a night or once a month?
+- Was a single bright night just an asteroid passing through?
+- Is the submission missing something a moderator will ask for?
+
+These are some of the most common avoidable reasons a submission gets sent back. VSXlint runs those checks against public catalogs (Gaia, VSX through VizieR, and IMCCE SkyBoT) and produces a report you can read, keep, and refer to in your submission notes.
+
+The background and the original MVP plan are in the [project proposal](project-proposal.md). The [specification](SPEC.md) is the current, authoritative description of what the tool does.
+
+## Who it is for
+
+Anyone preparing a VSX submission who wants a second opinion first: amateur and professional observers, students, and researchers. VSXlint is a command-line tool and a Python library. A simple local web interface may follow once the core checks have proven useful to real submitters.
+
+## What it is not
+
+VSXlint assists; it does not decide. It never submits anything to VSX and never declares a discovery, and a clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
 
 ## Status
 
-MVP spec is locked; implementation is in progress. PyPI and `conda-forge` packages are not published yet.
+Early development. The specification is settled and the core library is being built. The commands below show the planned interface and do not work yet. Nothing is published on PyPI or conda-forge.
 
-## Install (From Source)
+## Install from source
+
+Requires Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/tiuin/vsxlint.git
 cd vsxlint
 python3 -m venv .venv
-.venv/bin/pip install -e .              # users
-.venv/bin/pip install -e . --group dev -c dev-constraints.txt  # development: pinned ruff, mypy, pytest
+.venv/bin/pip install -e .
 ```
 
-Requires Python 3.11 or newer.
+For development, install the pinned tools as well:
 
-## Quick Start
+```bash
+.venv/bin/pip install -e . --group dev -c dev-constraints.txt
+```
 
-Coordinates default to **ICRS / J2000 (degrees)**.
+## Quick start (planned interface)
+
+Give the position in decimal degrees or sexagesimal (RA in hours, Dec in degrees), plus whatever you know about the candidate:
 
 ```bash
 vsxlint --ra 123.456 --dec -45.678 --survey ASAS-SN
-vsxlint --ra 123.456 --dec -45.678 --coord-epoch-mjd-utc 60000.0 --period-days 0.42 --amplitude-mag 0.35 --survey ZTF
+vsxlint --ra 08:13:49.44 --dec -45:40:40.8 --survey ZTF \
+        --variability-kind periodic --period-days 0.42 --amplitude-mag 0.35 --band g
 vsxlint --ra 123.456 --dec -45.678 --survey ZTF --json report.json --plots plots/
 ```
+
+The same audit from Python:
 
 ```python
 from vsxlint import audit
@@ -42,29 +64,41 @@ from vsxlint import audit
 report = audit(
     ra=123.456,
     dec=-45.678,
-    coord_epoch_mjd_utc=60000.0,
+    survey="ZTF",
+    variability_kind="periodic",
     period_days=0.42,
     amplitude_mag=0.35,
-    survey="ZTF",
+    band="g",
 )
 print(report.summary())
 report.to_json("report.json")
 ```
 
-## Checks & Outputs
+## Reading a report
 
-- **Checks:** Epoch-propagated VSX cross-match (via Gaia proper motions), survey PSF contamination (`ASAS-SN`, `ZTF`, `ATLAS`, `TESS`, or custom radius), period-alias screening, SkyBoT minor-planet check, and metadata completeness.
-- **Known limit (VSX positions):** VSX does not record each entry's position epoch, so the cross-match follows the star's proper-motion track from 1990.0 to the Gaia epoch. VSX entries whose positions come from older catalogs (e.g. photographic plates) can fall outside that range; widen it with the config key `vsx_track_epoch_range_jyear`.
-- **Severities:** `PASS`, `WARN`, `FAIL`, `MANUAL_REVIEW`, `NOT_CHECKED` (used when a lookup is missing/unavailable rather than assuming a clean pass).
-- **Caching:** Cached queries (per-source TTL) and `--offline` replay; no `aavso.org` HTML scraping. VSX data comes from the VizieR `B/vsx/vsx` mirror, which can lag the live VSX: "no match" means no match in the dated mirror release recorded in the report.
-- **Exit codes:** `0` no `FAIL` or `MANUAL_REVIEW`; `1` at least one `FAIL`; `4` needs manual review (no `FAIL`); `2` invalid input; `3` internal error.
+Each check ends with one verdict:
 
-## Data Sources & Terms
+- `PASS`: nothing found.
+- `WARN`: worth a look before submitting.
+- `FAIL`: a likely problem, such as an existing VSX entry at the same position.
+- `MANUAL_REVIEW`: the tool cannot tell; a person needs to decide.
+- `NOT_CHECKED`: the check could not run, with the reason given. It never counts as a pass.
 
-VSX (via VizieR `B/vsx/vsx`), Gaia DR3/DR4, and IMCCE SkyBoT remain governed by their own licenses, terms, and citation rules, not by Apache-2.0. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE). This repository contains no catalog data: tests are synthetic, and real-object test data is kept outside the repository and referenced by URL. Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+The command's exit code summarizes the run for scripts: `0` nothing needs attention beyond warnings, `1` at least one `FAIL`, `4` manual review needed, `2` invalid input, `3` internal error.
 
-## License & Disclaimer
+Every report records the catalog releases, query times, thresholds, and configuration hash it used, so a result can be reproduced and explained later. Queries are cached, and `--offline` reruns an audit from the cache alone.
 
-- **Code:** Apache License, Version 2.0 -- no trademark grant for AAVSO/VSX.
-- **Affiliation:** Unofficial, independent tool; not affiliated with or endorsed by AAVSO.
-- **Disclaimer:** Assistance only; verify findings independently before submitting.
+### Known limits
+
+- **VSX data can lag.** VSX is read from its VizieR mirror, which may be a few days behind the live index. "No match" means no match in the mirror release named in the report.
+- **Old VSX positions.** VSX does not record the epoch of each position, so the duplicate check follows the star's proper-motion track from 1990 to the Gaia epoch. Entries whose positions come from older plate catalogs can fall outside that range; widen it with the `vsx_track_epoch_range_jyear` setting.
+
+## Data sources and credit
+
+VSX, Gaia, and SkyBoT data remain under their providers' own terms and citation requirements, not under this project's license. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE). This repository contains no catalog data: tests use synthetic data, and checks against real stars are kept outside the repository.
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Apache License 2.0. VSXlint is an independent project, not affiliated with or endorsed by the AAVSO, and the license grants no rights to the AAVSO or VSX names.

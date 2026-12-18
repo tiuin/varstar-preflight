@@ -2,7 +2,7 @@
 
 **Status:** Locked for MVP implementation  
 **Date:** December 2026  
-**Tool name:** varstar-preflight (distribution and command `varstar-preflight`, import package `varstar_preflight`). Renamed from VSXlint on 2026-12-19 because "VSX" is an AAVSO trademark (VSX copyright page) and the name read as a VS Code extension linter.
+**Tool name:** varstar-preflight (distribution and command `varstar-preflight`, import package `varstar_preflight`).
 
 Single source of truth for varstar-preflight MVP behavior, contracts, and boundaries. Implementation and tests must conform to this specification.
 

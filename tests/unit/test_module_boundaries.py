@@ -72,6 +72,16 @@ RULES: dict[str, Rule] = {
     ),
     "vsxlint.models": Rule(allowed_internal=frozenset()),
     "vsxlint.config": Rule(allowed_internal=frozenset()),
+    "vsxlint.__main__": Rule(allowed_internal=frozenset({"vsxlint.cli"})),
+}
+
+# Runtime dependencies and the modules that may import them: the "May be
+# imported by" column of SPEC 6.1.
+RUNTIME_DEPENDENCIES: dict[str, frozenset[str]] = {
+    "astropy": frozenset(
+        {"vsxlint.models", "vsxlint.checks", "vsxlint.api", "vsxlint.adapters"}
+    ),
+    "pydantic": frozenset({"vsxlint.models", "vsxlint.config", "vsxlint.provenance"}),
 }
 
 # The package root only re-exports the public API; it has no rule of its own.
@@ -192,6 +202,9 @@ def find_violations(
                 violations.append(f"{where}: matplotlib is for vsxlint.plotting only")
             elif eager:
                 violations.append(f"{where}: matplotlib must be imported lazily")
+        importers = RUNTIME_DEPENDENCIES.get(top)
+        if importers is not None and not any(within(module, m) for m in importers):
+            violations.append(f"{where}: not listed for {top} in SPEC 6.1")
         if rule is None:
             continue
         if top == PACKAGE:
@@ -272,6 +285,8 @@ KNOWN = frozenset(
         ("vsxlint.adapters.gaia", "from time import sleep"),
         ("vsxlint.checks.alias", "import time\nt = time.monotonic()"),
         ("vsxlint.provenance", "import time\ntime.sleep(1)"),
+        ("vsxlint.cli", "from pydantic import ValidationError"),
+        ("vsxlint.report", "import astropy.units as u"),
     ],
 )
 def test_checker_flags_violation(module: str, source: str) -> None:
@@ -294,6 +309,8 @@ def test_checker_flags_violation(module: str, source: str) -> None:
         ("vsxlint.provenance", "from vsxlint import config, models"),
         ("vsxlint.provenance", "from datetime import datetime\nx = datetime.now()"),
         ("vsxlint.api", "from vsxlint import provenance"),
+        ("vsxlint.adapters.gaia", "from astropy.time import Time"),
+        ("vsxlint.config", "from pydantic import BaseModel"),
     ],
 )
 def test_checker_allows_permitted_import(module: str, source: str) -> None:

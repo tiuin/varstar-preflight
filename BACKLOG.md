@@ -14,7 +14,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [x] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
 - [x] **TP-02:** Write `pyproject.toml` (build system, dependencies, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config, `dev` dependency group); `vsxlint` entry point moves to TP-04
 - [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and mark every entry in `src/vsxlint/citations.toml` `verified = true` (VSX is still unverified); confirm the VSX requirements profile (SPEC §3.2 #5) against AAVSO's submission guidance and drop its `-draft` suffix
-- [ ] **TP-04:** Implement CLI and add the `vsxlint` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
+- [x] **TP-04:** Implement CLI and add the `vsxlint` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
 - [x] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`, user override file); logging setup moves to TP-04 (only `cli` configures logging)
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
@@ -41,7 +41,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ### 4. Report System
 - [x] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
-- [ ] **TP-20:** Human-readable terminal summary with mandatory disclaimer
+- [x] **TP-20:** Human-readable terminal summary with mandatory disclaimer
 - [ ] **TP-21:** Optional Markdown snippet suitable for VSX submission notes
 - [x] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 

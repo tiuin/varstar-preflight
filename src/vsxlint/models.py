@@ -25,6 +25,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    ValidationError,
     field_validator,
     model_validator,
 )
@@ -160,6 +161,22 @@ class AuditInput(FrozenModel):
         if self.gaia_release not in ENABLED_GAIA_RELEASES:
             raise ValueError(f"Gaia {self.gaia_release} is not enabled yet")
         return self
+
+
+def describe_input_error(exc: ValueError) -> str:
+    """A validation error as one line per problem, for people.
+
+    Drops pydantic's type details and documentation links; other
+    ``ValueError`` messages are returned unchanged.
+    """
+    if not isinstance(exc, ValidationError):
+        return str(exc)
+    problems = []
+    for error in exc.errors(include_url=False):
+        field = ".".join(str(part) for part in error["loc"] if part != "position")
+        message = error["msg"].removeprefix("Value error, ")
+        problems.append(f"{field}: {message}" if field else message)
+    return "; ".join(problems)
 
 
 # --- Report (SPEC 3.1, 4) -------------------------------------------------------

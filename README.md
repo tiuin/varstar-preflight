@@ -26,7 +26,7 @@ VSXlint assists; it does not decide. It never submits anything to VSX and never 
 
 ## Status
 
-Early development. The specification is settled and the core library is being built. The commands below show the planned interface and do not work yet. Nothing is published on PyPI or conda-forge.
+Early development. The specification is settled and the core library is being built. The command and library run today, but only with `--offline` (`offline=True`), and with nothing cached yet, so the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED`. The period-alias and completeness checks already work. Nothing is published on PyPI or conda-forge.
 
 ## Install from source
 
@@ -45,7 +45,7 @@ For development, install the pinned tools as well:
 .venv/bin/pip install -e . --group dev -c dev-constraints.txt
 ```
 
-## Quick start (planned interface)
+## Quick start
 
 Give the position in decimal degrees or sexagesimal (RA in hours, Dec in degrees), plus whatever you know about the candidate:
 

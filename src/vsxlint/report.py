@@ -1,4 +1,67 @@
 """Formatting of an ``AuditReport``: JSON, terminal summary, Markdown snippet.
 
-Formatting only. May import only ``vsxlint.models``.
+Formatting only. May import only ``vsxlint.models``. JSON is
+``AuditReport.to_json``; the Markdown snippet lands with TP-21.
 """
+
+from __future__ import annotations
+
+import textwrap
+
+from vsxlint.models import AuditReport, Finding
+
+WIDTH = 88
+_SEVERITY_COLUMN = 13  # len("MANUAL_REVIEW")
+_INDENT = " " * (2 + _SEVERITY_COLUMN + 1)
+
+
+def format_summary(report: AuditReport) -> str:
+    """Plain-text summary for a terminal (SPEC 6), ending with the disclaimer.
+
+    Deterministic: the same report always gives the same text.
+    """
+    summary = report.input_summary
+    position = summary.input.position
+    lines = [
+        f"VSXlint {report.tool_version}: overall {report.overall_severity}",
+        f"Position: RA {position.ra_input}, Dec {position.dec_input} "
+        f"(ICRS, epoch MJD {summary.input.coord_epoch_mjd_utc} UTC)",
+        f"Gaia target: {_target(report)}",
+    ]
+    if report.offline_mode:
+        lines.append("Offline mode: cached data only")
+    lines.append("")
+    for finding in report.findings:
+        lines.extend(_finding_lines(finding))
+    if report.citations:
+        lines += ["", "Data acknowledgments:"]
+        for citation in report.citations:
+            lines += _wrap(f"{citation.source}: {citation.acknowledgment}", "  ")
+    lines += ["", *_wrap(report.disclaimer, "")]
+    return "\n".join(lines) + "\n"
+
+
+def _target(report: AuditReport) -> str:
+    target = report.input_summary.target
+    if target.source_id is None:
+        return str(target.status)
+    return f"{target.status} (source_id {target.source_id})"
+
+
+def _finding_lines(finding: Finding) -> list[str]:
+    head = f"  {finding.severity:<{_SEVERITY_COLUMN}} {finding.check_id}: "
+    lines = _wrap(head + finding.summary, "", subsequent=_INDENT)
+    if finding.reason is not None:
+        code = f"[{finding.reason_code}] " if finding.reason_code else ""
+        lines += _wrap(code + finding.reason, _INDENT)
+    return lines
+
+
+def _wrap(text: str, indent: str, subsequent: str | None = None) -> list[str]:
+    return textwrap.wrap(
+        text,
+        width=WIDTH,
+        initial_indent=indent,
+        subsequent_indent=indent if subsequent is None else subsequent,
+        break_on_hyphens=False,
+    )

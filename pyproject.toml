@@ -28,7 +28,8 @@ classifiers = [
 [project.urls]
 Repository = "https://github.com/tiuin/vsxlint"
 
-# The `vsxlint` console script is added with TP-04, when `cli.main` exists.
+[project.scripts]
+vsxlint = "vsxlint.cli:main"
 
 [dependency-groups]
 # Exact versions: dev-constraints.txt.

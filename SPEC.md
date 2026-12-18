@@ -76,4 +76,12 @@ Top-level keys (versioned via `schema_version`, e.g. `"1.0.0"`):
   - Cache hit within TTL: serve cached, `cache_status="HIT"`.
   - Cache hit past TTL + online: refresh; on failure, serve stale with `cache_status="STALE_FALLBACK"` and `WARN`/provenance flag.
   - Cache hit past TTL + `--offline`: serve stale with `cache_status="STALE_OFFLINE"` (or fail closed to `NOT_CHECKED` if config disallows stale data).
-  - Cache miss + `--
+  - Cache miss + `--offline`: `NOT_CHECKED` (`cache_status="MISS"`).
+
+---
+
+## 6. Outputs & Configuration
+
+- **Outputs:** JSON `AuditReport`, terminal summary, optional Markdown snippet for VSX notes, optional `--plots` (at most two PNG files: Gaia finder chart with PSF circle; phase-folded plot only if CSV + period provided; plotting never mutates severities).
+- **Configuration:** All thresholds, PSF radii, alias tolerances, TTLs, and timeouts live in declarative config (no hardcoded check cutoffs).
+- **Portability & Quality Gates:** Pure Python, `pathlib`, UTF-8; CI passes on Ubuntu, Windows, and macOS; 100% golden-set severity match; zero false `FAIL`s on clean negative controls; reproducible reports for fixed inputs, config hash, and snapshots.

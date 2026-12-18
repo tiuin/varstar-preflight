@@ -1,159 +1,102 @@
 # VSXlint — Testing Strategy & Golden Test Set
 
 **Status:** Active for MVP  
-**Goal:** Make results trustworthy enough that careful users will rely on the reports.
+**Goal:** Deterministic, offline-first verification of check behavior, provenance, and failure modes.
 
 ---
 
 ## 1. Testing Principles
 
-- Use public, reproducible data only.
-- Every automated check must have known expected outcomes on the golden set.
-- Record tool version, catalog versions/snapshots, and configuration hash with every test run.
-- Ambiguous or data-missing cases must surface as `MANUAL_REVIEW` or `NOT_CHECKED`, never as silent `PASS`.
-- False `FAIL` on clean objects is treated as a high-severity defect.
-- Network / service failures must degrade gracefully.
+- Public, reproducible data only; zero scraping of `aavso.org`.
+- Default CI is strictly offline (`pytest -m "not network"`). Live API checks are opt-in via `@pytest.mark.network`.
+- Missing optional inputs, timeouts, HTTP 429/5xx, or `--offline` cache misses must return `NOT_CHECKED` (or `MANUAL_REVIEW` where specified), never silent `PASS`.
+- False `FAIL`s on clean objects are high-severity defects.
+- Never weaken assertions, alter thresholds, or delete golden cases to make CI pass.
 
 ---
 
-## 2. Test Layers
+## 2. Test Layers & Layout
 
-1. **Unit tests**  
-   Individual check functions, coordinate propagation math, contamination formulas, alias logic, report serialization.
-
-2. **Integration tests**  
-   End-to-end `audit()` calls using cached or live public data.
-
-3. **Golden test set**  
-   Curated real-world cases with pre-declared expected severities.
-
-4. **Regression suite**  
-   Frozen inputs that must continue to produce the same key findings after code changes.
+- `tests/unit/`: Coordinate normalization, epoch propagation math, flux-contamination ratios, alias proximity, config hashing, `AuditReport` schema validation, AST boundary checks.
+- `tests/golden/`: Curated YAML/JSON cases replaying recorded fixture bundles with strict `check_id` and `severity` assertions.
+- `tests/fixtures/<case_id>/`: Sanitized, pinned fixture bundles (no auth headers, cookies, or local machine paths).
+- `tests/integration/`: End-to-end `audit()` runs with mock/cached adapters; opt-in live-API smoke tests marked `@pytest.mark.network`.
 
 ---
 
-## 3. Golden Test Set Categories
+## 3. Canonical Check IDs & Golden Categories
 
-The MVP golden set must include examples from each of the following categories:
+Assertions must reference the canonical IDs from `SPEC.md`:
+`VSX_CROSSMATCH`, `PSF_CONTAMINATION`, `PERIOD_ALIAS`, `SSO_SKYBOT`, `COMPLETENESS`.
 
-### 3.1 Positive Controls (Already in VSX)
-- Known VSX variables at their catalogued positions.
-- **Expected:** Duplicate / existing-entry flag at `FAIL` or strong `WARN`.
-
-### 3.2 High Proper-Motion Cases
-- Stars with $\mu \gtrsim 100$ mas yr$^{-1}$ that are already in VSX.
-- Test that epoch propagation correctly recovers the match.
-- **Expected:** Existing-entry flag after proper-motion correction.
-
-### 3.3 Crowded-Field / Blend Cases
-- Objects with significantly brighter Gaia neighbors inside typical ASAS-SN or TESS PSF radii.
-- **Expected:** Contamination `WARN` or `FAIL`.
-
-### 3.4 Period-Alias Cases
-- Known periodic variables deliberately supplied with $P/2$ or $2P$.
-- **Expected:** Alias-related `MANUAL_REVIEW` or `WARN`.
-
-### 3.5 Clean Negative Controls
-- Isolated, well-documented variables with complete metadata and no obvious problems.
-- **Expected:** No false `FAIL`s. Only `PASS`, harmless `WARN`s, or explicit `NOT_CHECKED` where data are missing.
-
-### 3.6 Incomplete Input Cases
-- Missing period, missing amplitude, missing survey, etc.
-- **Expected:** Completeness checklist flags; no crashes.
-
-### 3.7 SSO Edge Cases (when peak epoch is supplied)
-- Known cases where a transient peak coincides with a minor planet, plus clear non-matches.
-- **Expected:** Correct flag, or clean `NOT_CHECKED` on service failure.
+Required golden categories:
+1. **Positive controls:** Known VSX entries at catalog positions -> `FAIL` or `WARN` on `VSX_CROSSMATCH`.
+2. **High proper motion ($\mu \gtrsim 100\text{ mas yr}^{-1}$):** Cataloged VSX objects requiring epoch propagation -> `VSX_CROSSMATCH` match only after propagation.
+3. **PSF blend / contamination:** Brighter Gaia neighbors inside survey PSF or custom radius -> `WARN` or `FAIL` on `PSF_CONTAMINATION`.
+4. **Period aliases:** Known variables supplied with $P/2$, $2P$, 1-day sidereal, or lunar synodic (~29.53 d) -> `WARN` or `MANUAL_REVIEW` on `PERIOD_ALIAS`.
+5. **Clean negative controls:** Isolated, complete objects -> zero `FAIL`s across all checks.
+6. **Incomplete inputs:** Missing period, amplitude, epoch, or survey -> `COMPLETENESS` flags; no crashes.
+7. **SSO & outage cases:** Matching asteroid epoch vs. timeout/429/5xx/`--offline` cache miss -> expected flag or `NOT_CHECKED` on `SSO_SKYBOT` with `cache_status` recorded.
 
 ---
 
-## 4. Recommended Golden Case Format
-
-Store each case as a small YAML (or JSON) file:
+## 4. Golden Case Schema (YAML)
 
 ```yaml
 id: pm_high_001
-description: High proper-motion star already in VSX
-ra: 123.456789
-dec: -45.678901
-survey: ZTF
-period: null
-amplitude: 0.4
-peak_epoch: null
+tp_id: TP-27
+description: High proper-motion VSX entry recovered via epoch propagation
+input:
+  ra_deg: 123.456789
+  dec_deg: -45.678901
+  coord_epoch_mjd_utc: 51544.0
+  survey: ZTF
+  period_days: null
+  amplitude_mag: 0.4
+  peak_epoch_mjd_utc: null
+  offline: true
+fixture_bundle: tests/fixtures/pm_high_001
+pinned_snapshots:
+  vsx: vizier-B-vsx-vsx-2026-12-01
+  gaia: gaiadr3-tap-fixture-v1
 expected:
-  vsx_duplicate: FAIL
-  blend: PASS
-  alias: NOT_CHECKED
-  sso: NOT_CHECKED
-  completeness: PASS
-notes: "Must be caught only after PM propagation"
+  VSX_CROSSMATCH: FAIL
+  PSF_CONTAMINATION: PASS
+  PERIOD_ALIAS: NOT_CHECKED
+  SSO_SKYBOT: NOT_CHECKED
+  COMPLETENESS: PASS
 ```
 
-The exact schema may evolve, but expected severities for the major checks must be declared in advance.
+---
+
+## 5. Fixture Pinning & Redaction
+
+- Store catalog/API responses under `tests/fixtures/<case_id>/` with a `manifest.json` recording `source`, `release_or_snapshot`, `captured_at_utc`, and SHA-256 checksums.
+- Strip headers, tokens, user paths, and volatile server metadata before committing.
+- Re-record fixtures only when intentionally updating snapshot versions; note the `TP-NN` ID in the commit message.
 
 ---
 
-## 5. Minimum Viable Golden Set Size
+## 6. Target Sizes & Commands
 
-| Stage                        | Target size      |
-|-----------------------------|------------------|
-| Initial development         | 15–20 cases      |
-| Before declaring MVP done   | ≥ 30–40 cases    |
-| After first external users  | Expand based on real failures |
-
-All major categories listed in Section 3 must be represented.
-
----
-
-## 6. Running Tests
+- **Vertical slice:** 5–10 golden cases (at least 1 per category).
+- **MVP release gate:** 20–40 golden cases; 100% expected severity match.
 
 ```bash
-# Full test suite
-pytest tests/
+# Default CI (offline, deterministic)
+pytest -m "not network"
 
-# Golden set only
-pytest tests/golden/ -v
+# Golden suite only
+pytest tests/golden/ -m "not network" -v
 
-# With verbose provenance output (once implemented)
-pytest tests/golden/ -v --show-provenance
+# Opt-in live API smoke tests
+pytest -m network -v
 ```
 
-Continuous Integration must run the test suite on **Ubuntu**, **Windows**, and **macOS**.
-
 ---
 
-## 7. Acceptance Criteria for Trustworthiness
+## 7. Release & CI Gates
 
-The MVP testing requirements are met only when:
-
-- 100% of golden-set expected severities match actual results
-- High proper-motion cases are correctly detected via epoch propagation
-- Blend / contamination cases produce appropriate `WARN` or `FAIL`
-- Clean negative controls produce zero false `FAIL` results
-- Reports remain identical across re-runs when catalog snapshots and configuration are fixed
-- SkyBoT / network failures degrade to `NOT_CHECKED` (no crashes, no silent passes)
-- Provenance information is present and accurate in every report
-
----
-
-## 8. Maintenance Rules
-
-- Any change to check logic or thresholds requires re-running the full golden set.
-- Catalog snapshot dates and tool version must be recorded with test results.
-- New failure modes discovered in real use should be added to the golden set promptly.
-- Thresholds should live in configuration, not be hard-coded, so test expectations remain stable when configuration is versioned.
-
----
-
-## 9. Test Data Sources (Public)
-
-- VSX catalog (VizieR `B/vsx/vsx` or public snapshots)
-- Gaia DR3/DR4
-- Public survey light curves (e.g. via varchive or direct survey archives) where needed
-- IMCCE SkyBoT (for SSO cases)
-
-No proprietary or private data are required.
-
----
-
-**End of TESTING**
+- CI matrix runs on **Ubuntu**, **Windows**, and **macOS** with `pathlib` and UTF-8.
+- Identical inputs, `config_hash`, and pinned fixture snapshots produce identical `AuditReport` findings and provenance (excluding unpinned `generated_at_utc` if not frozen).
+- Every report in tests must include non-empty `schema_version`, `config_hash`, `disclaimer`, and per-finding `provenance`.

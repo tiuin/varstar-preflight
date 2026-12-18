@@ -52,6 +52,6 @@ VSX (VizieR `B/vsx/vsx` or local snapshot), Gaia DR3/DR4, and IMCCE SkyBoT remai
 
 ## License & Disclaimer
 
-- **Code:** Apache License, Version 2.0 (add the full `LICENSE` file before public release; no trademark grant for AAVSO/VSX).
+- **Code:** Apache License, Version 2.0 -- no trademark grant for AAVSO/VSX.
 - **Affiliation:** Unofficial, independent tool; not affiliated with or endorsed by AAVSO.
 - **Disclaimer:** Assistance only; verify findings independently before submitting.

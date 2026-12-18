@@ -1,97 +1,81 @@
 # VSXlint — Development Backlog
 
 **Last updated:** December 2026  
-**Current focus:** MVP
+**Current focus:** MVP  
+**ID scheme:** `TP-NN` (immutable sequential task-package IDs; mark dropped items deprecated rather than renumbering)
 
-Items are ordered roughly by recommended implementation sequence.  
-Use checkboxes to track progress.
+Items are ordered for a thin-vertical-slice path to MVP.
 
 ---
 
 ## MVP — Must Complete
 
-### 1. Project Skeleton
-- [ ] Create package structure (`src/vsxlint/`)
-- [ ] Write `pyproject.toml` (build system, dependencies, script entry point)
-- [ ] Implement minimal CLI (`vsxlint --help`)
-- [ ] Basic logging setup
-- [ ] Configuration loading (defaults + optional config file)
-- [ ] Local cache directory handling
+### 1. Project Skeleton & Legal Hygiene
+- [ ] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
+- [ ] **TP-02:** Write `pyproject.toml` (build system, dependencies, `vsxlint` entry point, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config)
+- [ ] **TP-03:** Add `LICENSE` (Apache-2.0), `NOTICE`, and upstream data-attribution notes
+- [ ] **TP-04:** Implement minimal CLI (`vsxlint --help`, `--version`, `--offline`) as a thin wrapper over `vsxlint.audit()`
+- [ ] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`) and structured logging
+- [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
 ### 2. Data Access Layer
-- [ ] VSX catalog access via VizieR (`B/vsx/vsx`) with local snapshot support
-- [ ] Gaia DR3/DR4 queries (position, proper motion, nearby sources)
-- [ ] SkyBoT client with strict timeout and `NOT_CHECKED` fallback
-- [ ] Disk cache with configurable TTL
-- [ ] Provenance recording helpers (catalog, version, timestamp, parameters)
+- [ ] **TP-07:** Coordinate parser and validator (decimal degrees + sexagesimal, ICRS/J2000 normalization, `NaN`/`inf` and bounds checks)
+- [ ] **TP-08:** VSX catalog adapter (`B/vsx/vsx` via VizieR with local snapshot/index support; zero `aavso.org` HTML scraping)
+- [ ] **TP-09:** Gaia TAP adapter (`DR3` default, `DR4` selectable: position, proper motion, neighbor queries, release provenance)
+- [ ] **TP-10:** IMCCE SkyBoT adapter with strict timeout and `NOT_CHECKED` fallback on timeout/429/5xx
+- [ ] **TP-11:** Disk cache with TTL and offline/stale-cache policy (`HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`)
+- [ ] **TP-12:** Provenance helpers (`schema_version`, `tool_version`, `config_hash`, catalog ID/snapshot, UTC timestamps, parameters)
 
 ### 3. Core Checks
-- [ ] Epoch propagation (proper motion to J2000.0 and survey epoch)
-- [ ] VSX cross-match check
-- [ ] PSF blend / flux-contamination check (survey radii + custom radius)
-- [ ] Period-alias checks ($P/2$, $2P$, 1-day sidereal, lunar)
-- [ ] Solar System object (SSO) check
-- [ ] Submission completeness checklist
+- [ ] **TP-13:** Proper-motion epoch propagation (to J2000.0 and survey/observation epoch using `astropy`)
+- [ ] **TP-14:** `VSX_CROSSMATCH` check (propagated cross-match, high-PM duplicate handling)
+- [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, neighbor-to-target flux ratio)
+- [ ] **TP-16:** `PERIOD_ALIAS` check ($P/2$, $2P$, 1-day sidereal alias, lunar synodic ~29.53 d)
+- [ ] **TP-17:** `SSO_SKYBOT` check (peak-epoch minor-planet lookup with `NOT_CHECKED` on failure)
+- [ ] **TP-18:** `COMPLETENESS` check (coordinates, epoch, magnitude band/amplitude, supporting evidence indicators)
 
 ### 4. Report System
-- [ ] `AuditReport` data model (versioned)
-- [ ] JSON serialization / deserialization
-- [ ] Human-readable terminal summary
-- [ ] Optional Markdown snippet output
-- [ ] Explicit disclaimers in all human-readable output
+- [ ] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
+- [ ] **TP-20:** Human-readable terminal summary with mandatory disclaimer
+- [ ] **TP-21:** Optional Markdown snippet suitable for VSX submission notes
+- [ ] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 
 ### 5. Optional Plots (`--plots`)
-- [ ] Gaia-overlay finder chart with survey PSF circle
-- [ ] Simple phase-folded plot (only if light curve + period supplied)
-- [ ] Enforce hard limit of two plot types
+- [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle
+- [ ] **TP-24:** Phase-folded light-curve plot (only when CSV light curve + period are provided)
+- [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 
-### 6. Testing
-- [ ] Unit tests for coordinate math and individual checks
-- [ ] Golden test set (minimum 20–30 cases covering all categories)
-- [ ] Expected-severity assertions for golden cases
-- [ ] CI matrix (Ubuntu, Windows, macOS)
+### 6. Testing & CI
+- [ ] **TP-26:** Unit tests + AST module-boundary check (`cli`, `checks`, `adapters`, `plotting` forbidden imports)
+- [ ] **TP-27:** Offline fixture/replay golden test set (20–40 cases with `manifest.json` pinning and redaction)
+- [ ] **TP-28:** Opt-in live-API smoke tests (`@pytest.mark.network`, excluded from default PR CI)
+- [ ] **TP-29:** Regression checks on frozen report outputs (schema, severities, provenance)
+- [ ] **TP-30:** GitHub Actions CI matrix (Ubuntu, Windows, macOS: `ruff`, `mypy`, `pytest -m "not network"`)
 
 ### 7. Documentation
-- [ ] Keep `README.md` accurate
-- [ ] Keep `SPEC.md` and `TESTING.md` in sync with implementation
-- [ ] Provide example commands and example report output
+- [ ] **TP-31:** Keep `README.md`, `SPEC.md`, `TESTING.md`, and `AGENTS.md` synchronized with implementation
+- [ ] **TP-32:** Document snapshot preparation, cache/offline usage, and example CLI/JSON outputs
 
 ---
 
 ## MVP Stretch (Only If Time Remains)
-
-- [ ] Helper to download / update a local VSX snapshot
-- [ ] Declarative configuration file for all thresholds and survey radii
-- [ ] Batch mode (list of targets from CSV)
-
----
+- [ ] **TP-33:** Helper command to build/update a local VSX snapshot
+- [ ] **TP-34:** CSV batch audit mode (`vsxlint batch targets.csv`)
 
 ## Post-MVP (v0.2+)
-
-- [ ] Thin local web UI (Streamlit or FastAPI) for non-CLI users
-- [ ] Expand golden test set from real user feedback
-- [ ] Additional / improved survey PSF models
-- [ ] Refined contamination modeling
-- [ ] conda-forge packaging
-- [ ] Performance improvements for large neighbor queries
-
----
+- [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `vsxlint.audit()`
+- [ ] **TP-36:** Expand golden set from real moderator/submitter feedback
+- [ ] **TP-37:** Refined PSF/contamination models and neighbor-query indexing
+- [ ] **TP-38:** `conda-forge` packaging
 
 ## Explicitly Deferred / Out of Scope
-
 - Automated variability classification
 - Authoritative period finding
 - Direct submission to VSX
 - Full literature search
-- Hosted cloud service
-- Real-time alert ingestion
-- Complex graphical user interface
-
----
+- Hosted cloud service or real-time alert ingestion
+- Full desktop/web GUI in MVP
 
 ## Working Notes
-
-- Prefer finishing a thin vertical slice early (one real check → report → one golden test).
-- Do not add new check types until the existing ones are stable and covered by tests.
-- Any feature not listed in the MVP section requires explicit prioritization before work begins.
-- Keep thresholds and survey parameters in configuration, not hard-coded.configuration rather than hard-coded constants[cite: 2].
+- Ship a thin vertical slice early (`TP-01`–`TP-02` -> one check -> `AuditReport` -> one offline golden test) before broadening coverage.
+- Keep all thresholds, radii, TTLs, and timeouts in declarative configuration rather than hard-coded constants.

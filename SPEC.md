@@ -27,7 +27,7 @@ Single source of truth for VSXlint MVP behavior, contracts, and boundaries. Impl
 - **Exit codes:** derived from `overall_severity`: `0` overall `PASS`, `WARN`, or `NOT_CHECKED`; `1` at least one `FAIL`; `4` overall `MANUAL_REVIEW` (no `FAIL`); `2` invalid input (`ValueError`); `3` internal error. `1` takes precedence over `4`. Codes are part of the CLI contract: changing a meaning is a major version bump.
 
 ### 2.2 Normalization & Validation Rules
-- Input coordinates are ICRS positions valid at `coord_epoch_mjd_utc`. The input carries no proper motion, so the target's motion comes from Gaia (see target resolution in §3.2) and propagation happens inside the checks, not in input parsing. Parsing only converts sexagesimal to degrees; record raw input, parsed degrees, and epoch in `input_summary`.
+- Input coordinates are ICRS positions valid at `coord_epoch_mjd_utc`. The input carries no proper motion, so the target's motion comes from Gaia (see target resolution in §3.2) and propagation happens inside the checks, not in input parsing. Parsing only converts sexagesimal to degrees; record raw input, parsed degrees, and epoch in `input_summary`. Numbers and numeric strings are decimal degrees. Sexagesimal RA is read as hours and sexagesimal Dec as degrees, unless the string carries explicit unit markers (`h`/`d`/`m`/`s`, e.g. `123d27m21.6s`). Fields out of range (e.g. hour 24, minute or second 60) are rejected, never wrapped. RA must be in [0, 360) and Dec in [-90, 90] degrees.
 - Time scales: **MJD-UTC** for epochs and light-curve timestamps unless explicitly converted and tagged. The one tagged exception is `ephemeris_epoch_bjd_tdb` (BJD-TDB); MVP only records it and checks its presence, never converts it to or from MJD-UTC.
 - Reject `NaN`/`inf`, out-of-range coordinates, or non-positive periods/radii/apertures/amplitudes at the boundary with `ValueError`. `amplitude_mag` is the peak-to-peak range `m_faint - m_bright` (> 0) of the light as measured, i.e. including any blended flux.
 
@@ -117,4 +117,7 @@ Schema changes follow semver: removing/renaming a key is major, adding one is mi
 
 | Package | Minimum | Extra | Why | May be imported by |
 |---------|---------|-------|-----|--------------------|
-| *(none yet)* | | | | |
+| `astropy` | 8.0 | | Angle parsing, time scales, proper-motion propagation | `models`, `checks`, `api`, `adapters` |
+| `pydantic` | 2.14 | | Frozen, strictly validated boundary models | `models`, `config` |
+
+Minimums are the oldest versions tested. Imports outside the listed modules need a table update first.

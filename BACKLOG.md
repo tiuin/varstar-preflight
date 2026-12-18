@@ -19,7 +19,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
 ### 2. Data Access Layer
-- [ ] **TP-07:** Coordinate parser and validator (decimal degrees + sexagesimal, ICRS/J2000 normalization, `NaN`/`inf` and bounds checks)
+- [x] **TP-07:** Coordinate parser and validator (decimal degrees + sexagesimal, ICRS/J2000 normalization, `NaN`/`inf` and bounds checks)
 - [ ] **TP-08:** VSX catalog adapter (`B/vsx/vsx` via VizieR cone query, cached; local snapshot backend is TP-33, not MVP; zero `aavso.org` HTML scraping)
 - [ ] **TP-09:** Gaia TAP adapter (`DR3` default; position, proper motion, `ref_epoch`, neighbor queries, release provenance). `DR4` (public since 2026-12-02) is enabled only after its table/column names are verified against DR4 docs and a DR4 fixture passes; until then `gaia_release="DR4"` raises `ValueError`
 - [ ] **TP-10:** IMCCE SkyBoT adapter with strict timeout and `NOT_CHECKED` fallback on timeout/429/5xx

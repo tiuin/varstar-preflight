@@ -14,7 +14,7 @@ authors = [{ name = "The VSXlint Authors" }]
 requires-python = ">=3.11"
 # Lower bounds only, no upper caps. Each entry is listed with its reason in
 # SPEC.md section 6 (Dependencies) and added by the task that first imports it.
-dependencies = []
+dependencies = ["astropy>=8.0", "pydantic>=2.14"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",
@@ -48,6 +48,18 @@ select = ["E", "F", "W", "I", "UP", "B"]
 python_version = "3.11"
 strict = true
 files = ["src/vsxlint"]
+plugins = ["pydantic.mypy"]
+
+# astropy ships no type information (no py.typed); its objects are Any to mypy,
+# so values from astropy are converted to typed Python values at the call site.
+[[tool.mypy.overrides]]
+module = ["astropy", "astropy.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 minversion = "8.0"

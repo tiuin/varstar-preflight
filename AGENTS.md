@@ -55,7 +55,7 @@ Code is Apache-2.0; external catalogs and services (AAVSO VSX, ESA Gaia, IMCCE S
 - Paths: `pathlib.Path`, `encoding="utf-8"`, no `shell=True` or OS-specific path separators.
 
 ## Required Verification Before Handoff
-Run all four (do not short-circuit) and report each exit status:
+Run all four from the project venv (`python3 -m venv .venv && .venv/bin/pip install -e . --group dev -c dev-constraints.txt`; the system Python is externally managed) and report each exit status; do not short-circuit:
 1. `ruff check .`
 2. `ruff format --check .`
 3. `mypy src/vsxlint`
@@ -65,5 +65,6 @@ Docs-only exemption: if the diff touches only `*.md`, `LICENSE`, or `NOTICE` (re
 
 Stop conditions:
 - If a test fails, fix the code or document the exact failure; do not weaken assertions or delete golden cases to pass.
-- Do not add runtime dependencies, new plot types, or new check IDs without updating `SPEC.md` and `TESTING.md` in the same diff.
+- Do not add runtime dependencies, new plot types, or new check IDs without updating `SPEC.md` (dependencies: §6.1 table and `pyproject.toml`) and `TESTING.md` in the same diff.
+- Dev-tool versions change only by regenerating `dev-constraints.txt` (command in its header), never by hand-editing pins.
 - Every PR/commit note must cite its `TP-NN` ID from `BACKLOG.md`.

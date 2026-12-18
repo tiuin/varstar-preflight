@@ -19,8 +19,12 @@ MVP spec is locked; implementation is in progress. PyPI and `conda-forge` packag
 ```bash
 git clone https://github.com/tiuin/vsxlint.git
 cd vsxlint
-pip install -e .
+python3 -m venv .venv
+.venv/bin/pip install -e .              # users
+.venv/bin/pip install -e . --group dev -c dev-constraints.txt  # development: pinned ruff, mypy, pytest
 ```
+
+Requires Python 3.11 or newer.
 
 ## Quick Start
 
@@ -35,7 +39,14 @@ vsxlint --ra 123.456 --dec -45.678 --survey ZTF --json report.json --plots plots
 ```python
 from vsxlint import audit
 
-report = audit(ra=123.456, dec=-45.678, coord_epoch_mjd_utc=60000.0, period_days=0.42, amplitude_mag=0.35, survey="ZTF")
+report = audit(
+    ra=123.456,
+    dec=-45.678,
+    coord_epoch_mjd_utc=60000.0,
+    period_days=0.42,
+    amplitude_mag=0.35,
+    survey="ZTF",
+)
 print(report.summary())
 report.to_json("report.json")
 ```

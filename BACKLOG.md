@@ -12,9 +12,9 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ### 1. Project Skeleton & Legal Hygiene
 - [x] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
-- [ ] **TP-02:** Write `pyproject.toml` (build system, dependencies, `vsxlint` entry point, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config)
+- [x] **TP-02:** Write `pyproject.toml` (build system, dependencies, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config, `dev` dependency group); `vsxlint` entry point moves to TP-04
 - [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and package the acknowledgments used for report `citations` (SPEC §4)
-- [ ] **TP-04:** Implement CLI (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
+- [ ] **TP-04:** Implement CLI and add the `vsxlint` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
 - [ ] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`) and structured logging
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
@@ -51,7 +51,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 
 ### 6. Testing & CI
-- [ ] **TP-26:** Unit tests + AST module-boundary check (all rules in `AGENTS.md`) + socket-disable in pytest config; boundary test landed with TP-01 (`tests/unit/test_module_boundaries.py`); socket-disable waits for TP-02
+- [ ] **TP-26:** Unit tests + AST module-boundary check (all rules in `AGENTS.md`) + socket-disable in pytest config; boundary test landed with TP-01 (`tests/unit/test_module_boundaries.py`); socket-disable landed with TP-02 (`tests/unit/test_socket_guard.py`)
 - [ ] **TP-27:** Offline synthetic golden test set (20–40 cases; every `manifest.json` has `synthetic: true`; test enforcing synthetic-only fixtures)
 - [ ] **TP-44:** Real-object reference cases: `tests/real/` runner (`@pytest.mark.real_data`, skips without `VSXLINT_REAL_DATA_DIR`, fails on checksum mismatch) and at least one case per golden category 1-5 (TESTING §6)
 - [ ] **TP-28:** Opt-in live-API smoke tests (`@pytest.mark.network`, excluded from default PR CI)

@@ -106,3 +106,15 @@ Schema changes follow semver: removing/renaming a key is major, adding one is mi
 - **Outputs:** JSON `AuditReport`, terminal summary, optional Markdown snippet for VSX notes (terminal summary and Markdown snippet include the `citations` acknowledgments), optional `--plots` (at most two PNG files: Gaia finder chart with PSF circle; phase-folded plot only if CSV + period provided, with phase zero at the first CSV timestamp, since `ephemeris_epoch_bjd_tdb` is in a different time scale; plotting never mutates severities).
 - **Configuration:** All thresholds, PSF radii, alias tolerances, TTLs, and timeouts live in declarative config (no hardcoded check cutoffs).
 - **Portability & Quality Gates:** Pure Python, `pathlib`, UTF-8; CI passes on Ubuntu, Windows, and macOS; 100% golden-set severity match; zero false `FAIL`s on clean negative controls; reproducible reports for fixed inputs, config hash, and snapshots.
+
+### 6.1 Dependencies
+
+`pyproject.toml` is the list pip reads; this table records why each runtime dependency exists and where it may be imported. Adding, removing, or changing one updates both in the same commit (AGENTS.md stop conditions).
+
+- **Python:** `requires-python` is the highest of (a) the oldest CPython release still receiving security fixes and (b) the floors required by the runtime dependencies below. Currently `>=3.11`.
+- **Runtime dependencies:** lower bounds only (`>=`), no upper caps. Optional features use extras (e.g. `plots` for `matplotlib`), imported lazily.
+- **Dev tools:** the `dev` dependency group, installed at the exact versions in `dev-constraints.txt` for reproducible local and CI runs.
+
+| Package | Minimum | Extra | Why | May be imported by |
+|---------|---------|-------|-----|--------------------|
+| *(none yet)* | | | | |

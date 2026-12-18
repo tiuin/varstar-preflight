@@ -1,0 +1,21 @@
+# Exact dev-tool versions for reproducible local and CI runs.
+# Constraints only: pip installs what pyproject.toml asks for, at these versions.
+#   .venv/bin/pip install -e . --group dev -c dev-constraints.txt
+# Regenerate (then rerun the four checks and commit with its TP-NN):
+#   .venv/bin/pip install -U -e . --group dev
+#   { grep '^#' dev-constraints.txt; .venv/bin/pip freeze --exclude-editable; } > dev-constraints.new
+#   mv dev-constraints.new dev-constraints.txt
+# Resolved on CPython 3.14 / Linux.
+ast_serialize==0.13.1
+iniconfig==2.3.1
+librt==0.17.0
+mypy==2.5.0
+mypy_extensions==1.2.0
+packaging==26.4
+pathspec==1.1.1
+pluggy==1.7.0
+Pygments==2.21.0
+pytest==9.2.0
+pytest-socket==0.8.1
+ruff==0.17.8
+typing_extensions==4.16.0

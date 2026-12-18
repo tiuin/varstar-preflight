@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vsxlint"
+version = "0.1.0.dev0"
+description = "Pre-submission linter for the AAVSO Variable Star Index (VSX)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "The VSXlint Authors" }]
+# Oldest CPython release still receiving security fixes (3.10 ended 2026-10).
+requires-python = ">=3.11"
+# Lower bounds only, no upper caps. Each entry is listed with its reason in
+# SPEC.md section 6 (Dependencies) and added by the task that first imports it.
+dependencies = []
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/tiuin/vsxlint"
+
+# The `vsxlint` console script is added with TP-04, when `cli.main` exists.
+
+[dependency-groups]
+# Exact versions: dev-constraints.txt.
+dev = ["ruff>=0.17", "mypy>=2.5", "pytest>=8.0", "pytest-socket>=0.7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vsxlint"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/vsxlint"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "--disable-socket"]
+markers = [
+    "network: live API test; opt-in, sockets enabled (pytest -m network)",
+    "real_data: reads real-object data from $VSXLINT_REAL_DATA_DIR (TESTING.md section 5)",
+]

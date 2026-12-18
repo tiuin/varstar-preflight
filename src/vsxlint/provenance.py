@@ -14,7 +14,14 @@ from types import MappingProxyType
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from vsxlint.models import Citation, Finding, ParameterValue, Source, require_utc
+from vsxlint.models import (
+    Citation,
+    Finding,
+    ParameterValue,
+    Source,
+    require_utc,
+    sources_used,
+)
 
 CITATIONS_RESOURCE = "citations.toml"
 
@@ -94,8 +101,8 @@ def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
 def citations_for(
     findings: Iterable[Finding], acknowledgments: Mapping[Source, Acknowledgment]
 ) -> tuple[Citation, ...]:
-    """One citation per source any finding used, sorted (SPEC 4)."""
-    used = sorted({r.source for f in findings for r in f.provenance.sources})
+    """One citation per source whose data any finding used, sorted (SPEC 4)."""
+    used = sources_used(findings)
     return tuple(
         Citation(source=source, acknowledgment=acknowledgments[source].acknowledgment)
         for source in used

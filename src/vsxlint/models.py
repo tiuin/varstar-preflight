@@ -15,7 +15,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Any, Final, Literal, Self
+from typing import Annotated, Any, Final, Generic, Literal, Protocol, Self, TypeVar
 
 import astropy.units as u
 from astropy.coordinates import Angle
@@ -387,6 +387,21 @@ class InputSummary(FrozenModel):
         return fields
 
 
+def sources_used(findings: Iterable[Finding]) -> list[Source]:
+    """Sources whose data some finding actually used, sorted.
+
+    A ``MISS`` record means no data was obtained, so it needs no citation.
+    """
+    return sorted(
+        {
+            record.source
+            for finding in findings
+            for record in finding.provenance.sources
+            if record.cache_status is not CacheStatus.MISS
+        }
+    )
+
+
 class Citation(FrozenModel):
     source: Source
     acknowledgment: NonEmptyStr
@@ -398,6 +413,8 @@ _NEEDS_RESOLVED_TARGET = (CheckId.VSX_CROSSMATCH, CheckId.PSF_CONTAMINATION)
 
 class AuditReport(FrozenModel):
     """The versioned report contract (SPEC 4).
+
+    ``citations`` has one entry per source in ``sources_used(findings)``.
 
     Construction enforces the SPEC rules, so an invalid report cannot exist.
     """
@@ -433,7 +450,7 @@ class AuditReport(FrozenModel):
                         f"{finding.check_id} cannot PASS with target "
                         f"{self.input_summary.target.status}"
                     )
-        used = sorted({r.source for f in self.findings for r in f.provenance.sources})
+        used = sources_used(self.findings)
         cited = [citation.source for citation in self.citations]
         if cited != used:
             raise ValueError(
@@ -460,3 +477,109 @@ class AuditReport(FrozenModel):
     @classmethod
     def from_json(cls, text: str) -> Self:
         return cls.model_validate_json(text)
+
+
+# --- Data access (SPEC 5) ---------------------------------------------------------
+# Typed results that adapters return and ``vsxlint.api`` consumes. Expected
+# failures are values (``Unavailable``), never exceptions.
+
+RowT = TypeVar("RowT")
+
+
+class QueryContext(FrozenModel):
+    """Per-audit settings every query needs: the injected clock and offline mode."""
+
+    now: UtcDatetime
+    offline: bool
+
+
+class Unavailable(FrozenModel):
+    """A query that produced no usable data (SPEC 5 failure model)."""
+
+    reason_code: ReasonCode
+    reason: NonEmptyStr
+    record: SourceRecord
+
+    @field_validator("reason_code")
+    @classmethod
+    def _not_input_missing(cls, code: ReasonCode) -> ReasonCode:
+        if code is ReasonCode.INPUT_MISSING:
+            raise ValueError("INPUT_MISSING means no query was made")
+        return code
+
+
+class CatalogResult(FrozenModel, Generic[RowT]):
+    """Rows a query returned, and where they came from."""
+
+    rows: tuple[RowT, ...]
+    record: SourceRecord
+
+
+class GaiaSource(FrozenModel):
+    """One Gaia source. Missing catalog values are None, never 0 (AGENTS.md)."""
+
+    source_id: Annotated[int, Field(gt=0)]
+    ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
+    dec_deg: Annotated[float, Field(ge=-90.0, le=90.0)]
+    ref_epoch_jyear: float
+    pmra_mas_yr: float | None
+    pmdec_mas_yr: float | None
+    parallax_mas: float | None
+    phot_g_mean_mag: float | None
+
+
+class VsxEntry(FrozenModel):
+    name: NonEmptyStr
+    ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
+    dec_deg: Annotated[float, Field(ge=-90.0, le=90.0)]
+    period_days: PositiveFloat | None
+    variability_type: str | None
+
+
+class SsoObject(FrozenModel):
+    name: NonEmptyStr
+    ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
+    dec_deg: Annotated[float, Field(ge=-90.0, le=90.0)]
+    vmag: float | None
+
+
+class DataServices(Protocol):
+    """External data access, injected into ``audit()``.
+
+    Implemented by ``vsxlint.adapters``; tests inject fixtures. Network and
+    cache failures come back as ``Unavailable``; invalid user files raise
+    ``ValueError``.
+    """
+
+    def gaia_cone(
+        self,
+        context: QueryContext,
+        *,
+        release: GaiaRelease,
+        ra_deg: float,
+        dec_deg: float,
+        radius_arcsec: float,
+    ) -> CatalogResult[GaiaSource] | Unavailable: ...
+
+    def vsx_cone(
+        self,
+        context: QueryContext,
+        *,
+        ra_deg: float,
+        dec_deg: float,
+        radius_arcsec: float,
+    ) -> CatalogResult[VsxEntry] | Unavailable: ...
+
+    def skybot_cone(
+        self,
+        context: QueryContext,
+        *,
+        ra_deg: float,
+        dec_deg: float,
+        radius_arcsec: float,
+        epoch_mjd_utc: float,
+    ) -> CatalogResult[SsoObject] | Unavailable: ...
+
+    def lightcurve_rows(self, path: Path) -> int:
+        """Data rows in a light-curve CSV (SPEC 2.1 format); invalid -> ValueError."""
+        ...

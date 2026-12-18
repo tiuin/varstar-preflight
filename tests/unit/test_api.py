@@ -1,0 +1,297 @@
+"""``audit()`` orchestrator on the slice-1 empty offline cache (TP-39)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.unit.test_report_models import NOW
+from vsxlint import audit
+from vsxlint.adapters.empty_cache import EmptyOfflineCache
+from vsxlint.checks.target import mjd_to_jyear, target_cone
+from vsxlint.config import load_config
+from vsxlint.models import (
+    J2000_MJD_UTC,
+    AuditReport,
+    CacheStatus,
+    CatalogResult,
+    CheckId,
+    GaiaRelease,
+    GaiaSource,
+    QueryContext,
+    ReasonCode,
+    Severity,
+    Source,
+    SourceRecord,
+    TargetStatus,
+    Unavailable,
+    VsxEntry,
+)
+
+CONFIG = load_config()
+RA, DEC = 123.456, -45.678
+
+
+def run(**fields: Any) -> AuditReport:
+    fields.setdefault("offline", True)
+    fields.setdefault("now", NOW)
+    return audit(RA, DEC, **fields)
+
+
+def by_id(report: AuditReport) -> dict[CheckId, Any]:
+    return {finding.check_id: finding for finding in report.findings}
+
+
+class SpyServices(EmptyOfflineCache):
+    """Empty offline cache that records which queries were made."""
+
+    def __init__(self) -> None:
+        super().__init__(CONFIG)
+        self.calls: list[str] = []
+
+    def gaia_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+        self.calls.append("gaia")
+        return super().gaia_cone(context, **kwargs)
+
+    def vsx_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+        self.calls.append("vsx")
+        return super().vsx_cone(context, **kwargs)
+
+    def skybot_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+        self.calls.append("skybot")
+        return super().skybot_cone(context, **kwargs)
+
+    def lightcurve_rows(self, path: Path) -> int:
+        self.calls.append("lightcurve")
+        return 50
+
+
+# --- Target query cone -------------------------------------------------------
+
+
+def test_mjd_to_jyear() -> None:
+    assert mjd_to_jyear(J2000_MJD_UTC) == 2000.0
+    assert mjd_to_jyear(J2000_MJD_UTC + 16 * 365.25) == 2016.0
+
+
+@pytest.mark.parametrize(
+    ("years_from_j2000", "radius", "missable"),
+    [
+        (0.0, 2.0 + 10.5 * 16, None),  # J2000 vs DR3 ref_epoch 2016.0
+        (16.0, 2.0, None),  # at the reference epoch: match radius only
+        (-50.0, 300.0, (300.0 - 2.0) / 66.0 * 1000.0),  # 1950: cap binds
+    ],
+)
+def test_target_cone(
+    years_from_j2000: float, radius: float, missable: float | None
+) -> None:
+    mjd = J2000_MJD_UTC + years_from_j2000 * 365.25
+    cone = target_cone(mjd, GaiaRelease.DR3, CONFIG)
+    assert cone.radius_arcsec == pytest.approx(radius)
+    if missable is None:
+        assert cone.missable_pm_mas_yr is None
+    else:
+        assert cone.missable_pm_mas_yr == pytest.approx(missable)
+
+
+# --- Offline report ------------------------------------------------------------
+
+
+def test_offline_report_is_valid_and_not_checked() -> None:
+    report = run(survey="ZTF", peak_epoch_mjd_utc=60000.0)
+    findings = by_id(report)
+    for check in (
+        CheckId.VSX_CROSSMATCH,
+        CheckId.PSF_CONTAMINATION,
+        CheckId.SSO_SKYBOT,
+    ):
+        assert findings[check].severity is Severity.NOT_CHECKED
+        assert findings[check].reason_code is ReasonCode.OFFLINE_MISS
+    assert findings[CheckId.PERIOD_ALIAS].reason_code is ReasonCode.INPUT_MISSING
+    assert findings[CheckId.COMPLETENESS].severity is Severity.WARN
+    assert report.overall_severity is Severity.WARN
+    assert report.input_summary.target.status is TargetStatus.UNAVAILABLE
+    assert report.offline_mode is True
+    assert report.generated_at_utc == NOW
+    assert report.citations == ()  # no source gave any data
+
+
+def test_vsx_finding_lists_gaia_and_vsx_records() -> None:
+    vsx = by_id(run())[CheckId.VSX_CROSSMATCH]
+    records = vsx.provenance.sources
+    assert [record.source for record in records] == [Source.GAIA, Source.VSX]
+    assert all(record.cache_status is CacheStatus.MISS for record in records)
+    assert all(record.attempts == 0 for record in records)
+    gaia, vsx_record = records
+    assert gaia.release_or_snapshot == "gaiadr3"
+    assert gaia.parameters["radius_arcsec"] == pytest.approx(170.0)
+    assert vsx_record.parameters["radius_arcsec"] == CONFIG.vsx_search_radius_arcsec
+
+
+def test_period_alias_takes_the_vsx_reason_code() -> None:
+    report = run(period_days=0.42)
+    alias = by_id(report)[CheckId.PERIOD_ALIAS]
+    assert alias.severity is Severity.NOT_CHECKED
+    assert alias.reason_code is ReasonCode.OFFLINE_MISS
+    assert alias.metrics["catalog_test"] == "NOT_CHECKED"
+
+
+def test_input_missing_skips_queries() -> None:
+    spy = SpyServices()
+    report = run(services=spy)
+    findings = by_id(report)
+    for check in (CheckId.PSF_CONTAMINATION, CheckId.SSO_SKYBOT):
+        assert findings[check].reason_code is ReasonCode.INPUT_MISSING
+        assert findings[check].provenance.sources == ()
+    assert spy.calls == ["gaia", "vsx"]
+
+
+def test_radius_arcsec_enables_psf_without_survey() -> None:
+    psf = by_id(run(radius_arcsec=10.0))[CheckId.PSF_CONTAMINATION]
+    assert psf.reason_code is ReasonCode.OFFLINE_MISS
+    assert not any(key.startswith("psf_radius") for key in psf.provenance.thresholds)
+
+
+def test_reruns_are_byte_identical() -> None:
+    fields = {"survey": "ASAS-SN", "period_days": 0.5, "peak_epoch_mjd_utc": 6e4}
+    first = run(**fields).to_json()
+    assert run(**fields).to_json() == first
+    assert AuditReport.from_json(first).to_json() == first
+
+
+# --- Inputs -------------------------------------------------------------------
+
+
+def test_provided_fields_lists_only_given_fields() -> None:
+    report = audit(RA, DEC, period_days=0.42, offline=True, now=NOW)
+    assert report.input_summary.provided_fields == ("offline", "period_days")
+
+
+def test_explicit_default_counts_as_provided() -> None:
+    report = run(gaia_release="DR3", coord_epoch_mjd_utc=J2000_MJD_UTC)
+    assert "gaia_release" in report.input_summary.provided_fields
+    assert "coord_epoch_mjd_utc" in report.input_summary.provided_fields
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"survey": "ZTF", "radius_arcsec": 5.0},
+        {"period_days": -1.0},
+        {"survey": "Kepler"},
+        {"gaia_release": "DR4"},
+        {"now": datetime(2026, 12, 19)},  # naive: not UTC
+    ],
+)
+def test_invalid_input_raises_value_error(fields: dict[str, Any]) -> None:
+    with pytest.raises(ValueError):
+        run(**fields)
+
+
+def test_invalid_position_raises_value_error() -> None:
+    with pytest.raises(ValueError):
+        audit("25:00:00", DEC, offline=True, now=NOW)
+
+
+def test_config_override_changes_hash_and_thresholds(tmp_path: Path) -> None:
+    override = tmp_path / "vsxlint.toml"
+    override.write_text("vsx_search_radius_arcsec = 20.0\n", encoding="utf-8")
+    default = run()
+    custom = run(config=override)
+    assert custom.config_hash != default.config_hash
+    vsx = by_id(custom)[CheckId.VSX_CROSSMATCH]
+    assert vsx.provenance.thresholds["vsx_search_radius_arcsec"] == 20.0
+
+
+# --- Not yet implemented paths ------------------------------------------------
+
+
+def test_online_is_not_implemented_yet() -> None:
+    with pytest.raises(NotImplementedError, match="TP-08"):
+        audit(RA, DEC, offline=False, now=NOW)
+
+
+def test_lightcurve_reading_is_not_implemented_yet(tmp_path: Path) -> None:
+    with pytest.raises(NotImplementedError, match="TP-43"):
+        run(lightcurve_csv=tmp_path / "lc.csv")
+
+
+def test_injected_lightcurve_rows_reach_completeness(tmp_path: Path) -> None:
+    report = run(lightcurve_csv=tmp_path / "lc.csv", services=SpyServices())
+    assert by_id(report)[CheckId.COMPLETENESS].metrics["lightcurve_rows"] == 50
+
+
+def record(source: Source, attempts: int = 3) -> SourceRecord:
+    return SourceRecord(
+        source=source,
+        release_or_snapshot="test",
+        query_timestamp_utc=NOW,
+        cache_status=CacheStatus.MISS,
+        attempts=attempts,
+        parameters={},
+    )
+
+
+class TimeoutVsx(EmptyOfflineCache):
+    def __init__(self) -> None:
+        super().__init__(CONFIG)
+
+    def vsx_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+        return Unavailable(
+            reason_code=ReasonCode.TIMEOUT,
+            reason="VizieR timed out",
+            record=record(Source.VSX),
+        )
+
+
+def test_adapter_reason_code_reaches_the_finding() -> None:
+    findings = by_id(run(period_days=0.42, services=TimeoutVsx()))
+    assert findings[CheckId.VSX_CROSSMATCH].reason_code is ReasonCode.TIMEOUT
+    assert findings[CheckId.PERIOD_ALIAS].reason_code is ReasonCode.TIMEOUT
+    assert findings[CheckId.PSF_CONTAMINATION].reason_code is ReasonCode.INPUT_MISSING
+
+
+class GaiaRows(EmptyOfflineCache):
+    def __init__(self) -> None:
+        super().__init__(CONFIG)
+
+    def gaia_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+        row = GaiaSource(
+            source_id=1,
+            ra_deg=RA,
+            dec_deg=DEC,
+            ref_epoch_jyear=2016.0,
+            pmra_mas_yr=None,
+            pmdec_mas_yr=None,
+            parallax_mas=None,
+            phot_g_mean_mag=12.0,
+        )
+        return CatalogResult[GaiaSource](rows=(row,), record=record(Source.GAIA))
+
+
+class VsxRows(EmptyOfflineCache):
+    def __init__(self) -> None:
+        super().__init__(CONFIG)
+
+    def vsx_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+        return CatalogResult[VsxEntry](rows=(), record=record(Source.VSX))
+
+
+@pytest.mark.parametrize(
+    ("services", "task"), [(GaiaRows(), "TP-13"), (VsxRows(), "TP-14")]
+)
+def test_data_paths_are_not_implemented_yet(services: Any, task: str) -> None:
+    with pytest.raises(NotImplementedError, match=task):
+        run(services=services)
+
+
+def test_unavailable_rejects_input_missing() -> None:
+    with pytest.raises(ValueError):
+        Unavailable(
+            reason_code=ReasonCode.INPUT_MISSING,
+            reason="no query",
+            record=record(Source.VSX, attempts=0),
+        )

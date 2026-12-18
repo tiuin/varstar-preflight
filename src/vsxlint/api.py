@@ -3,4 +3,272 @@
 Resolves the target, passes typed adapter results into checks and plotting,
 and maps adapter ``Unavailable`` results to ``NOT_CHECKED`` findings.
 Must not import ``vsxlint.cli``. See AGENTS.md (Module Boundaries).
+
+Slice 1 (BACKLOG): the default data services are an empty offline cache, so
+every catalog check is ``NOT_CHECKED``. Paths that need catalog rows raise
+``NotImplementedError`` naming the task that implements them.
 """
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from vsxlint.adapters.empty_cache import EmptyOfflineCache
+from vsxlint.checks import target
+from vsxlint.checks.completeness import check_completeness
+from vsxlint.checks.period_alias import check_period_alias
+from vsxlint.config import Config, load_config
+from vsxlint.models import (
+    AuditInput,
+    AuditReport,
+    CatalogResult,
+    CheckId,
+    DataServices,
+    Finding,
+    InputSummary,
+    Provenance,
+    QueryContext,
+    ReasonCode,
+    Severity,
+    SourceRecord,
+    TargetStatus,
+    TargetSummary,
+    Unavailable,
+    worst,
+)
+from vsxlint.provenance import (
+    citations_for,
+    load_acknowledgments,
+    resolve_now,
+    tool_version,
+)
+
+VSX_THRESHOLD_KEYS = (
+    "high_pm_mas_yr",
+    "vsx_fail_arcsec",
+    "vsx_search_radius_arcsec",
+    "vsx_track_epoch_range_jyear.end",
+    "vsx_track_epoch_range_jyear.start",
+    "vsx_warn_arcsec",
+)
+PSF_THRESHOLD_KEYS = (
+    "flux_ratio_fail",
+    "flux_ratio_warn",
+    "max_plausible_fractional_variation",
+)
+
+
+def audit(
+    ra: float | str,
+    dec: float | str,
+    *,
+    coord_epoch_mjd_utc: float | None = None,
+    period_days: float | None = None,
+    amplitude_mag: float | None = None,
+    band: str | None = None,
+    survey: str | None = None,
+    radius_arcsec: float | None = None,
+    variability_kind: str | None = None,
+    ephemeris_epoch_bjd_tdb: float | None = None,
+    peak_epoch_mjd_utc: float | None = None,
+    lightcurve_csv: Path | str | None = None,
+    gaia_release: str | None = None,
+    offline: bool | None = None,
+    config: Path | None = None,
+    now: datetime | None = None,
+    services: DataServices | None = None,
+) -> AuditReport:
+    """Audit one candidate and return the report (SPEC 1, 2.1).
+
+    Input fields are those of SPEC 2.1; ``None`` means "not given" and the
+    SPEC default applies. ``config`` is an override file layered on the
+    packaged defaults. ``now`` (UTC) and ``services`` are library-only seams
+    for reproducible runs and tests.
+
+    Raises ``ValueError`` for invalid input or config (CLI exit 2).
+    """
+    given = {
+        name: value
+        for name, value in {
+            "coord_epoch_mjd_utc": coord_epoch_mjd_utc,
+            "period_days": period_days,
+            "amplitude_mag": amplitude_mag,
+            "band": band,
+            "survey": survey,
+            "radius_arcsec": radius_arcsec,
+            "variability_kind": variability_kind,
+            "ephemeris_epoch_bjd_tdb": ephemeris_epoch_bjd_tdb,
+            "peak_epoch_mjd_utc": peak_epoch_mjd_utc,
+            "lightcurve_csv": lightcurve_csv,
+            "gaia_release": gaia_release,
+            "offline": offline,
+        }.items()
+        if value is not None
+    }
+    audit_input = AuditInput.from_user(ra, dec, **given)
+    effective_config = load_config(config)
+    generated_at = resolve_now(now)
+    data = EmptyOfflineCache(effective_config) if services is None else services
+    context = QueryContext(now=generated_at, offline=audit_input.offline)
+    return _run(audit_input, effective_config, data, context)
+
+
+def _run(
+    audit_input: AuditInput,
+    config: Config,
+    data: DataServices,
+    context: QueryContext,
+) -> AuditReport:
+    position = audit_input.position
+
+    # Target resolution (SPEC 3.2), shared by VSX_CROSSMATCH and PSF_CONTAMINATION.
+    release = audit_input.gaia_release
+    cone = target.target_cone(audit_input.coord_epoch_mjd_utc, release, config)
+    gaia = data.gaia_cone(
+        context,
+        release=release,
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        radius_arcsec=cone.radius_arcsec,
+    )
+    if isinstance(gaia, CatalogResult):
+        raise NotImplementedError("target resolution from Gaia rows lands with TP-13")
+    target_summary = TargetSummary(status=TargetStatus.UNAVAILABLE)
+    target_keys = target.threshold_keys(release)
+    target_note = f"target {target_summary.status}: {gaia.reason}"
+
+    # VSX_CROSSMATCH: one cone at the raw input (no track without a target).
+    vsx = data.vsx_cone(
+        context,
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        radius_arcsec=config.vsx_search_radius_arcsec,
+    )
+    if isinstance(vsx, CatalogResult):
+        raise NotImplementedError("VSX_CROSSMATCH on catalog rows lands with TP-14")
+    vsx_finding = _not_checked(
+        CheckId.VSX_CROSSMATCH,
+        vsx,
+        records=(gaia.record, vsx.record),
+        thresholds=config.values_for((*target_keys, *VSX_THRESHOLD_KEYS)),
+        summary="VSX could not be checked",
+        reason=f"{vsx.reason}; {target_note}",
+    )
+
+    # PSF_CONTAMINATION: needs a radius, then the target's Gaia G.
+    psf_keys = (*target_keys, *PSF_THRESHOLD_KEYS)
+    if audit_input.survey is not None:
+        psf_keys = (*psf_keys, f"psf_radius_arcsec.{audit_input.survey.value}")
+    psf_thresholds = config.values_for(psf_keys)
+    if audit_input.survey is None and audit_input.radius_arcsec is None:
+        psf_finding = _input_missing(
+            CheckId.PSF_CONTAMINATION,
+            "neither survey nor radius_arcsec was given, so there is no PSF radius",
+            psf_thresholds,
+        )
+    else:
+        psf_finding = _not_checked(
+            CheckId.PSF_CONTAMINATION,
+            gaia,
+            records=(gaia.record,),
+            thresholds=psf_thresholds,
+            summary="blending could not be checked",
+            reason=f"{target_note}; neighbor fluxes need the target's Gaia G",
+        )
+
+    # SSO_SKYBOT: needs the peak epoch.
+    sso_thresholds = config.values_for(("sso_radius_arcsec", "timeout_s.skybot"))
+    if audit_input.peak_epoch_mjd_utc is None:
+        sso_finding = _input_missing(
+            CheckId.SSO_SKYBOT,
+            "peak_epoch_mjd_utc was not given, so there is no epoch to query",
+            sso_thresholds,
+        )
+    else:
+        skybot = data.skybot_cone(
+            context,
+            ra_deg=position.ra_deg,
+            dec_deg=position.dec_deg,
+            radius_arcsec=config.sso_radius_arcsec,
+            epoch_mjd_utc=audit_input.peak_epoch_mjd_utc,
+        )
+        if isinstance(skybot, CatalogResult):
+            raise NotImplementedError("SSO_SKYBOT on SkyBoT rows lands with TP-17")
+        sso_finding = _not_checked(
+            CheckId.SSO_SKYBOT,
+            skybot,
+            records=(skybot.record,),
+            thresholds=sso_thresholds,
+            summary="solar-system objects could not be checked",
+            reason=skybot.reason,
+        )
+
+    lightcurve_rows = (
+        None
+        if audit_input.lightcurve_csv is None
+        else data.lightcurve_rows(audit_input.lightcurve_csv)
+    )
+    findings = (
+        vsx_finding,
+        psf_finding,
+        check_period_alias(audit_input, config, vsx_finding),
+        sso_finding,
+        check_completeness(audit_input, config, lightcurve_rows),
+    )
+    return AuditReport(
+        tool_version=tool_version(),
+        config_hash=config.config_hash(),
+        generated_at_utc=context.now,
+        offline_mode=audit_input.offline,
+        overall_severity=worst(finding.severity for finding in findings),
+        input_summary=InputSummary.of(audit_input, target_summary),
+        findings=findings,
+        citations=citations_for(findings, load_acknowledgments()),
+    )
+
+
+def _not_checked(
+    check_id: CheckId,
+    unavailable: Unavailable,
+    *,
+    records: Iterable[SourceRecord],
+    thresholds: dict[str, Any],
+    summary: str,
+    reason: str,
+) -> Finding:
+    """``NOT_CHECKED`` from an adapter ``Unavailable`` (SPEC 5 failure model).
+
+    ``records`` are every source the check depends on, including ones that
+    answered; the reason code is that of ``unavailable``.
+    """
+    return Finding(
+        check_id=check_id,
+        severity=Severity.NOT_CHECKED,
+        summary=summary,
+        reason=reason,
+        reason_code=unavailable.reason_code,
+        metrics={},
+        provenance=Provenance(thresholds=thresholds, sources=_sorted_records(records)),
+    )
+
+
+def _input_missing(
+    check_id: CheckId, reason: str, thresholds: dict[str, Any]
+) -> Finding:
+    """``NOT_CHECKED`` before any query: the check's input is absent (SPEC 3.1)."""
+    return Finding(
+        check_id=check_id,
+        severity=Severity.NOT_CHECKED,
+        summary="input missing",
+        reason=reason,
+        reason_code=ReasonCode.INPUT_MISSING,
+        metrics={},
+        provenance=Provenance(thresholds=thresholds, sources=()),
+    )
+
+
+def _sorted_records(records: Iterable[SourceRecord]) -> tuple[SourceRecord, ...]:
+    return tuple(sorted(records, key=lambda record: record.source.value))

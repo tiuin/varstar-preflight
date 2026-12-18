@@ -26,7 +26,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-11:** Disk cache with per-source TTL, canonical cache keys, injectable clock, and offline/stale policy (`HIT`, `FETCHED`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`; see SPEC §5)
 - [ ] **TP-42:** Shared retry/backoff helper (SPEC §5 retry policy, `min_request_interval_s`, generic `User-Agent`, injected sleep/clock) used by every adapter; deterministic tests per branch (TESTING §3 cat. 9)
 - [x] **TP-12:** Provenance helpers (`schema_version`, `tool_version`, `config_hash`, catalog ID/snapshot, UTC timestamps, parameters, `citations`)
-- [ ] **TP-39:** `vsxlint.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
+- [x] **TP-39:** `vsxlint.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
 - [ ] **TP-41:** `tests/tools/record_fixture.py` (network-marked): records Gaia/VSX/SkyBoT responses for a target into `$VSXLINT_REAL_DATA_DIR/<case_id>/` (outside the repo) with redaction, and writes the committed reference note `tests/real/cases/<case_id>.yaml` (URLs, checksums; TESTING §5); prerequisite for TP-44
 - [ ] **TP-43:** Light-curve CSV adapter (SPEC §2.1 format; `time_mjd_utc` only in MVP; invalid file -> `ValueError`); needed by `COMPLETENESS` row count and TP-24
 - [x] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
@@ -83,5 +83,5 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - Full desktop/web GUI in MVP
 
 ## Working Notes
-- Slice 1 (no network): TP-01, 02, 04, 05, 07, 12, 19, 22, 26, 39, 40 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases (TESTING §6). TP-39 lands without target resolution (that is TP-13); the adapter interface lands with a test-only adapter that behaves as an empty offline cache (`Unavailable(OFFLINE_MISS)`), replaced by the real cache path in slice 2 with no change to the golden cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
+- Slice 1 (no network): TP-01, 02, 04, 05, 07, 12, 19, 22, 26, 39, 40 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases (TESTING §6). TP-39 lands without target resolution (that is TP-13); the adapter interface (`DataServices`) lands with `vsxlint.adapters.empty_cache`, the slice-1 default, which behaves as an empty offline cache (`Unavailable(OFFLINE_MISS)`; online queries raise `NotImplementedError`), replaced by the real cache path in slice 2 with no change to the golden cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
 - Keep all thresholds, radii, TTLs, and timeouts in declarative configuration rather than hard-coded constants.

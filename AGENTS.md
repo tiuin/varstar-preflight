@@ -5,12 +5,13 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 
 ## Module Boundaries (Forbidden Imports)
 - `vsxlint.cli`: may import `vsxlint.api`, `vsxlint.report`, `vsxlint.models`. Forbidden: `vsxlint.adapters.*`, `astroquery`, `requests`, `urllib`.
-- `vsxlint.checks.*`: may import `vsxlint.models`, `vsxlint.config`, `astropy.*`. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.adapters.*`, network/HTTP clients.
+- `vsxlint.checks.*`: may import `vsxlint.models`, `vsxlint.config`, other `vsxlint.checks` modules (shared helpers), `astropy.*`. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.adapters.*`, network/HTTP clients.
 - `vsxlint.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.checks.*`.
 - `vsxlint.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `vsxlint.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
 - `vsxlint.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `vsxlint.cli`.
 - `vsxlint.report`: formatting only; may import `vsxlint.models`.
 - `vsxlint.models`, `vsxlint.config`: leaf modules; import nothing else from `vsxlint`.
+- `matplotlib` is imported only in `vsxlint.plotting`, inside functions. Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
 
 ## Data & Physics Contracts
 - Boundary types: validate external inputs in `vsxlint.models` (frozen Pydantic v2 models). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii/amplitudes with `ValueError`. Frozen is shallow: collections in models are `tuple`s. `Scalar = float | int | str | bool | None`; `parameters` is `Mapping[str, Scalar]`; `metrics` is `Mapping[str, Scalar | tuple[Scalar, ...] | tuple[Mapping[str, Scalar], ...]]` (SPEC §4: no deeper nesting); no untyped `dict`/`Any` crosses a module boundary. `audit()` takes `ra`/`dec` and everything else keyword-only.

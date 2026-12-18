@@ -1,4 +1,4 @@
-# VSXlint — Testing Strategy & Golden Test Set
+# varstar-preflight — Testing Strategy & Golden Test Set
 
 **Status:** Active for MVP  
 **Goal:** Deterministic, offline-first verification of check behavior, provenance, and failure modes.
@@ -22,7 +22,7 @@
 - `tests/golden/`: Curated YAML/JSON cases replaying synthetic fixture bundles with strict `check_id` and `severity` assertions. Runs in default CI.
 - `tests/fixtures/<case_id>/`: Synthetic fixture bundles built from scratch in the source's response format, with clearly synthetic identifiers (e.g. `TEST J123456.7+123456`, `MOCK_OBJ_001`, Gaia `source_id`s from a reserved fake range). Every `manifest.json` has `synthetic: true`.
 - `tests/real/cases/<case_id>.yaml`: committed **reference notes** for real-object cases (§5): query URLs, release, retrieval date, response checksums, input, and expected severities. No catalog content.
-- `tests/real/`: runner for the reference notes, marked `@pytest.mark.real_data`; reads responses from `$VSXLINT_REAL_DATA_DIR/<case_id>/` and skips when the variable is unset. Never runs in CI.
+- `tests/real/`: runner for the reference notes, marked `@pytest.mark.real_data`; reads responses from `$VARSTAR_PREFLIGHT_REAL_DATA_DIR/<case_id>/` and skips when the variable is unset. Never runs in CI.
 - `tests/integration/`: End-to-end `audit()` runs with mock/cached adapters; opt-in live-API smoke tests marked `@pytest.mark.network`.
 
 ---
@@ -81,7 +81,7 @@ expected_overall: FAIL
 
 Rules: a case has either `expected` + `expected_overall`, or `expected_error: ValueError` + `expected_exit_code: 2` (boundary rejection, category 10: no report exists); the runner fails if a case has neither or both. `expected` lists all five check IDs (SPEC §3.1 guarantees one finding each). A bare string asserts severity only; the mapping form may also assert `reason_code` and exact-match booleans/enums in `metrics`. Float metrics are asserted with an explicit tolerance in the case file. Never assert on `reason` prose. Report cases may also set `expected_exit_code` (`0`, `1`, or `4`) to run through the CLI.
 
-Runner: `tests/golden/test_golden.py`, one test per `tests/golden/cases/<id>.yaml` (the `id` must equal the file name). It validates each case before running it: unknown keys are rejected, `input` keys must be `audit()` field names (`now` and `services` come only from `now_utc` and `fixture_bundle`), and a report case needs `now_utc` and `fixture_bundle`. Metric expectations: booleans, integers, strings, and lists of them match exactly, type included (`1.0` is not `1`); a float must be written `{value: ..., abs_tol: ...}`, and a bare float is rejected. Every report case is run twice and must give byte-identical JSON. With `expected_exit_code`, the runner runs `vsxlint.cli.main` with the same `now` and services injected behind it (the CLI has no flags for them). An error case runs both `audit()` (expects `ValueError`) and the CLI (expects exit code `2`).
+Runner: `tests/golden/test_golden.py`, one test per `tests/golden/cases/<id>.yaml` (the `id` must equal the file name). It validates each case before running it: unknown keys are rejected, `input` keys must be `audit()` field names (`now` and `services` come only from `now_utc` and `fixture_bundle`), and a report case needs `now_utc` and `fixture_bundle`. Metric expectations: booleans, integers, strings, and lists of them match exactly, type included (`1.0` is not `1`); a float must be written `{value: ..., abs_tol: ...}`, and a bare float is rejected. Every report case is run twice and must give byte-identical JSON. With `expected_exit_code`, the runner runs `varstar_preflight.cli.main` with the same `now` and services injected behind it (the CLI has no flags for them). An error case runs both `audit()` (expects `ValueError`) and the CLI (expects exit code `2`).
 
 ---
 
@@ -89,7 +89,7 @@ Runner: `tests/golden/test_golden.py`, one test per `tests/golden/cases/<id>.yam
 
 **Synthetic fixtures (committed).** Stored under `tests/fixtures/<case_id>/` with a `manifest.json` recording `synthetic: true`, a `description`, `files` (file name -> SHA-256; every file in the bundle is listed and the runner checks each checksum), the format version it imitates (e.g. `release_or_snapshot: synthetic-gaiadr3-v1`), and SHA-256 checksums. Values and identifiers are invented, never copied or derived from real records.
 
-**Real-object data (never committed).** `tests/tools/record_fixture.py` (network-marked) queries the live services for one case and writes the raw responses plus a `manifest.json` into `$VSXLINT_REAL_DATA_DIR/<case_id>/`, a directory outside the repository organized however the maintainer likes. It also writes or updates the committed reference note `tests/real/cases/<case_id>.yaml`:
+**Real-object data (never committed).** `tests/tools/record_fixture.py` (network-marked) queries the live services for one case and writes the raw responses plus a `manifest.json` into `$VARSTAR_PREFLIGHT_REAL_DATA_DIR/<case_id>/`, a directory outside the repository organized however the maintainer likes. It also writes or updates the committed reference note `tests/real/cases/<case_id>.yaml`:
 
 ```yaml
 id: real_pm_high_001
@@ -117,7 +117,7 @@ The note holds references, checksums, inputs, and our expected outputs; it never
 
 ## 6. Target Sizes & Commands
 
-- **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8, plus category 10; category 9 is unit-level). Slice 1 (no network adapters) covers categories 6 and 10 only: its cases run with `offline: true` and the empty fixture bundle `tests/fixtures/empty` (no files; the runner serves it with `vsxlint.adapters.empty_cache`), so Gaia/VSX/SkyBoT-backed checks are honestly `NOT_CHECKED`/`OFFLINE_MISS` (or `INPUT_MISSING` where an input is absent, which takes precedence because no query is attempted). The same cases stay valid unchanged once real adapters land. Category 5 starts in slice 2 and the rest follow with their adapters (see `BACKLOG.md` Working Notes).
+- **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8, plus category 10; category 9 is unit-level). Slice 1 (no network adapters) covers categories 6 and 10 only: its cases run with `offline: true` and the empty fixture bundle `tests/fixtures/empty` (no files; the runner serves it with `varstar_preflight.adapters.empty_cache`), so Gaia/VSX/SkyBoT-backed checks are honestly `NOT_CHECKED`/`OFFLINE_MISS` (or `INPUT_MISSING` where an input is absent, which takes precedence because no query is attempted). The same cases stay valid unchanged once real adapters land. Category 5 starts in slice 2 and the rest follow with their adapters (see `BACKLOG.md` Working Notes).
 - **MVP release gate:** 20–40 synthetic golden cases in CI, plus at least one real-object reference case per category 1-5 run locally; 100% expected severity match on both.
 
 ```bash
@@ -131,7 +131,7 @@ pytest tests/golden/ -m "not network" -v
 pytest -m network -v
 
 # Local real-object reference cases (data outside the repo)
-VSXLINT_REAL_DATA_DIR=/path/to/real-data pytest tests/real/ -m real_data -v
+VARSTAR_PREFLIGHT_REAL_DATA_DIR=/path/to/real-data pytest tests/real/ -m real_data -v
 ```
 
 ---

@@ -1,6 +1,6 @@
 """Formatting of an ``AuditReport``: JSON, terminal summary, Markdown snippet.
 
-Formatting only. May import only ``vsxlint.models``. JSON is
+Formatting only. May import only ``varstar_preflight.models``. JSON is
 ``AuditReport.to_json``; the Markdown snippet lands with TP-21.
 """
 
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import textwrap
 
-from vsxlint.models import AuditReport, Finding
+from varstar_preflight.models import AuditReport, Finding
 
 WIDTH = 88
 _SEVERITY_COLUMN = 13  # len("MANUAL_REVIEW")
@@ -23,7 +23,7 @@ def format_summary(report: AuditReport) -> str:
     summary = report.input_summary
     position = summary.input.position
     lines = [
-        f"VSXlint {report.tool_version}: overall {report.overall_severity}",
+        f"varstar-preflight {report.tool_version}: overall {report.overall_severity}",
         f"Position: RA {position.ra_input}, Dec {position.dec_input} "
         f"(ICRS, epoch MJD {summary.input.coord_epoch_mjd_utc} UTC)",
         f"Gaia target: {_target(report)}",

@@ -4,7 +4,7 @@ Defaults ship as ``default_config.toml`` inside the package; a user override
 file may set any subset of keys. Field names are the SPEC.md key names.
 Invalid configuration raises ``ValueError`` (CLI exit code 2).
 
-Leaf module: imports nothing else from ``vsxlint``.
+Leaf module: imports nothing else from ``varstar_preflight``.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ class FrozenConfigModel(BaseModel):
 class PerSource(FrozenConfigModel, Generic[T]):
     """One value per external source; every source must be given.
 
-    Field names are the source names (``vsxlint.models.Source`` values).
+    Field names are the source names (``varstar_preflight.models.Source`` values).
     """
 
     vsx: T
@@ -245,7 +245,7 @@ def _layer(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
 
 def load_config(override: Path | None = None) -> Config:
     """Packaged defaults, optionally with a user override file layered on top."""
-    defaults = resources.files("vsxlint").joinpath(DEFAULT_CONFIG_RESOURCE)
+    defaults = resources.files("varstar_preflight").joinpath(DEFAULT_CONFIG_RESOURCE)
     data = _parse_toml(defaults.read_text(encoding="utf-8"), "packaged defaults")
     if override is not None:
         try:

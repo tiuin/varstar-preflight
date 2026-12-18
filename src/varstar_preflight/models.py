@@ -4,7 +4,7 @@ Every caller (library, CLI, golden-test runner) builds an ``AuditInput``;
 validation happens here once. Invalid input raises ``ValueError`` (pydantic's
 ``ValidationError`` is a subclass), which the CLI maps to exit code 2.
 
-Leaf module: imports nothing else from ``vsxlint``.
+Leaf module: imports nothing else from ``varstar_preflight``.
 """
 
 from __future__ import annotations
@@ -263,7 +263,7 @@ def describe_input_error(exc: ValueError) -> str:
 SCHEMA_VERSION: Final = "1.0.0"
 
 DISCLAIMER = (
-    "VSXlint assists with checking a candidate; it does not decide. A clean "
+    "varstar-preflight assists with checking a candidate; it does not decide. A clean "
     "report is not a discovery claim and does not mean a VSX submission will be "
     "accepted. Verify findings independently; VSX moderators have the final word."
 )
@@ -576,7 +576,7 @@ class AuditReport(FrozenModel):
 
 
 # --- Data access (SPEC 5) ---------------------------------------------------------
-# Typed results that adapters return and ``vsxlint.api`` consumes. Expected
+# Typed results that adapters return and ``varstar_preflight.api`` consumes. Expected
 # failures are values (``Unavailable``), never exceptions.
 
 RowT = TypeVar("RowT")
@@ -642,7 +642,7 @@ class SsoObject(FrozenModel):
 class DataServices(Protocol):
     """External data access, injected into ``audit()``.
 
-    Implemented by ``vsxlint.adapters``; tests inject fixtures. Network and
+    Implemented by ``varstar_preflight.adapters``; tests inject fixtures. Network and
     cache failures come back as ``Unavailable``; invalid user files raise
     ``ValueError``.
     """

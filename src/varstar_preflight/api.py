@@ -2,7 +2,7 @@
 
 Resolves the target, passes typed adapter results into checks and plotting,
 and maps adapter ``Unavailable`` results to ``NOT_CHECKED`` findings.
-Must not import ``vsxlint.cli``. See AGENTS.md (Module Boundaries).
+Must not import ``varstar_preflight.cli``. See AGENTS.md (Module Boundaries).
 
 Slice 1 (BACKLOG): the default data services are an empty offline cache, so
 every catalog check is ``NOT_CHECKED``. Paths that need catalog rows raise
@@ -16,12 +16,12 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from vsxlint.adapters.empty_cache import EmptyOfflineCache
-from vsxlint.checks import target
-from vsxlint.checks.completeness import check_completeness
-from vsxlint.checks.period_alias import check_period_alias
-from vsxlint.config import Config, load_config
-from vsxlint.models import (
+from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
+from varstar_preflight.checks import target
+from varstar_preflight.checks.completeness import check_completeness
+from varstar_preflight.checks.period_alias import check_period_alias
+from varstar_preflight.config import Config, load_config
+from varstar_preflight.models import (
     AuditInput,
     AuditReport,
     CatalogResult,
@@ -39,7 +39,7 @@ from vsxlint.models import (
     Unavailable,
     worst,
 )
-from vsxlint.provenance import (
+from varstar_preflight.provenance import (
     citations_for,
     load_acknowledgments,
     resolve_now,

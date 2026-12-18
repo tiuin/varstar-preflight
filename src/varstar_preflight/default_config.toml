@@ -1,4 +1,4 @@
-# VSXlint default configuration (SPEC.md sections 3.2 and 5; TP-40).
+# varstar-preflight default configuration (SPEC.md sections 3.2 and 5; TP-40).
 #
 # Every key is required here. A user override file (`config=` / `--config`)
 # may set any subset; it is layered over these defaults and validated the same

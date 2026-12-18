@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from tests.unit.test_report_models import report
-from vsxlint.models import DISCLAIMER, CheckId
-from vsxlint.report import WIDTH, format_summary
+from varstar_preflight.models import DISCLAIMER, CheckId
+from varstar_preflight.report import WIDTH, format_summary
 
 
 def flat(text: str) -> str:
@@ -15,7 +15,7 @@ def test_summary_lists_every_check_in_order() -> None:
     text = format_summary(report())
     positions = [text.index(f"{check}:") for check in CheckId]
     assert positions == sorted(positions)
-    assert text.startswith("VSXlint 0.1.0.dev0: overall WARN\n")
+    assert text.startswith("varstar-preflight 0.1.0.dev0: overall WARN\n")
     assert "Gaia target: RESOLVED (source_id 42)" in text
 
 

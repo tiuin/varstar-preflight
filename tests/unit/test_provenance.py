@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 from tests.unit.test_report_models import NOW, default_findings, report
-from vsxlint.models import ParameterValue, Source
-from vsxlint.provenance import (
+from varstar_preflight.models import ParameterValue, Source
+from varstar_preflight.provenance import (
     canonical_parameters,
     citations_for,
     load_acknowledgments,

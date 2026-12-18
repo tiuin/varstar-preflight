@@ -10,8 +10,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from vsxlint.config import Config
-from vsxlint.models import (
+from varstar_preflight.config import Config
+from varstar_preflight.models import (
     AuditInput,
     CheckId,
     Finding,

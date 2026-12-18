@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from vsxlint.config import DEFAULT_CONFIG_RESOURCE, Config, load_config
-from vsxlint.models import Source, Survey
+from varstar_preflight.config import DEFAULT_CONFIG_RESOURCE, Config, load_config
+from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
@@ -22,7 +22,7 @@ SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
 def default_data() -> dict[str, Any]:
     text = (
-        resources.files("vsxlint")
+        resources.files("varstar_preflight")
         .joinpath(DEFAULT_CONFIG_RESOURCE)
         .read_text(encoding="utf-8")
     )

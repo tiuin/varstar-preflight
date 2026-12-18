@@ -1,4 +1,4 @@
-# VSXlint
+# varstar-preflight
 
 A pre-flight check for variable-star candidates before they are submitted to the AAVSO [Variable Star Index](https://vsx.aavso.org) (VSX).
 
@@ -12,27 +12,27 @@ Spotting a new variable in survey data is often the easy part. Making sure it re
 - Was a single bright night just an asteroid passing through?
 - Is the submission missing something a moderator will ask for?
 
-These are some of the most common avoidable reasons a submission gets sent back. VSXlint runs those checks against public catalogs (Gaia, VSX through VizieR, and IMCCE SkyBoT) and produces a report you can read and keep while you prepare the submission yourself.
+These are some of the most common avoidable reasons a submission gets sent back. varstar-preflight runs those checks against public catalogs (Gaia, VSX through VizieR, and IMCCE SkyBoT) and produces a report you can read and keep while you prepare the submission yourself.
 
 The background and the original MVP plan are in the [project proposal](project-proposal.md). The [specification](SPEC.md) is the current, authoritative description of what the tool does.
 
 ## Who it is for
 
-Anyone preparing a VSX submission who wants a second opinion first: amateur and professional observers, students, and researchers. VSXlint is a command-line tool and a Python library. A simple local web interface may follow once the core checks have proven useful to real submitters.
+Anyone preparing a VSX submission who wants a second opinion first: amateur and professional observers, students, and researchers. varstar-preflight is a command-line tool and a Python library. A simple local web interface may follow once the core checks have proven useful to real submitters.
 
 ## What it is not
 
-VSXlint assists; it does not decide. It never submits anything to VSX and never declares a discovery, and a clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
+varstar-preflight assists; it does not decide. It never submits anything to VSX and never declares a discovery, and a clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
 
 ## Before you submit
 
-VSXlint covers only part of what VSX asks for. Read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) and the [FAQ](https://vsx.aavso.org/index.php?view=about.faq) before your first submission. Points the VSX moderators stress (guidelines; [forum post, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856); [blog post, 2026-11-24](https://aavso.org/blog/ai-and-vsx/)):
+varstar-preflight covers only part of what VSX asks for. Read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) and the [FAQ](https://vsx.aavso.org/index.php?view=about.faq) before your first submission. Points the VSX moderators stress (guidelines; [forum post, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856); [blog post, 2026-11-24](https://aavso.org/blog/ai-and-vsx/)):
 
-- **Check the literature, not just VSX.** VSX is not complete; search VizieR and SIMBAD too. VSXlint does not do this yet.
+- **Check the literature, not just VSX.** VSX is not complete; search VizieR and SIMBAD too. varstar-preflight does not do this yet.
 - **Give the survey ID and references** for survey data (ZTF, TESS, ASAS-SN, ...).
-- **Keep remarks short.** Remarks are only for facts the form fields cannot hold. Do not paste VSXlint output or explanations of your method into them.
+- **Keep remarks short.** Remarks are only for facts the form fields cannot hold. Do not paste varstar-preflight output or explanations of your method into them.
 - **Submit slowly.** First-time submitters get one submission until it is approved; after that, at most five stars per week. Wait for feedback before submitting more.
-- **VSX 2.0** (announced for 2027) will add mandatory fields and automated checks of its own; VSXlint will follow it with a new requirements profile.
+- **VSX 2.0** (announced for 2027) will add mandatory fields and automated checks of its own; varstar-preflight will follow it with a new requirements profile.
 
 ## Status
 
@@ -43,8 +43,8 @@ Early development. The specification is settled and the core library is being bu
 Requires Python 3.11 or newer.
 
 ```bash
-git clone https://github.com/tiuin/vsxlint.git
-cd vsxlint
+git clone https://github.com/tiuin/varstar-preflight.git
+cd varstar-preflight
 python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
@@ -60,8 +60,8 @@ For development, install the pinned tools as well:
 Give the position in decimal degrees or sexagesimal (RA in hours, Dec in degrees), plus whatever you know about the candidate:
 
 ```bash
-vsxlint --ra 123.456 --dec -45.678 --survey ASAS-SN --offline
-vsxlint --ra 08:13:49.44 --dec -45:40:40.8 --offline \
+varstar-preflight --ra 123.456 --dec -45.678 --survey ASAS-SN --offline
+varstar-preflight --ra 08:13:49.44 --dec -45:40:40.8 --offline \
         --survey ZTF --survey-id "ZTF18abcdefg" --references 2019PASP..131a8003M \
         --variability-type EW --variability-kind periodic \
         --period-days 0.42 --ephemeris-epoch-hjd-utc 2460000.4321 \
@@ -74,8 +74,8 @@ The same audit from Python:
 ```python
 from pathlib import Path
 
-from vsxlint import audit
-from vsxlint.report import format_summary
+from varstar_preflight import audit
+from varstar_preflight.report import format_summary
 
 report = audit(
     ra=123.456,
@@ -124,4 +124,4 @@ Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Apache License 2.0. VSXlint is an independent project, not affiliated with or endorsed by the AAVSO, and the license grants no rights to the AAVSO or VSX names.
+Apache License 2.0. varstar-preflight is an independent project, not affiliated with or endorsed by the AAVSO, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.

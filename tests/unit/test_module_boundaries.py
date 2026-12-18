@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 SRC = Path(__file__).resolve().parents[2] / "src"
-PACKAGE = "vsxlint"
+PACKAGE = "varstar_preflight"
 
 NETWORK_CLIENTS = frozenset(
     {
@@ -34,8 +34,9 @@ NETWORK_CLIENTS = frozenset(
 class Rule:
     """Import rule for every module at or below one package path.
 
-    ``allowed_internal`` is an allowlist of ``vsxlint`` modules; ``None`` means
-    any ``vsxlint`` module except those in ``forbidden_internal``.
+    ``allowed_internal`` is an allowlist of ``varstar_preflight`` modules;
+    ``None`` means any ``varstar_preflight`` module except those in
+    ``forbidden_internal``.
     """
 
     allowed_internal: frozenset[str] | None
@@ -45,43 +46,76 @@ class Rule:
 
 # One entry per bullet in AGENTS.md "Module Boundaries".
 RULES: dict[str, Rule] = {
-    "vsxlint.cli": Rule(
-        allowed_internal=frozenset({"vsxlint.api", "vsxlint.report", "vsxlint.models"}),
-        forbidden_external=NETWORK_CLIENTS,
-    ),
-    "vsxlint.checks": Rule(
+    "varstar_preflight.cli": Rule(
         allowed_internal=frozenset(
-            {"vsxlint.models", "vsxlint.config", "vsxlint.checks"}
+            {
+                "varstar_preflight.api",
+                "varstar_preflight.report",
+                "varstar_preflight.models",
+            }
         ),
         forbidden_external=NETWORK_CLIENTS,
     ),
-    "vsxlint.adapters": Rule(
+    "varstar_preflight.checks": Rule(
+        allowed_internal=frozenset(
+            {
+                "varstar_preflight.models",
+                "varstar_preflight.config",
+                "varstar_preflight.checks",
+            }
+        ),
+        forbidden_external=NETWORK_CLIENTS,
+    ),
+    "varstar_preflight.adapters": Rule(
         allowed_internal=None,
         forbidden_internal=frozenset(
-            {"vsxlint.cli", "vsxlint.plotting", "vsxlint.checks"}
+            {
+                "varstar_preflight.cli",
+                "varstar_preflight.plotting",
+                "varstar_preflight.checks",
+            }
         ),
     ),
-    "vsxlint.plotting": Rule(allowed_internal=frozenset({"vsxlint.models"})),
-    "vsxlint.api": Rule(
-        allowed_internal=None, forbidden_internal=frozenset({"vsxlint.cli"})
+    "varstar_preflight.plotting": Rule(
+        allowed_internal=frozenset({"varstar_preflight.models"})
     ),
-    "vsxlint.report": Rule(allowed_internal=frozenset({"vsxlint.models"})),
-    "vsxlint.provenance": Rule(
-        allowed_internal=frozenset({"vsxlint.models", "vsxlint.config"}),
+    "varstar_preflight.api": Rule(
+        allowed_internal=None, forbidden_internal=frozenset({"varstar_preflight.cli"})
+    ),
+    "varstar_preflight.report": Rule(
+        allowed_internal=frozenset({"varstar_preflight.models"})
+    ),
+    "varstar_preflight.provenance": Rule(
+        allowed_internal=frozenset(
+            {"varstar_preflight.models", "varstar_preflight.config"}
+        ),
         forbidden_external=NETWORK_CLIENTS,
     ),
-    "vsxlint.models": Rule(allowed_internal=frozenset()),
-    "vsxlint.config": Rule(allowed_internal=frozenset()),
-    "vsxlint.__main__": Rule(allowed_internal=frozenset({"vsxlint.cli"})),
+    "varstar_preflight.models": Rule(allowed_internal=frozenset()),
+    "varstar_preflight.config": Rule(allowed_internal=frozenset()),
+    "varstar_preflight.__main__": Rule(
+        allowed_internal=frozenset({"varstar_preflight.cli"})
+    ),
 }
 
 # Runtime dependencies and the modules that may import them: the "May be
 # imported by" column of SPEC 6.1.
 RUNTIME_DEPENDENCIES: dict[str, frozenset[str]] = {
     "astropy": frozenset(
-        {"vsxlint.models", "vsxlint.checks", "vsxlint.api", "vsxlint.adapters"}
+        {
+            "varstar_preflight.models",
+            "varstar_preflight.checks",
+            "varstar_preflight.api",
+            "varstar_preflight.adapters",
+        }
     ),
-    "pydantic": frozenset({"vsxlint.models", "vsxlint.config", "vsxlint.provenance"}),
+    "pydantic": frozenset(
+        {
+            "varstar_preflight.models",
+            "varstar_preflight.config",
+            "varstar_preflight.provenance",
+        }
+    ),
 }
 
 # The package root only re-exports the public API; it has no rule of its own.
@@ -94,7 +128,7 @@ CLOCK_CALLS = {
     "time": frozenset({"time", "time_ns", "sleep", "monotonic", "perf_counter"}),
 }
 CLOCK_SEAMS: dict[str, frozenset[str]] = {
-    "vsxlint.provenance": frozenset({"datetime.now"}),
+    "varstar_preflight.provenance": frozenset({"datetime.now"}),
 }
 
 
@@ -198,8 +232,10 @@ def find_violations(
         top = target.split(".")[0]
         where = f"{module}:{line} imports {target}"
         if top == "matplotlib":
-            if not within(module, "vsxlint.plotting"):
-                violations.append(f"{where}: matplotlib is for vsxlint.plotting only")
+            if not within(module, "varstar_preflight.plotting"):
+                violations.append(
+                    f"{where}: matplotlib is for varstar_preflight.plotting only"
+                )
             elif eager:
                 violations.append(f"{where}: matplotlib must be imported lazily")
         importers = RUNTIME_DEPENDENCIES.get(top)
@@ -246,18 +282,18 @@ def test_module_respects_boundaries(path: Path) -> None:
 # The checker itself must catch violations, or the tests above prove nothing.
 KNOWN = frozenset(
     {
-        "vsxlint",
-        "vsxlint.api",
-        "vsxlint.cli",
-        "vsxlint.config",
-        "vsxlint.models",
-        "vsxlint.plotting",
-        "vsxlint.report",
-        "vsxlint.checks",
-        "vsxlint.checks.alias",
-        "vsxlint.adapters",
-        "vsxlint.adapters.gaia",
-        "vsxlint.provenance",
+        "varstar_preflight",
+        "varstar_preflight.api",
+        "varstar_preflight.cli",
+        "varstar_preflight.config",
+        "varstar_preflight.models",
+        "varstar_preflight.plotting",
+        "varstar_preflight.report",
+        "varstar_preflight.checks",
+        "varstar_preflight.checks.alias",
+        "varstar_preflight.adapters",
+        "varstar_preflight.adapters.gaia",
+        "varstar_preflight.provenance",
     }
 )
 
@@ -265,28 +301,31 @@ KNOWN = frozenset(
 @pytest.mark.parametrize(
     ("module", "source"),
     [
-        ("vsxlint.cli", "from vsxlint.adapters import gaia"),
-        ("vsxlint.cli", "import vsxlint.adapters.gaia"),
-        ("vsxlint.cli", "import requests"),
-        ("vsxlint.checks.alias", "from ..adapters import gaia"),
-        ("vsxlint.checks.alias", "import urllib.request"),
-        ("vsxlint.checks.alias", "from vsxlint import plotting"),
-        ("vsxlint.adapters.gaia", "from vsxlint.checks import alias"),
-        ("vsxlint.api", "from vsxlint import cli"),
-        ("vsxlint.models", "from vsxlint import config"),
-        ("vsxlint.config", "from . import models"),
-        ("vsxlint.report", "from vsxlint import api"),
-        ("vsxlint.plotting", "import matplotlib.pyplot as plt"),
-        ("vsxlint.api", "def f():\n    import matplotlib\n"),
-        ("vsxlint.provenance", "from vsxlint import api"),
-        ("vsxlint.api", "from datetime import datetime\nx = datetime.now()"),
-        ("vsxlint.api", "import datetime\nx = datetime.datetime.utcnow()"),
-        ("vsxlint.adapters.gaia", "import time\ntime.sleep(1)"),
-        ("vsxlint.adapters.gaia", "from time import sleep"),
-        ("vsxlint.checks.alias", "import time\nt = time.monotonic()"),
-        ("vsxlint.provenance", "import time\ntime.sleep(1)"),
-        ("vsxlint.cli", "from pydantic import ValidationError"),
-        ("vsxlint.report", "import astropy.units as u"),
+        ("varstar_preflight.cli", "from varstar_preflight.adapters import gaia"),
+        ("varstar_preflight.cli", "import varstar_preflight.adapters.gaia"),
+        ("varstar_preflight.cli", "import requests"),
+        ("varstar_preflight.checks.alias", "from ..adapters import gaia"),
+        ("varstar_preflight.checks.alias", "import urllib.request"),
+        ("varstar_preflight.checks.alias", "from varstar_preflight import plotting"),
+        (
+            "varstar_preflight.adapters.gaia",
+            "from varstar_preflight.checks import alias",
+        ),
+        ("varstar_preflight.api", "from varstar_preflight import cli"),
+        ("varstar_preflight.models", "from varstar_preflight import config"),
+        ("varstar_preflight.config", "from . import models"),
+        ("varstar_preflight.report", "from varstar_preflight import api"),
+        ("varstar_preflight.plotting", "import matplotlib.pyplot as plt"),
+        ("varstar_preflight.api", "def f():\n    import matplotlib\n"),
+        ("varstar_preflight.provenance", "from varstar_preflight import api"),
+        ("varstar_preflight.api", "from datetime import datetime\nx = datetime.now()"),
+        ("varstar_preflight.api", "import datetime\nx = datetime.datetime.utcnow()"),
+        ("varstar_preflight.adapters.gaia", "import time\ntime.sleep(1)"),
+        ("varstar_preflight.adapters.gaia", "from time import sleep"),
+        ("varstar_preflight.checks.alias", "import time\nt = time.monotonic()"),
+        ("varstar_preflight.provenance", "import time\ntime.sleep(1)"),
+        ("varstar_preflight.cli", "from pydantic import ValidationError"),
+        ("varstar_preflight.report", "import astropy.units as u"),
     ],
 )
 def test_checker_flags_violation(module: str, source: str) -> None:
@@ -296,21 +335,36 @@ def test_checker_flags_violation(module: str, source: str) -> None:
 @pytest.mark.parametrize(
     ("module", "source"),
     [
-        ("vsxlint.cli", "from vsxlint import api, models, report"),
-        ("vsxlint.checks.alias", "from vsxlint import config, models\nimport astropy"),
-        ("vsxlint.checks.alias", "from . import alias"),
+        ("varstar_preflight.cli", "from varstar_preflight import api, models, report"),
         (
-            "vsxlint.adapters.gaia",
-            "from vsxlint import config, models\nimport requests",
+            "varstar_preflight.checks.alias",
+            "from varstar_preflight import config, models\nimport astropy",
         ),
-        ("vsxlint.api", "from vsxlint import adapters, checks, plotting"),
-        ("vsxlint.plotting", "def plot():\n    import matplotlib.pyplot as plt\n"),
-        ("vsxlint.models", "import math"),
-        ("vsxlint.provenance", "from vsxlint import config, models"),
-        ("vsxlint.provenance", "from datetime import datetime\nx = datetime.now()"),
-        ("vsxlint.api", "from vsxlint import provenance"),
-        ("vsxlint.adapters.gaia", "from astropy.time import Time"),
-        ("vsxlint.config", "from pydantic import BaseModel"),
+        ("varstar_preflight.checks.alias", "from . import alias"),
+        (
+            "varstar_preflight.adapters.gaia",
+            "from varstar_preflight import config, models\nimport requests",
+        ),
+        (
+            "varstar_preflight.api",
+            "from varstar_preflight import adapters, checks, plotting",
+        ),
+        (
+            "varstar_preflight.plotting",
+            "def plot():\n    import matplotlib.pyplot as plt\n",
+        ),
+        ("varstar_preflight.models", "import math"),
+        (
+            "varstar_preflight.provenance",
+            "from varstar_preflight import config, models",
+        ),
+        (
+            "varstar_preflight.provenance",
+            "from datetime import datetime\nx = datetime.now()",
+        ),
+        ("varstar_preflight.api", "from varstar_preflight import provenance"),
+        ("varstar_preflight.adapters.gaia", "from astropy.time import Time"),
+        ("varstar_preflight.config", "from pydantic import BaseModel"),
     ],
 )
 def test_checker_allows_permitted_import(module: str, source: str) -> None:

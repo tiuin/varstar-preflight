@@ -1,6 +1,6 @@
-# Contributing to VSXlint
+# Contributing to varstar-preflight
 
-VSXlint is licensed under Apache-2.0. By contributing, you agree your contribution is your original work (or from an Apache-2.0-compatible source, attributed) and is licensed under Apache-2.0.
+varstar-preflight is licensed under Apache-2.0. By contributing, you agree your contribution is your original work (or from an Apache-2.0-compatible source, attributed) and is licensed under Apache-2.0.
 
 ## Rules
 

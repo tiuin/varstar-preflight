@@ -1,8 +1,9 @@
-"""Command-line wrapper over ``vsxlint.api``.
+"""Command-line wrapper over ``varstar_preflight.api``.
 
 Parses flags, calls the library, writes outputs, sets the exit code. Holds no
-check logic and does no catalog I/O. May import only ``vsxlint.api``,
-``vsxlint.report`` and ``vsxlint.models``. See AGENTS.md (Module Boundaries).
+check logic and does no catalog I/O. May import only ``varstar_preflight.api``,
+``varstar_preflight.report`` and ``varstar_preflight.models``. See AGENTS.md
+(Module Boundaries).
 """
 
 from __future__ import annotations
@@ -14,8 +15,8 @@ from collections.abc import Sequence
 from importlib import metadata
 from pathlib import Path
 
-from vsxlint.api import audit
-from vsxlint.models import (
+from varstar_preflight.api import audit
+from varstar_preflight.models import (
     AuditInput,
     AuditReport,
     GaiaRelease,
@@ -24,7 +25,7 @@ from vsxlint.models import (
     VariabilityKind,
     describe_input_error,
 )
-from vsxlint.report import format_summary
+from varstar_preflight.report import format_summary
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ EXIT_INVALID_INPUT = 2
 EXIT_INTERNAL_ERROR = 3
 EXIT_MANUAL_REVIEW = 4
 
-_LOG_HANDLER_NAME = "vsxlint.cli"
+_LOG_HANDLER_NAME = "varstar_preflight.cli"
 
 # Flags whose value may start with "-" (a southern sexagesimal Dec such as
 # -45:40:40.8), which argparse would otherwise read as an option.
@@ -55,7 +56,7 @@ def exit_code(report: AuditReport) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="vsxlint",
+        prog="varstar-preflight",
         description=(
             "Pre-submission checks for a candidate variable star before it "
             "goes to the AAVSO Variable Star Index (VSX). Assistance only: "
@@ -237,9 +238,9 @@ def _write_json(path: Path, report: AuditReport) -> None:
 
 
 def _configure_logging(verbosity: int) -> None:
-    """Log ``vsxlint.*`` to stderr; the only logging setup in the package."""
+    """Log ``varstar_preflight.*`` to stderr; the only logging setup in the package."""
     level = {0: logging.WARNING, 1: logging.INFO}.get(verbosity, logging.DEBUG)
-    package_logger = logging.getLogger("vsxlint")
+    package_logger = logging.getLogger("varstar_preflight")
     for handler in list(package_logger.handlers):
         if handler.get_name() == _LOG_HANDLER_NAME:
             package_logger.removeHandler(handler)
@@ -251,11 +252,11 @@ def _configure_logging(verbosity: int) -> None:
 
 
 def _error(message: str) -> None:
-    sys.stderr.write(f"vsxlint: error: {message}\n")
+    sys.stderr.write(f"varstar-preflight: error: {message}\n")
 
 
 def _version() -> str:
     try:
-        return metadata.version("vsxlint")
+        return metadata.version("varstar-preflight")
     except metadata.PackageNotFoundError:
         return "unknown (not installed)"

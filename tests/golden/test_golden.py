@@ -29,10 +29,10 @@ from pydantic import (
     model_validator,
 )
 
-from vsxlint import audit, cli
-from vsxlint.adapters.empty_cache import EmptyOfflineCache
-from vsxlint.config import load_config
-from vsxlint.models import (
+from varstar_preflight import audit, cli
+from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
+from varstar_preflight.config import load_config
+from varstar_preflight.models import (
     AuditInput,
     AuditReport,
     CheckId,

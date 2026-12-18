@@ -9,11 +9,11 @@ from typing import Any
 import pytest
 
 from tests.unit.test_report_models import NOW
-from vsxlint import audit
-from vsxlint.adapters.empty_cache import EmptyOfflineCache
-from vsxlint.checks.target import mjd_to_jyear, target_cone
-from vsxlint.config import load_config
-from vsxlint.models import (
+from varstar_preflight import audit
+from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
+from varstar_preflight.checks.target import mjd_to_jyear, target_cone
+from varstar_preflight.config import load_config
+from varstar_preflight.models import (
     J2000_MJD_UTC,
     AuditReport,
     CacheStatus,
@@ -197,7 +197,7 @@ def test_invalid_position_raises_value_error() -> None:
 
 
 def test_config_override_changes_hash_and_thresholds(tmp_path: Path) -> None:
-    override = tmp_path / "vsxlint.toml"
+    override = tmp_path / "varstar_preflight.toml"
     override.write_text("vsx_search_radius_arcsec = 20.0\n", encoding="utf-8")
     default = run()
     custom = run(config=override)
@@ -301,7 +301,7 @@ def test_audit_signature_matches_input_fields() -> None:
     """audit() lists each AuditInput field by name, so they must not drift."""
     import inspect
 
-    from vsxlint.models import AuditInput
+    from varstar_preflight.models import AuditInput
 
     params = set(inspect.signature(audit).parameters) - {
         "ra",

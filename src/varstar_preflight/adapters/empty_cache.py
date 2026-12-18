@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vsxlint.config import Config
-from vsxlint.models import (
+from varstar_preflight.config import Config
+from varstar_preflight.models import (
     CacheStatus,
     CatalogResult,
     GaiaRelease,
@@ -27,7 +27,7 @@ from vsxlint.models import (
     Unavailable,
     VsxEntry,
 )
-from vsxlint.provenance import canonical_parameters
+from varstar_preflight.provenance import canonical_parameters
 
 # What each source's record names as its release when no data was obtained.
 VSX_CATALOG = "vizier:B/vsx/vsx"

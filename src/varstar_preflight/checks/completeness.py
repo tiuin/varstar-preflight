@@ -7,8 +7,8 @@ DATA_SOURCES.md records the pages.
 
 from __future__ import annotations
 
-from vsxlint.config import Config
-from vsxlint.models import (
+from varstar_preflight.config import Config
+from varstar_preflight.models import (
     MEAN_FORM,
     RANGE_FORM,
     AuditInput,
@@ -20,7 +20,7 @@ from vsxlint.models import (
 )
 
 # Identifies the requirement list below (SPEC 3.2 #5). VSX publishes no
-# versioned submission schema, so VSXlint versions its own reading of the
+# versioned submission schema, so varstar-preflight versions its own reading of the
 # guidelines; any change to the list changes the ID. "draft" until the
 # maintainer has reviewed the reading against the pages.
 REQUIREMENTS_PROFILE = "vsx-guidelines-2026-12-19-draft"
@@ -43,7 +43,7 @@ def missing_fields(audit_input: AuditInput) -> tuple[str, ...]:
     - Always (guidelines V): variability type, and the magnitude range
       (IV.c) in one of its two forms; a partly given form lists its
       remaining fields.
-    - ``variability_kind`` (VSXlint's own declaration): needed to know whether
+    - ``variability_kind`` (varstar-preflight's own declaration): needed to know whether
       period and epoch are required; never inferred from ``variability_type``.
     - Periodic (V): period and epoch (``ephemeris_epoch_hjd_utc``).
     - Found in a survey (V.a, IX): the survey's object ID and at least one
@@ -106,7 +106,9 @@ def check_completeness(
         problems.append(
             "without a declared variability_kind, period and epoch were not checked"
         )
-    problems.append("not checked by VSXlint: " + ", ".join(UNCHECKED_REQUIREMENTS))
+    problems.append(
+        "not checked by varstar-preflight: " + ", ".join(UNCHECKED_REQUIREMENTS)
+    )
 
     severity = Severity.WARN if (missing or too_few_rows) else Severity.PASS
     return Finding(

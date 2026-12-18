@@ -1,4 +1,4 @@
-"""The ``vsxlint`` command (TP-04): flags, outputs, exit codes, logging."""
+"""The ``varstar-preflight`` command (TP-04): flags, outputs, exit codes, logging."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.unit.test_report_models import default_findings, finding, report
-from vsxlint.cli import (
+from varstar_preflight.cli import (
     EXIT_FAIL,
     EXIT_INTERNAL_ERROR,
     EXIT_INVALID_INPUT,
@@ -21,7 +21,7 @@ from vsxlint.cli import (
     exit_code,
     main,
 )
-from vsxlint.models import (
+from varstar_preflight.models import (
     DISCLAIMER,
     AuditInput,
     AuditReport,
@@ -121,7 +121,7 @@ def test_unwritable_json_path_is_invalid_input(
         ["--period-days", "nan"],
         ["--period-days", "-1"],
         ["--gaia-release", "DR4"],
-        ["--config", "/nonexistent/vsxlint.toml"],
+        ["--config", "/nonexistent/varstar_preflight.toml"],
     ],
 )
 def test_invalid_input_exits_2(
@@ -129,7 +129,7 @@ def test_invalid_input_exits_2(
 ) -> None:
     code, out, err = run(capsys, *args)
     assert code == EXIT_INVALID_INPUT
-    assert err.startswith("vsxlint: error: invalid input: ")
+    assert err.startswith("varstar-preflight: error: invalid input: ")
     assert "errors.pydantic.dev" not in err
     assert out == ""
 
@@ -174,7 +174,7 @@ def test_unexpected_error_exits_3(
     def broken(*args: object, **kwargs: object) -> AuditReport:
         raise KeyError("bug")
 
-    monkeypatch.setattr("vsxlint.cli.audit", broken)
+    monkeypatch.setattr("varstar_preflight.cli.audit", broken)
     code, out, err = run(capsys)
     assert code == EXIT_INTERNAL_ERROR
     assert "internal error" in err
@@ -223,13 +223,13 @@ def test_flags_are_kebab_case_of_audit_fields() -> None:
 
 def test_verbose_sets_package_log_level(capsys: pytest.CaptureFixture[str]) -> None:
     run(capsys, "-vv")
-    assert logging.getLogger("vsxlint").level == logging.DEBUG
+    assert logging.getLogger("varstar_preflight").level == logging.DEBUG
     run(capsys)
-    assert logging.getLogger("vsxlint").level == logging.WARNING
+    assert logging.getLogger("varstar_preflight").level == logging.WARNING
     handlers = [
         h
-        for h in logging.getLogger("vsxlint").handlers
-        if h.get_name() == "vsxlint.cli"
+        for h in logging.getLogger("varstar_preflight").handlers
+        if h.get_name() == "varstar_preflight.cli"
     ]
     assert len(handlers) == 1  # repeated runs do not stack handlers
 
@@ -239,7 +239,7 @@ def test_verbose_sets_package_log_level(capsys: pytest.CaptureFixture[str]) -> N
 
 def test_python_dash_m_runs_the_cli() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "vsxlint", *OFFLINE],
+        [sys.executable, "-m", "varstar_preflight", *OFFLINE],
         capture_output=True,
         text=True,
         check=False,

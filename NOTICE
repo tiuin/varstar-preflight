@@ -1,10 +1,10 @@
-VSXlint
-Copyright 2026 The VSXlint Authors
+varstar-preflight
+Copyright 2026 The varstar-preflight Authors
 
 This product is licensed under the Apache License, Version 2.0.
 
-VSXlint queries external astronomical catalogs and services at runtime.
+varstar-preflight queries external astronomical catalogs and services at runtime.
 Their data is not part of this product, is not licensed under the Apache
 License, and remains subject to each provider's own terms. See
-DATA_SOURCES.md. VSXlint is independent and not affiliated with or
+DATA_SOURCES.md. varstar-preflight is independent and not affiliated with or
 endorsed by any of those providers.

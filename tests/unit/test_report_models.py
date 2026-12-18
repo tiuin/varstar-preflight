@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from vsxlint.models import (
+from varstar_preflight.models import (
     DISCLAIMER,
     SCHEMA_VERSION,
     AuditInput,

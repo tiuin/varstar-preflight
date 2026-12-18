@@ -9,15 +9,15 @@ from typing import Any
 import pytest
 
 from tests.unit.test_report_models import NOW
-from vsxlint.checks.completeness import (
+from varstar_preflight.checks.completeness import (
     REQUIREMENTS_PROFILE,
     UNCHECKED_REQUIREMENTS,
     check_completeness,
     missing_fields,
 )
-from vsxlint.checks.period_alias import check_period_alias, window_aliases
-from vsxlint.config import load_config
-from vsxlint.models import (
+from varstar_preflight.checks.period_alias import check_period_alias, window_aliases
+from varstar_preflight.config import load_config
+from varstar_preflight.models import (
     AuditInput,
     CacheStatus,
     CheckId,

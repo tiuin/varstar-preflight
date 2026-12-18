@@ -1,4 +1,6 @@
 # Project Proposal: VSXlint
+
+> Historical document. The project was renamed **varstar-preflight** on 2026-12-19 ("VSX" is an AAVSO trademark); see `SPEC.md` for current behavior.
 **(Pre-Submission Linter for AAVSO Variable Star Index)**
 
 > Historical document, not maintained. Where it differs from `SPEC.md`, `SPEC.md` governs.

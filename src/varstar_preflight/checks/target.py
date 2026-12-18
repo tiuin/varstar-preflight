@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from vsxlint.config import Config
-from vsxlint.models import J2000_MJD_UTC, GaiaRelease
+from varstar_preflight.config import Config
+from varstar_preflight.models import J2000_MJD_UTC, GaiaRelease
 
 THRESHOLD_KEYS = (
     "max_pm_mas_yr",

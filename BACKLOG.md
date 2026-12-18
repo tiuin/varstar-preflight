@@ -1,4 +1,4 @@
-# VSXlint — Development Backlog
+# varstar-preflight — Development Backlog
 
 **Last updated:** December 2026  
 **Current focus:** MVP  
@@ -11,10 +11,10 @@ Items are ordered for a thin-vertical-slice path to MVP.
 ## MVP — Must Complete
 
 ### 1. Project Skeleton & Legal Hygiene
-- [x] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
-- [x] **TP-02:** Write `pyproject.toml` (build system, dependencies, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config, `dev` dependency group); `vsxlint` entry point moves to TP-04
-- [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and mark every entry in `src/vsxlint/citations.toml` `verified = true` (all three are verified as of 2026-12-19); review the VSX requirements profile (SPEC §3.2 #5, drafted from the VSX guidelines on 2026-12-19) and drop its `-draft` suffix; decide the project name in view of AAVSO's "VSX" trademark (VSX copyright page)
-- [x] **TP-04:** Implement CLI and add the `vsxlint` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
+- [x] **TP-01:** Create package structure (`src/varstar_preflight/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
+- [x] **TP-02:** Write `pyproject.toml` (build system, dependencies, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config, `dev` dependency group); `varstar-preflight` entry point moves to TP-04
+- [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and mark every entry in `src/varstar_preflight/citations.toml` `verified = true` (all three are verified as of 2026-12-19); review the VSX requirements profile (SPEC §3.2 #5, drafted from the VSX guidelines on 2026-12-19) and drop its `-draft` suffix
+- [x] **TP-04:** Implement CLI and add the `varstar-preflight` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `varstar_preflight.audit()`
 - [x] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`, user override file); logging setup moves to TP-04 (only `cli` configures logging)
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
@@ -26,8 +26,8 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-11:** Disk cache with per-source TTL, canonical cache keys, injectable clock, and offline/stale policy (`HIT`, `FETCHED`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`; see SPEC §5)
 - [ ] **TP-42:** Shared retry/backoff helper (SPEC §5 retry policy, `min_request_interval_s`, generic `User-Agent`, injected sleep/clock) used by every adapter; deterministic tests per branch (TESTING §3 cat. 9)
 - [x] **TP-12:** Provenance helpers (`schema_version`, `tool_version`, `config_hash`, catalog ID/snapshot, UTC timestamps, parameters, `citations`)
-- [x] **TP-39:** `vsxlint.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
-- [ ] **TP-41:** `tests/tools/record_fixture.py` (network-marked): records Gaia/VSX/SkyBoT responses for a target into `$VSXLINT_REAL_DATA_DIR/<case_id>/` (outside the repo) with redaction, and writes the committed reference note `tests/real/cases/<case_id>.yaml` (URLs, checksums; TESTING §5); prerequisite for TP-44
+- [x] **TP-39:** `varstar_preflight.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
+- [ ] **TP-41:** `tests/tools/record_fixture.py` (network-marked): records Gaia/VSX/SkyBoT responses for a target into `$VARSTAR_PREFLIGHT_REAL_DATA_DIR/<case_id>/` (outside the repo) with redaction, and writes the committed reference note `tests/real/cases/<case_id>.yaml` (URLs, checksums; TESTING §5); prerequisite for TP-44
 - [ ] **TP-43:** Light-curve CSV adapter (SPEC §2.1 format; `time_mjd_utc` only in MVP; invalid file -> `ValueError`); needed by `COMPLETENESS` row count and TP-24
 - [x] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
 
@@ -42,7 +42,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 ### 4. Report System
 - [x] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
 - [x] **TP-20:** Human-readable terminal summary with mandatory disclaimer
-- [ ] **TP-21:** Optional short remark text for the VSX remarks field, rescoped 2026-12-19: only facts the form fields cannot hold, in the moderators' style (VSX FAQ example: "ASAS-3 magnitudes contaminated by GSC 00000-00000 (V= 14.5; sep. 17\"). Range has been corrected."), never VSXlint output or method explanations (VSX forum post 2026-07-27; VSX blog post 2026-11-24: verbose AI-written remarks are a main moderation burden). The report itself stays for the submitter, not for VSX
+- [ ] **TP-21:** Optional short remark text for the VSX remarks field, rescoped 2026-12-19: only facts the form fields cannot hold, in the moderators' style (VSX FAQ example: "ASAS-3 magnitudes contaminated by GSC 00000-00000 (V= 14.5; sep. 17\"). Range has been corrected."), never varstar-preflight output or method explanations (VSX forum post 2026-07-27; VSX blog post 2026-11-24: verbose AI-written remarks are a main moderation burden). The report itself stays for the submitter, not for VSX
 - [x] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 
 ### 5. Optional Plots (`--plots`)
@@ -53,7 +53,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 ### 6. Testing & CI
 - [ ] **TP-26:** Unit tests + AST module-boundary check (all rules in `AGENTS.md`) + socket-disable in pytest config; boundary test landed with TP-01 (`tests/unit/test_module_boundaries.py`); socket-disable landed with TP-02 (`tests/unit/test_socket_guard.py`)
 - [ ] **TP-27:** Offline synthetic golden test set (20–40 cases; every `manifest.json` has `synthetic: true`; test enforcing synthetic-only fixtures). Runner, bundle checks, and 6 slice-1 cases (categories 4/6/7 offline, 10) landed; fixture-backed services follow with slice 2
-- [ ] **TP-44:** Real-object reference cases: `tests/real/` runner (`@pytest.mark.real_data`, skips without `VSXLINT_REAL_DATA_DIR`, fails on checksum mismatch) and at least one case per golden category 1-5 (TESTING §6)
+- [ ] **TP-44:** Real-object reference cases: `tests/real/` runner (`@pytest.mark.real_data`, skips without `VARSTAR_PREFLIGHT_REAL_DATA_DIR`, fails on checksum mismatch) and at least one case per golden category 1-5 (TESTING §6)
 - [ ] **TP-28:** Opt-in live-API smoke tests (`@pytest.mark.network`, excluded from default PR CI)
 - [ ] **TP-29:** Regression checks on frozen report outputs (schema, severities, provenance)
 - [ ] **TP-30:** GitHub Actions CI matrix (Ubuntu, Windows, macOS: `ruff`, `mypy`, `pytest -m "not network"`)
@@ -66,21 +66,21 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ## MVP Stretch (Only If Time Remains)
 - [ ] **TP-33:** Helper command to build/update a local VSX snapshot
-- [ ] **TP-34:** CSV batch audit mode (`vsxlint batch targets.csv`), caveated 2026-12-19: for vetting one's own candidate list locally only. VSX limits first-time submitters to 1 submission until approved and everyone to 5 per week (VSX guidelines I; blog post 2026-11-24), so batch output must say so and must not produce anything submission-ready in bulk
+- [ ] **TP-34:** CSV batch audit mode (`varstar-preflight batch targets.csv`), caveated 2026-12-19: for vetting one's own candidate list locally only. VSX limits first-time submitters to 1 submission until approved and everyone to 5 per week (VSX guidelines I; blog post 2026-11-24), so batch output must say so and must not produce anything submission-ready in bulk
 
 ## Post-MVP (v0.2+)
-- [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `vsxlint.audit()`
+- [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `varstar_preflight.audit()`
 - [ ] **TP-36:** Expand golden set from real moderator/submitter feedback
 - [ ] **TP-37:** Refined PSF/contamination models and neighbor-query indexing
 - [ ] **TP-38:** `conda-forge` packaging
 
 ## From the VSX guidelines review (2026-12-19)
-Gaps between the VSX submission guidelines and VSXlint (SPEC §3.2 #5, `metrics.unchecked_requirements`; DATA_SOURCES.md lists the pages).
+Gaps between the VSX submission guidelines and varstar-preflight (SPEC §3.2 #5, `metrics.unchecked_requirements`; DATA_SOURCES.md lists the pages).
 - [ ] **TP-45:** Literature check beyond VSX: cone search of known-variable catalogs on VizieR (e.g. ATLAS variables `J/AJ/156/241`, Gaia DR3 variability `I/358`) and SIMBAD, as the guidelines require (I, III.c: "VSX is not complete"). Not a full literature search (out of scope below). Probably a sixth check ID, so a `schema_version` bump
 - [ ] **TP-46:** Survey magnitude limits: `WARN` when the given magnitudes fall outside the survey's useful range (guidelines V.e, e.g. ASAS-SN V 10-16.5, ZTF g/r 13-21, ATLAS c/o 11-18), with the ranges in config and cited
 - [ ] **TP-47:** Validate `variability_type` and passbands against the VSX lists ([Variability Types](https://vsx.aavso.org/index.php?view=about.vartypes), [Passbands](https://vsx.aavso.org/index.php?view=about.passbands)); note unfiltered passbands (guidelines II.b: discouraged, more evidence requested)
 - [ ] **TP-48:** Survey references: suggest the standard reference for the declared `survey` (e.g. ZTF: Masci et al. 2019, 2019PASP..131a8003M) when `references` lacks it; bibcodes taken from the survey's own pages
-- [ ] **TP-49:** Plot requirements: VSXlint's own plots follow the guidelines (time plot with brightest at the top; phase plot for periodic stars; jpg/png/gif, never bmp or FITS: guidelines IV.d-e); then drop `light_curve_plot` from `unchecked_requirements` when a plot was produced
+- [ ] **TP-49:** Plot requirements: varstar-preflight's own plots follow the guidelines (time plot with brightest at the top; phase plot for periodic stars; jpg/png/gif, never bmp or FITS: guidelines IV.d-e); then drop `light_curve_plot` from `unchecked_requirements` when a plot was produced
 
 ## Explicitly Deferred / Out of Scope
 - Automated variability classification
@@ -91,5 +91,5 @@ Gaps between the VSX submission guidelines and VSXlint (SPEC §3.2 #5, `metrics.
 - Full desktop/web GUI in MVP
 
 ## Working Notes
-- Slice 1 (no network): TP-01, 02, 04, 05, 07, 12, 19, 22, 26, 39, 40 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases (TESTING §6). TP-39 lands without target resolution (that is TP-13); the adapter interface (`DataServices`) lands with `vsxlint.adapters.empty_cache`, the slice-1 default, which behaves as an empty offline cache (`Unavailable(OFFLINE_MISS)`; online queries raise `NotImplementedError`), replaced by the real cache path in slice 2 with no change to the golden cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
+- Slice 1 (no network): TP-01, 02, 04, 05, 07, 12, 19, 22, 26, 39, 40 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases (TESTING §6). TP-39 lands without target resolution (that is TP-13); the adapter interface (`DataServices`) lands with `varstar_preflight.adapters.empty_cache`, the slice-1 default, which behaves as an empty offline cache (`Unavailable(OFFLINE_MISS)`; online queries raise `NotImplementedError`), replaced by the real cache path in slice 2 with no change to the golden cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
 - Keep all thresholds, radii, TTLs, and timeouts in declarative configuration rather than hard-coded constants.

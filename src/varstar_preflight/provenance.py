@@ -1,7 +1,7 @@
 """Provenance helpers: tool version, the clock seam, query parameters, citations.
 
-Used by ``vsxlint.api`` and the adapters. May import only ``vsxlint.models``
-and ``vsxlint.config``.
+Used by ``varstar_preflight.api`` and the adapters. May import only
+``varstar_preflight.models`` and ``varstar_preflight.config``.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from types import MappingProxyType
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from vsxlint.models import (
+from varstar_preflight.models import (
     Citation,
     Finding,
     ParameterValue,
@@ -27,15 +27,17 @@ CITATIONS_RESOURCE = "citations.toml"
 
 
 def tool_version() -> str:
-    """Version of the installed ``vsxlint`` distribution.
+    """Version of the installed ``varstar-preflight`` distribution.
 
     Raises ``RuntimeError`` when the package is not installed: a report without
     a real version could not be reproduced.
     """
     try:
-        return metadata.version("vsxlint")
+        return metadata.version("varstar-preflight")
     except metadata.PackageNotFoundError as exc:
-        raise RuntimeError("vsxlint is not installed; run `pip install -e .`") from exc
+        raise RuntimeError(
+            "varstar-preflight is not installed; run `pip install -e .`"
+        ) from exc
 
 
 def system_now() -> datetime:
@@ -83,7 +85,7 @@ class Acknowledgment(BaseModel):
 def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
     """Packaged acknowledgment text, one entry per ``Source``."""
     text = (
-        resources.files("vsxlint")
+        resources.files("varstar_preflight")
         .joinpath(CITATIONS_RESOURCE)
         .read_text(encoding="utf-8")
     )

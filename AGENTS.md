@@ -4,19 +4,19 @@ Source of truth for behavior: `SPEC.md`, `TESTING.md`, `BACKLOG.md`.
 Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > `project-proposal.md` (historical). If code, tests, and SPEC disagree, stop and report the conflict; do not pick silently.
 
 ## Module Boundaries (Forbidden Imports)
-- `vsxlint.cli`: may import `vsxlint.api`, `vsxlint.report`, `vsxlint.models`. Forbidden: `vsxlint.adapters.*`, `astroquery`, `requests`, `urllib`.
-- `vsxlint.checks.*`: may import `vsxlint.models`, `vsxlint.config`, other `vsxlint.checks` modules (shared helpers), `astropy.*`. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.adapters.*`, network/HTTP clients.
-- `vsxlint.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.checks.*`.
-- `vsxlint.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `vsxlint.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
-- `vsxlint.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `vsxlint.cli`.
-- `vsxlint.report`: formatting only; may import `vsxlint.models`.
-- `vsxlint.__main__`: `python -m vsxlint`; may import `vsxlint.cli` only.
-- `vsxlint.provenance`: tool version, the clock seam (`system_now`, the only wall-clock read), canonical query parameters, citations; may import `vsxlint.models`, `vsxlint.config`. Used by `api` and adapters.
-- `vsxlint.models`, `vsxlint.config`: leaf modules; import nothing else from `vsxlint`.
-- `matplotlib` is imported only in `vsxlint.plotting`, inside functions. Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
+- `varstar_preflight.cli`: may import `varstar_preflight.api`, `varstar_preflight.report`, `varstar_preflight.models`. Forbidden: `varstar_preflight.adapters.*`, `astroquery`, `requests`, `urllib`.
+- `varstar_preflight.checks.*`: may import `varstar_preflight.models`, `varstar_preflight.config`, other `varstar_preflight.checks` modules (shared helpers), `astropy.*`. Forbidden: `varstar_preflight.cli`, `varstar_preflight.plotting`, `varstar_preflight.adapters.*`, network/HTTP clients.
+- `varstar_preflight.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `varstar_preflight.cli`, `varstar_preflight.plotting`, `varstar_preflight.checks.*`.
+- `varstar_preflight.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `varstar_preflight.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
+- `varstar_preflight.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `varstar_preflight.cli`.
+- `varstar_preflight.report`: formatting only; may import `varstar_preflight.models`.
+- `varstar_preflight.__main__`: `python -m varstar_preflight`; may import `varstar_preflight.cli` only.
+- `varstar_preflight.provenance`: tool version, the clock seam (`system_now`, the only wall-clock read), canonical query parameters, citations; may import `varstar_preflight.models`, `varstar_preflight.config`. Used by `api` and adapters.
+- `varstar_preflight.models`, `varstar_preflight.config`: leaf modules; import nothing else from `varstar_preflight`.
+- `matplotlib` is imported only in `varstar_preflight.plotting`, inside functions. Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
 
 ## Data & Physics Contracts
-- Boundary types: validate external inputs in `vsxlint.models` (frozen Pydantic v2 models). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii/amplitudes with `ValueError`. Frozen is shallow: collections in models are `tuple`s. `Scalar = float | int | str | bool | None`; `parameters` is `Mapping[str, Scalar]`; `metrics` is `Mapping[str, Scalar | tuple[Scalar, ...] | tuple[Mapping[str, Scalar], ...]]` (SPEC §4: no deeper nesting); no untyped `dict`/`Any` crosses a module boundary. `audit()` takes `ra`/`dec` and everything else keyword-only.
+- Boundary types: validate external inputs in `varstar_preflight.models` (frozen Pydantic v2 models). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii/amplitudes with `ValueError`. Frozen is shallow: collections in models are `tuple`s. `Scalar = float | int | str | bool | None`; `parameters` is `Mapping[str, Scalar]`; `metrics` is `Mapping[str, Scalar | tuple[Scalar, ...] | tuple[Mapping[str, Scalar], ...]]` (SPEC §4: no deeper nesting); no untyped `dict`/`Any` crosses a module boundary. `audit()` takes `ra`/`dec` and everything else keyword-only.
 - Units/frames: store angles/separations/epochs as `astropy.units.Quantity` / `astropy.time.Time`, or suffix every bare float with its unit (`*_deg`, `*_arcsec`, `*_mas_yr`, `*_mjd_utc`, `*_bjd_tdb`, `*_days`, `*_mag`; dimensionless `*_ratio`). Never mix raw floats across frames.
 - Thresholds: read from loaded config only; no hardcoded PSF radii, alias windows, or contamination cutoffs in `checks/`.
 - Scraping: zero `aavso.org` HTML scraping/parsing.
@@ -43,14 +43,14 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 
 ## Data Licensing
 Code is Apache-2.0; external catalogs and services (AAVSO VSX, ESA Gaia, IMCCE SkyBoT, CDS VizieR, and others such as SIMBAD) are not, and have their own terms. Keep the two separate:
-- Never commit real catalog or service data: no dumps, VOTables, CSV extracts, or recorded responses. Real-object test data lives only in `$VSXLINT_REAL_DATA_DIR` outside the repository; the repository holds reference notes (`tests/real/cases/`) with query URLs and checksums, never content (TESTING §5).
+- Never commit real catalog or service data: no dumps, VOTables, CSV extracts, or recorded responses. Real-object test data lives only in `$VARSTAR_PREFLIGHT_REAL_DATA_DIR` outside the repository; the repository holds reference notes (`tests/real/cases/`) with query URLs and checksums, never content (TESTING §5).
 - Committed fixtures and examples are synthetic: built from scratch in the source's format, with clearly fake identifiers (`TEST J123456.7+123456`, `MOCK_OBJ_001`), so they are original and Apache-2.0. Do not derive them from real records.
 - Write comments, docstrings, and messages in original prose; do not paste text from provider documentation (VSX FAQ, Gaia data model, IVOA/IMCCE specs). Link to it instead.
 - Runtime queries follow SPEC §5 (standard endpoints, generic `User-Agent`, `min_request_interval_s`). Reports carry provider acknowledgments via `citations` (SPEC §4), text taken only from the verified packaged files.
 
 ## Fixtures & IO
 - Offline tests must use deterministic synthetic fixtures under `tests/fixtures/` with no live network calls.
-- Tests reading real-object data carry `@pytest.mark.real_data` and skip when `VSXLINT_REAL_DATA_DIR` is unset.
+- Tests reading real-object data carry `@pytest.mark.real_data` and skip when `VARSTAR_PREFLIGHT_REAL_DATA_DIR` is unset.
 - Live API tests must carry `@pytest.mark.network`.
 - Non-network tests run with sockets disabled (`pytest-socket`, configured in `pyproject.toml`).
 - Tests inject `now` into `audit()`; no test may depend on wall-clock time (cache TTLs would make fixtures expire).
@@ -60,7 +60,7 @@ Code is Apache-2.0; external catalogs and services (AAVSO VSX, ESA Gaia, IMCCE S
 Run all four from the project venv (`python3 -m venv .venv && .venv/bin/pip install -e . --group dev -c dev-constraints.txt`; the system Python is externally managed) and report each exit status; do not short-circuit:
 1. `ruff check .`
 2. `ruff format --check .`
-3. `mypy src/vsxlint`
+3. `mypy src/varstar_preflight`
 4. `pytest -m "not network"`
 
 Docs-only exemption: if the diff touches only `*.md`, `LICENSE`, or `NOTICE` (reference notes under `tests/real/cases/` are test data, not docs), report each of the four as `not applicable: docs-only change` (still list all four; never omit them silently). Any diff touching other files runs all four, with no exemption, once `pyproject.toml` exists.

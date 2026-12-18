@@ -1,0 +1,296 @@
+"""Checks that need no network: COMPLETENESS (TP-18) and PERIOD_ALIAS (TP-16)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from tests.unit.test_report_models import NOW
+from vsxlint.checks.completeness import check_completeness, missing_fields
+from vsxlint.checks.period_alias import check_period_alias, window_aliases
+from vsxlint.config import load_config
+from vsxlint.models import (
+    AuditInput,
+    CacheStatus,
+    CheckId,
+    Finding,
+    Provenance,
+    ReasonCode,
+    Severity,
+    Source,
+    SourceRecord,
+)
+
+CONFIG = load_config()
+SIDEREAL_DAY = 0.99726957
+SYNODIC_MONTH = 29.530589
+PERIOD_TOL = 1e-6
+
+
+def make(**fields: Any) -> AuditInput:
+    return AuditInput.from_user(ra=123.456, dec=-45.678, **fields)
+
+
+COMPLETE_PERIODIC = {
+    "amplitude_mag": 0.4,
+    "band": "V",
+    "survey": "ASAS-SN",
+    "variability_kind": "periodic",
+    "period_days": 0.42,
+    "ephemeris_epoch_bjd_tdb": 2460000.5,
+}
+
+
+# --- COMPLETENESS ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("fields", "missing"),
+    [
+        (COMPLETE_PERIODIC, ()),
+        (
+            {
+                "amplitude_mag": 1.2,
+                "band": "g",
+                "radius_arcsec": 10.0,
+                "variability_kind": "aperiodic",
+                "peak_epoch_mjd_utc": 60000.25,
+            },
+            (),
+        ),
+        ({}, ("amplitude_mag", "band", "survey_or_radius_arcsec", "variability_kind")),
+        # The TESTING.md golden example: amplitude and survey only.
+        ({"amplitude_mag": 0.4, "survey": "ZTF"}, ("band", "variability_kind")),
+        (
+            {**COMPLETE_PERIODIC, "period_days": None, "ephemeris_epoch_bjd_tdb": None},
+            ("ephemeris_epoch_bjd_tdb", "period_days"),
+        ),
+        (
+            {**COMPLETE_PERIODIC, "variability_kind": "aperiodic"},
+            ("peak_epoch_mjd_utc",),
+        ),
+        # No kind declared: kind-specific fields are not guessed.
+        ({**COMPLETE_PERIODIC, "variability_kind": None}, ("variability_kind",)),
+    ],
+)
+def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> None:
+    audit_input = make(**{k: v for k, v in fields.items() if v is not None})
+    finding = check_completeness(audit_input, CONFIG, lightcurve_rows=None)
+    assert missing_fields(audit_input) == missing
+    assert finding.metrics["missing_fields"] == missing
+    assert finding.severity is (Severity.WARN if missing else Severity.PASS)
+    assert finding.check_id is CheckId.COMPLETENESS
+    assert finding.provenance.sources == ()
+    assert finding.provenance.thresholds == {"min_lightcurve_points": 30}
+
+
+def test_fields_not_required_for_kind_never_warn() -> None:
+    periodic = make(**COMPLETE_PERIODIC)  # no peak epoch
+    aperiodic = make(
+        amplitude_mag=1.0,
+        band="V",
+        survey="ZTF",
+        variability_kind="aperiodic",
+        peak_epoch_mjd_utc=60000.0,
+    )  # no period
+    for audit_input in (periodic, aperiodic):
+        assert check_completeness(audit_input, CONFIG, None).severity is Severity.PASS
+
+
+@pytest.mark.parametrize(
+    ("rows", "severity"), [(29, Severity.WARN), (30, Severity.PASS)]
+)
+def test_lightcurve_row_minimum(rows: int, severity: Severity) -> None:
+    audit_input = make(**COMPLETE_PERIODIC, lightcurve_csv="lc.csv")
+    finding = check_completeness(audit_input, CONFIG, lightcurve_rows=rows)
+    assert finding.severity is severity
+    assert finding.metrics["lightcurve_rows"] == rows
+
+
+@pytest.mark.parametrize(
+    ("csv", "rows"), [(None, 50), ("lc.csv", None), ("lc.csv", -1)]
+)
+def test_lightcurve_rows_contract(csv: str | None, rows: int | None) -> None:
+    fields = {**COMPLETE_PERIODIC, **({"lightcurve_csv": csv} if csv else {})}
+    with pytest.raises(ValueError):
+        check_completeness(make(**fields), CONFIG, lightcurve_rows=rows)
+
+
+# --- window aliases (shared helper) ----------------------------------------
+
+
+def test_window_aliases_hand_computed() -> None:
+    aliases = window_aliases(0.3, (SIDEREAL_DAY, SYNODIC_MONTH), (1,))
+    assert [(a.window_period_days, a.k) for a in aliases] == [
+        (SIDEREAL_DAY, -1),
+        (SIDEREAL_DAY, 1),
+        (SYNODIC_MONTH, -1),
+        (SYNODIC_MONTH, 1),
+    ]
+    expected = [0.42907490, 0.23062352, 0.30307897, 0.29698296]
+    for alias, period in zip(aliases, expected, strict=True):
+        assert alias.period_days == pytest.approx(period, abs=PERIOD_TOL)
+
+
+def test_window_aliases_skip_non_positive_frequency() -> None:
+    # 1/2 d - 1/T is negative, and 1/T - 1/T is zero: neither has a period.
+    for period in (2.0, SIDEREAL_DAY):
+        ks = [a.k for a in window_aliases(period, (SIDEREAL_DAY,), (1,))]
+        assert ks == [1]
+
+
+def test_window_aliases_reject_non_positive_period() -> None:
+    with pytest.raises(ValueError):
+        window_aliases(0.0, (SIDEREAL_DAY,), (1,))
+
+
+# --- PERIOD_ALIAS --------------------------------------------------------------
+
+
+def vsx_record(cache_status: CacheStatus = CacheStatus.HIT) -> SourceRecord:
+    return SourceRecord(
+        source=Source.VSX,
+        release_or_snapshot="synthetic-vsx-v1",
+        query_timestamp_utc=None if cache_status is CacheStatus.MISS else NOW,
+        cache_status=cache_status,
+        attempts=0,
+        parameters={},
+    )
+
+
+def gaia_record() -> SourceRecord:
+    return vsx_record().model_copy(update={"source": Source.GAIA})
+
+
+def vsx_finding(
+    severity: Severity = Severity.PASS,
+    vsx_period: float | None = None,
+    cache_status: CacheStatus = CacheStatus.HIT,
+) -> Finding:
+    not_checked = severity is Severity.NOT_CHECKED
+    return Finding(
+        check_id=CheckId.VSX_CROSSMATCH,
+        severity=severity,
+        summary="synthetic",
+        reason=None if severity is Severity.PASS else "synthetic reason",
+        reason_code=ReasonCode.OFFLINE_MISS if not_checked else None,
+        metrics={"vsx_name": "TEST J081349.4-454040", "vsx_period_days": vsx_period},
+        provenance=Provenance(
+            thresholds={}, sources=(gaia_record(), vsx_record(cache_status))
+        ),
+    )
+
+
+OFFLINE = vsx_finding(Severity.NOT_CHECKED, cache_status=CacheStatus.MISS)
+NO_MATCH = vsx_finding()
+
+
+def alias(period: float | None, vsx: Finding) -> Finding:
+    fields = {} if period is None else {"period_days": period}
+    return check_period_alias(make(**fields), CONFIG, vsx)
+
+
+def test_no_period_is_input_missing() -> None:
+    finding = alias(None, NO_MATCH)
+    assert finding.severity is Severity.NOT_CHECKED
+    assert finding.reason_code is ReasonCode.INPUT_MISSING
+    assert finding.provenance.sources == ()
+
+
+@pytest.mark.parametrize(
+    "period",
+    [
+        0.5,  # 0.5 x sidereal day, off by 0.27%
+        SIDEREAL_DAY,
+        2 * SIDEREAL_DAY,
+        14.77,  # half the synodic month
+        SYNODIC_MONTH,
+        59.06,
+    ],
+)
+def test_trap_values_warn(period: float) -> None:
+    finding = alias(period, NO_MATCH)
+    assert finding.severity is Severity.WARN
+    assert finding.metrics["trap_hits"]
+
+
+def test_ordinary_period_without_catalog_period_passes() -> None:
+    finding = alias(0.42, NO_MATCH)
+    assert finding.severity is Severity.PASS
+    assert finding.metrics["catalog_test"] == "NO_CATALOG_PERIOD"
+    assert [r.source for r in finding.provenance.sources] == [Source.VSX]
+    assert finding.reason is not None and "could not be checked" in finding.reason
+
+
+def test_unavailable_catalog_is_not_checked_with_its_reason_code() -> None:
+    finding = alias(0.42, OFFLINE)
+    assert finding.severity is Severity.NOT_CHECKED
+    assert finding.reason_code is ReasonCode.OFFLINE_MISS
+    assert finding.metrics["catalog_test"] == "NOT_CHECKED"
+    assert [r.source for r in finding.provenance.sources] == [Source.VSX]
+
+
+def test_trap_value_outranks_unavailable_catalog() -> None:
+    finding = alias(SIDEREAL_DAY, OFFLINE)
+    assert finding.severity is Severity.WARN
+    assert finding.reason_code is None
+
+
+@pytest.mark.parametrize(
+    ("period", "vsx_period", "relation"),
+    [
+        (0.42, 0.84, "HALF"),
+        (1.68, 0.84, "DOUBLE"),
+        (0.42907490, 0.3, "WINDOW_ALIAS"),  # sidereal alias of 0.3 d
+        (0.30307897, 0.3, "WINDOW_ALIAS"),  # lunar alias of 0.3 d
+        (0.42 * 1.004, 0.84, "HALF"),  # inside the 0.5% tolerance
+        (0.42 * 1.006, 0.84, None),  # outside it
+        (0.42, 0.42, None),  # same period
+    ],
+)
+def test_relation_to_catalog_period(
+    period: float, vsx_period: float, relation: str | None
+) -> None:
+    finding = alias(period, vsx_finding(Severity.WARN, vsx_period=vsx_period))
+    assert finding.metrics["vsx_relation"] == relation
+    assert finding.metrics["catalog_test"] == "RUN"
+    expected = Severity.MANUAL_REVIEW if relation else Severity.PASS
+    assert finding.severity is expected
+
+
+def test_stale_catalog_data_caps_pass_at_warn() -> None:
+    stale = vsx_finding(Severity.WARN, cache_status=CacheStatus.STALE_OFFLINE)
+    finding = alias(0.42, stale)
+    assert finding.severity is Severity.WARN
+    assert finding.reason is not None and "expired cache" in finding.reason
+
+
+def test_alias_candidates_are_reported() -> None:
+    candidates = alias(0.3, NO_MATCH).metrics["alias_candidates"]
+    assert isinstance(candidates, tuple)
+    assert len(candidates) == 4
+    first = candidates[0]
+    assert isinstance(first, dict)
+    assert first["k"] == -1
+    assert first["period_days"] == pytest.approx(0.42907490, abs=PERIOD_TOL)
+
+
+def test_thresholds_recorded() -> None:
+    assert set(alias(0.42, NO_MATCH).provenance.thresholds) == {
+        "alias_multiples",
+        "alias_orders_k",
+        "alias_rel_tol",
+        "alias_window_periods_days",
+    }
+
+
+def test_caller_contract() -> None:
+    wrong_check = NO_MATCH.model_copy(update={"check_id": CheckId.PSF_CONTAMINATION})
+    with pytest.raises(ValueError):
+        alias(0.42, wrong_check)
+    bad_metric = vsx_finding(Severity.WARN).model_copy(
+        update={"metrics": {"vsx_period_days": "0.84"}}
+    )
+    with pytest.raises(ValueError):
+        alias(0.42, bad_metric)

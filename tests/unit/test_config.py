@@ -1,0 +1,151 @@
+"""Configuration loading, validation, overrides and config_hash (TP-05, TP-40)."""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from vsxlint.config import DEFAULT_CONFIG_RESOURCE, Config, Source, load_config
+from vsxlint.models import Survey
+
+# Changes only when a default value or the set of keys changes. Update it in
+# the same commit as default_config.toml, after reviewing the change.
+PINNED_DEFAULT_HASH = "453bd32f604e29a8db788f812f20d29da5dfe6fcf827dd116e1e7b34a9a8d54c"
+
+SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
+
+
+def default_data() -> dict[str, Any]:
+    text = (
+        resources.files("vsxlint")
+        .joinpath(DEFAULT_CONFIG_RESOURCE)
+        .read_text(encoding="utf-8")
+    )
+    return tomllib.loads(text)
+
+
+def write(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / "override.toml"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_defaults_load() -> None:
+    config = load_config()
+    assert config.vsx_fail_arcsec == 2.0
+    assert config.alias_orders_k == (1,)
+    assert config.vsx_track_epoch_range_jyear.end is None
+
+
+def test_defaults_hash_is_pinned() -> None:
+    assert load_config().config_hash() == PINNED_DEFAULT_HASH
+
+
+def test_spec_threshold_keys_match_config() -> None:
+    """The SPEC 3.2 key list and the Config fields must not drift apart."""
+    spec = SPEC.read_text(encoding="utf-8")
+    line = next(ln for ln in spec.splitlines() if ln.startswith("**Thresholds**"))
+    spec_keys = {name.split(".")[0] for name in re.findall(r"`([^`]+)`", line)}
+    assert spec_keys == set(Config.model_fields)
+
+
+def test_every_survey_has_a_psf_radius() -> None:
+    radii = load_config().psf_radius_arcsec
+    assert {survey: radii.get(survey) for survey in Survey} == {
+        Survey.ASAS_SN: 30.0,
+        Survey.ZTF: 4.0,
+        Survey.ATLAS: 8.0,
+        Survey.TESS: 63.0,
+    }
+
+
+def test_per_source_lookup() -> None:
+    config = load_config()
+    assert [config.timeout_s.get(s) for s in Source] == [30.0, 60.0, 30.0]
+
+
+def test_hash_ignores_key_order() -> None:
+    data = default_data()
+    reordered = dict(reversed(list(data.items())))
+    assert Config.from_mapping(reordered).config_hash() == PINNED_DEFAULT_HASH
+
+
+def test_hash_changes_with_any_value() -> None:
+    data = default_data()
+    data["psf_radius_arcsec"]["ZTF"] = 4.5
+    assert Config.from_mapping(data).config_hash() != PINNED_DEFAULT_HASH
+
+
+def test_override_layers_over_defaults(tmp_path: Path) -> None:
+    override = write(
+        tmp_path,
+        "alias_rel_tol = 0.01\n"
+        "[psf_radius_arcsec]\nZTF = 5.0\n"
+        "[vsx_track_epoch_range_jyear]\nstart = 1950.0\n",
+    )
+    config = load_config(override)
+    assert config.alias_rel_tol == 0.01
+    assert config.psf_radius_arcsec.get("ZTF") == 5.0
+    assert config.psf_radius_arcsec.get("ASAS-SN") == 30.0  # untouched default
+    assert config.vsx_track_epoch_range_jyear.start == 1950.0
+    assert config.config_hash() != PINNED_DEFAULT_HASH
+
+
+def test_empty_override_equals_defaults(tmp_path: Path) -> None:
+    assert load_config(write(tmp_path, "")).config_hash() == PINNED_DEFAULT_HASH
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not_a_key = 1.0",
+        "[psf_radius_arcsec]\nSDSS = 2.0",
+        "[ttl_days]\nsimbad = 1.0",
+        "vsx_fail_arcsec = -1.0",
+        "vsx_fail_arcsec = 0.0",
+        "vsx_fail_arcsec = nan",
+        "vsx_fail_arcsec = inf",
+        'vsx_fail_arcsec = "2.0"',
+        "allow_stale_offline = 1",
+        "min_lightcurve_points = true",
+        "min_lightcurve_points = 2.5",
+        "vsx_fail_arcsec = 20.0",
+        "flux_ratio_warn = 2.0",
+        "target_ambiguity_arcsec = 3.0",
+        "alias_rel_tol = 1.0",
+        "alias_multiples = []",
+        "alias_orders_k = [0]",
+        "max_plausible_fractional_variation = 1.5",
+        "[total_budget_s]\ngaia = 10.0",
+        "[vsx_track_epoch_range_jyear]\nend = 1980.0",
+        "vsx_fail_arcsec = 1979-05-27",
+        "vsx_fail_arcsec = ",
+        "psf_radius_arcsec = 3.0",
+    ],
+)
+def test_invalid_override_rejected(tmp_path: Path, text: str) -> None:
+    with pytest.raises(ValueError):
+        load_config(write(tmp_path, text))
+
+
+def test_missing_override_file_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        load_config(tmp_path / "missing.toml")
+
+
+def test_missing_key_rejected() -> None:
+    data = default_data()
+    del data["sso_radius_arcsec"]
+    with pytest.raises(ValueError):
+        Config.from_mapping(data)
+
+
+def test_config_is_frozen() -> None:
+    config = load_config()
+    with pytest.raises(ValueError):
+        config.vsx_fail_arcsec = 1.0  # type: ignore[misc]

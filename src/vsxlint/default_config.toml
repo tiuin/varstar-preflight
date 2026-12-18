@@ -1,0 +1,174 @@
+# VSXlint default configuration (SPEC.md sections 3.2 and 5; TP-40).
+#
+# Every key is required here. A user override file (`config=` / `--config`)
+# may set any subset; it is layered over these defaults and validated the same
+# way. Changing a default changes config_hash: update the pinned hash in
+# tests/unit/test_config.py in the same commit.
+#
+# TOML note: top-level keys come first; the [tables] follow at the end.
+#
+# References cited below (ASAS-SN Catalog of Variable Stars):
+#   [ASN-I]  Jayasinghe et al. 2018, MNRAS 477, 3145 (arXiv:1803.01001)
+#   [ASN-II] Jayasinghe et al. 2019, MNRAS 486, 1907 (arXiv:1809.07329)
+#   [ASN-X]  Christy et al. 2023, MNRAS 519, 5271 (arXiv:2205.02239)
+
+# --- Target resolution (SPEC 3.2) -------------------------------------------
+
+# Largest separation between the input position and a propagated Gaia source
+# for it to count as the target. Survey-derived input positions are typically
+# good to ~1"; 2" allows for that without reaching most neighbors.
+target_match_radius_arcsec = 2.0
+
+# A second propagated source this close to the input makes the target
+# AMBIGUOUS. Gaia resolves pairs down to ~0.4", and survey astrometry is
+# generally better than 1" [ASN-II], so a second source inside 1" cannot be
+# told apart from the target by position alone.
+target_ambiguity_arcsec = 1.0
+
+# Fastest proper motion the target query must cover. Barnard's Star moves
+# ~10.4"/yr, the largest known for a star.
+max_pm_mas_yr = 10500.0
+
+# Upper limit on the computed Gaia query radius. 300" covers Barnard's Star
+# over ~28 years of epoch difference; beyond that the report says which proper
+# motions could be missed.
+target_query_radius_cap_arcsec = 300.0
+
+# Proper motion above which a VSX match is flagged as a high-PM duplicate
+# (metric high_pm). 100 mas/yr moves a star 1.6" between J2000 and J2016.
+high_pm_mas_yr = 100.0
+
+# --- VSX_CROSSMATCH (SPEC 3.2) -----------------------------------------------
+
+# Separation at or below which a VSX entry is a near-certain duplicate (FAIL).
+# Gaia-era VSX positions agree with Gaia to well under 1".
+vsx_fail_arcsec = 2.0
+
+# Separation at or below which a VSX entry is a possible duplicate (WARN).
+# The ASAS-SN catalogs treat a VSX entry within 16" (one 2-pixel aperture
+# radius) as the previously known variable [ASN-I, ASN-X]; a known variable
+# that close may also be the true source of the signal. Older VSX entries
+# carry plate-catalog positions good only to several ".
+vsx_warn_arcsec = 16.0
+
+# Base radius of the VSX cone (the track length is added). Larger than the
+# WARN radius so the nearest non-matching entry can still be reported.
+vsx_search_radius_arcsec = 30.0
+
+# --- PSF_CONTAMINATION (SPEC 3.2) --------------------------------------------
+
+# Summed neighbor-to-target flux ratio for WARN: neighbors adding up to 10% of
+# the target's flux (a single one within 2.5 mag) noticeably dilute the
+# amplitude or can fake variability.
+flux_ratio_warn = 0.1
+
+# Summed ratio for FAIL: neighbors together at least as bright as the target
+# dominate the light. This is the ASAS-SN crowding cut: cumulative neighbor
+# flux exceeding the source's own flux marks a heavily blended source [ASN-X].
+flux_ratio_fail = 1.0
+
+# If a neighbor alone would need to vary by at most this fraction of its own
+# flux to produce the observed amplitude, it is a plausible source (WARN).
+# Deep eclipses and large-amplitude pulsators reach ~50%.
+max_plausible_fractional_variation = 0.5
+
+# --- PERIOD_ALIAS (SPEC 3.2) -------------------------------------------------
+
+# Relative tolerance |dP/P| (= |df/f| to first order). ASAS-SN alias
+# rejection used 0.005 d for 0.05-10 d periods and 0.05 d for 10-300 d
+# [ASN-II]: about 0.5% near 1 d, where aliases matter most, and 0.17% near the
+# lunar month, where 0.5% is slightly more cautious.
+alias_rel_tol = 0.005
+
+# Multiples m of each window period T flagged as trap values (P near m*T).
+# ASAS-SN found period spikes at ~1, 2, 14.8, 29.5 and 60 d [ASN-X].
+alias_multiples = [0.5, 1.0, 2.0]
+
+# Sampling windows: sidereal day and lunar synodic month (days).
+alias_window_periods_days = [0.99726957, 29.530589]
+
+# Alias orders k in f +- k/T. First order dominates real light curves.
+alias_orders_k = [1]
+
+# --- SSO_SKYBOT (SPEC 3.2) ---------------------------------------------------
+
+# Cone radius for SkyBoT. Covers survey pixel sizes (ASAS-SN 8"/px) plus
+# typical ephemeris uncertainty of numbered asteroids.
+sso_radius_arcsec = 30.0
+
+# --- COMPLETENESS (SPEC 3.2) -------------------------------------------------
+
+# Fewer light-curve rows than this is too little to support a submission.
+# The ASAS-SN catalogs drop light curves with fewer than 30 epochs
+# [ASN-I, ASN-II].
+min_lightcurve_points = 30
+
+# --- Data access (SPEC 5) ----------------------------------------------------
+
+# Base delay of the exponential retry backoff (seconds).
+backoff_base_s = 1.0
+
+# Serve expired cache entries under --offline (capped below PASS).
+allow_stale_offline = true
+
+# Coordinates in cache keys are rounded to this step: 1e-6 deg = 3.6 mas,
+# far below any matching radius, so equal queries share a cache entry.
+cache_coord_precision_deg = 1.0e-6
+
+# --- Tables ------------------------------------------------------------------
+
+# Reference epoch of each Gaia release (Julian year, TCB), used only to size
+# the target query before rows exist; propagation uses each row's ref_epoch.
+# DR4 is added with TP-09, once verified against the DR4 documentation.
+[gaia_ref_epoch_jyear]
+DR3 = 2016.0
+
+# Proper-motion track searched against VSX positions. Most VSX positions come
+# from catalogs observed after ~1990 (Hipparcos, 2MASS, UCAC, Gaia). Positions
+# from older plate catalogs can fall outside: lower `start` to cover them.
+# The end is each Gaia row's ref_epoch unless `end` is set.
+[vsx_track_epoch_range_jyear]
+start = 1990.0
+
+# Top-hat radius per survey within which Gaia neighbors are counted.
+#   ASAS-SN  8.0"/px, FWHM ~2 px, 2 px (16") aperture; neighbors out to 30"
+#            are treated as blending (crowding cut r1 > 30") [ASN-X] -> 30"
+#   ZTF      1.0"/px, FWHM ~2"             -> 4"   (not yet source-backed)
+#   ATLAS    1.86"/px, FWHM ~4"            -> 8"   (not yet source-backed)
+#   TESS     21"/px, apertures of 2-3 px   -> 63"  (not yet source-backed)
+[psf_radius_arcsec]
+ASAS-SN = 30.0
+ZTF = 4.0
+ATLAS = 8.0
+TESS = 63.0
+
+# Cache lifetime per source (days). VizieR's VSX mirror is refreshed often;
+# a Gaia release never changes; SkyBoT orbits improve slowly.
+[ttl_days]
+vsx = 7.0
+gaia = 365.0
+skybot = 30.0
+
+# Per-request timeout (seconds). Gaia TAP queries are the slowest.
+[timeout_s]
+vsx = 30.0
+gaia = 60.0
+skybot = 30.0
+
+# Attempts per query, including the first.
+[max_attempts]
+vsx = 3
+gaia = 3
+skybot = 3
+
+# Wall-clock budget for all attempts of one query (seconds).
+[total_budget_s]
+vsx = 90.0
+gaia = 180.0
+skybot = 90.0
+
+# Minimum spacing between requests to the same service (seconds).
+[min_request_interval_s]
+vsx = 1.0
+gaia = 1.0
+skybot = 1.0

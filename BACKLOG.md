@@ -15,7 +15,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [x] **TP-02:** Write `pyproject.toml` (build system, dependencies, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config, `dev` dependency group); `vsxlint` entry point moves to TP-04
 - [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and package the acknowledgments used for report `citations` (SPEC §4)
 - [ ] **TP-04:** Implement CLI and add the `vsxlint` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `vsxlint.audit()`
-- [ ] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`) and structured logging
+- [x] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`, user override file); logging setup moves to TP-04 (only `cli` configures logging)
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
 ### 2. Data Access Layer
@@ -29,12 +29,12 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-39:** `vsxlint.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
 - [ ] **TP-41:** `tests/tools/record_fixture.py` (network-marked): records Gaia/VSX/SkyBoT responses for a target into `$VSXLINT_REAL_DATA_DIR/<case_id>/` (outside the repo) with redaction, and writes the committed reference note `tests/real/cases/<case_id>.yaml` (URLs, checksums; TESTING §5); prerequisite for TP-44
 - [ ] **TP-43:** Light-curve CSV adapter (SPEC §2.1 format; `time_mjd_utc` only in MVP; invalid file -> `ValueError`); needed by `COMPLETENESS` row count and TP-24
-- [ ] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
+- [x] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
 
 ### 3. Core Checks
 - [ ] **TP-13:** Proper-motion epoch propagation (Gaia `ref_epoch` -> `coord_epoch_mjd_utc` using `astropy`), proper-motion track over `vsx_track_epoch_range_jyear` with tangent-plane minimum distance, and target resolution per SPEC §3.2 (computed query radius, ambiguity judged after propagation)
 - [ ] **TP-14:** `VSX_CROSSMATCH` check (raw + track separations, match definition, `matched_only_after_propagation`, high-PM flag)
-- [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, neighbor-to-target flux ratio, no-neighbor and missing-`G` cases)
+- [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, summed neighbor-to-target flux ratio for severity, brightest neighbor for the could-it-be-the-source test, no-neighbor and missing-`G` cases)
 - [ ] **TP-16:** `PERIOD_ALIAS` check (trap values; $P/2$, $2P$ and window aliases of the VSX period via one frequency-space helper over `alias_window_periods_days`/`alias_orders_k`)
 - [ ] **TP-17:** `SSO_SKYBOT` check (peak-epoch minor-planet lookup with `NOT_CHECKED` on failure)
 - [ ] **TP-18:** `COMPLETENESS` check (required fields keyed on user-declared `variability_kind` per SPEC §3.2; `ephemeris_epoch_bjd_tdb` presence only, no time-scale conversion)

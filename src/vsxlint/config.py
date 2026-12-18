@@ -1,4 +1,211 @@
 """Declarative configuration: thresholds, radii, TTLs, timeouts, config hash.
 
+Defaults ship as ``default_config.toml`` inside the package; a user override
+file may set any subset of keys. Field names are the SPEC.md key names.
+Invalid configuration raises ``ValueError`` (CLI exit code 2).
+
 Leaf module: imports nothing else from ``vsxlint``.
 """
+
+from __future__ import annotations
+
+import hashlib
+import json
+import tomllib
+from enum import StrEnum
+from importlib import resources
+from pathlib import Path
+from typing import Annotated, Any, Generic, Self, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+DEFAULT_CONFIG_RESOURCE = "default_config.toml"
+
+Positive = Annotated[float, Field(gt=0.0)]
+PositiveInt = Annotated[int, Field(gt=0)]
+T = TypeVar("T")
+
+
+class Source(StrEnum):
+    """External services with their own cache, timeout and retry settings."""
+
+    VSX = "vsx"
+    GAIA = "gaia"
+    SKYBOT = "skybot"
+
+
+class FrozenConfigModel(BaseModel):
+    """Immutable, no type coercion, no unknown keys, no NaN or infinity."""
+
+    model_config = ConfigDict(
+        frozen=True, strict=True, extra="forbid", allow_inf_nan=False
+    )
+
+
+class PerSource(FrozenConfigModel, Generic[T]):
+    """One value per external source; every source must be given."""
+
+    vsx: T
+    gaia: T
+    skybot: T
+
+    def get(self, source: Source) -> T:
+        value: T = getattr(self, source.value)
+        return value
+
+
+class PerSurvey(FrozenConfigModel):
+    """One PSF radius per named survey; keys are the survey names (SPEC 2.1)."""
+
+    asas_sn: Positive = Field(alias="ASAS-SN")
+    ztf: Positive = Field(alias="ZTF")
+    atlas: Positive = Field(alias="ATLAS")
+    tess: Positive = Field(alias="TESS")
+
+    def get(self, survey: str) -> float:
+        """Radius for a survey name such as ``"ASAS-SN"`` or ``Survey.ZTF``."""
+        for name, info in type(self).model_fields.items():
+            if info.alias == survey:
+                value: float = getattr(self, name)
+                return value
+        raise KeyError(survey)
+
+
+class PerGaiaRelease(FrozenConfigModel):
+    """Reference epoch (Julian year, TCB) per Gaia release."""
+
+    dr3: Positive = Field(alias="DR3")
+    dr4: Positive | None = Field(default=None, alias="DR4")
+
+
+class EpochRange(FrozenConfigModel):
+    """Julian-year range; a missing ``end`` means "each Gaia row's ref_epoch"."""
+
+    start: float
+    end: float | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.end is not None and self.end <= self.start:
+            raise ValueError("end must be later than start")
+        return self
+
+
+class Config(FrozenConfigModel):
+    """The effective configuration of one audit (SPEC 3.2 and 5)."""
+
+    # Target resolution
+    target_match_radius_arcsec: Positive
+    target_ambiguity_arcsec: Positive
+    max_pm_mas_yr: Positive
+    target_query_radius_cap_arcsec: Positive
+    gaia_ref_epoch_jyear: PerGaiaRelease
+    high_pm_mas_yr: Positive
+    # VSX_CROSSMATCH
+    vsx_search_radius_arcsec: Positive
+    vsx_track_epoch_range_jyear: EpochRange
+    vsx_warn_arcsec: Positive
+    vsx_fail_arcsec: Positive
+    # PSF_CONTAMINATION
+    psf_radius_arcsec: PerSurvey
+    flux_ratio_warn: Positive
+    flux_ratio_fail: Positive
+    max_plausible_fractional_variation: Annotated[float, Field(gt=0.0, le=1.0)]
+    # PERIOD_ALIAS
+    alias_rel_tol: Annotated[float, Field(gt=0.0, lt=1.0)]
+    alias_multiples: Annotated[tuple[Positive, ...], Field(min_length=1)]
+    alias_window_periods_days: Annotated[tuple[Positive, ...], Field(min_length=1)]
+    alias_orders_k: Annotated[tuple[PositiveInt, ...], Field(min_length=1)]
+    # SSO_SKYBOT
+    sso_radius_arcsec: Positive
+    # COMPLETENESS
+    min_lightcurve_points: PositiveInt
+    # Data access
+    ttl_days: PerSource[Positive]
+    timeout_s: PerSource[Positive]
+    max_attempts: PerSource[PositiveInt]
+    backoff_base_s: Positive
+    total_budget_s: PerSource[Positive]
+    min_request_interval_s: PerSource[Annotated[float, Field(ge=0.0)]]
+    allow_stale_offline: bool
+    cache_coord_precision_deg: Positive
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        problems = []
+        if self.target_ambiguity_arcsec > self.target_match_radius_arcsec:
+            problems.append("target_ambiguity_arcsec > target_match_radius_arcsec")
+        if self.target_query_radius_cap_arcsec < self.target_match_radius_arcsec:
+            problems.append(
+                "target_query_radius_cap_arcsec < target_match_radius_arcsec"
+            )
+        if not (
+            self.vsx_fail_arcsec
+            <= self.vsx_warn_arcsec
+            <= self.vsx_search_radius_arcsec
+        ):
+            problems.append(
+                "need vsx_fail_arcsec <= vsx_warn_arcsec <= vsx_search_radius_arcsec"
+            )
+        if self.flux_ratio_warn > self.flux_ratio_fail:
+            problems.append("flux_ratio_warn > flux_ratio_fail")
+        for source in Source:
+            if self.total_budget_s.get(source) < self.timeout_s.get(source):
+                problems.append(f"total_budget_s.{source} < timeout_s.{source}")
+        if problems:
+            raise ValueError("inconsistent configuration: " + "; ".join(problems))
+        return self
+
+    @classmethod
+    def from_mapping(cls, data: dict[str, Any]) -> Self:
+        """Validate parsed TOML.
+
+        JSON mode keeps strict typing but reads TOML arrays as tuples.
+        """
+        try:
+            text = json.dumps(data, allow_nan=True)
+        except TypeError as exc:  # e.g. TOML dates, which no key accepts
+            raise ValueError(f"unsupported value in configuration: {exc}") from exc
+        return cls.model_validate_json(text)
+
+    def config_hash(self) -> str:
+        """SHA-256 of the canonical JSON form; independent of key order."""
+        canonical = json.dumps(
+            self.model_dump(mode="json", by_alias=True),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _parse_toml(text: str, origin: str) -> dict[str, Any]:
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"invalid TOML in {origin}: {exc}") from exc
+
+
+def _layer(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """``override`` on top of ``base``; tables merge key by key."""
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _layer(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def load_config(override: Path | None = None) -> Config:
+    """Packaged defaults, optionally with a user override file layered on top."""
+    defaults = resources.files("vsxlint").joinpath(DEFAULT_CONFIG_RESOURCE)
+    data = _parse_toml(defaults.read_text(encoding="utf-8"), "packaged defaults")
+    if override is not None:
+        try:
+            text = override.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"cannot read config file {override}: {exc}") from exc
+        data = _layer(data, _parse_toml(text, str(override)))
+    return Config.from_mapping(data)

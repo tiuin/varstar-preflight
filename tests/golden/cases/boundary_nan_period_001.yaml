@@ -1,0 +1,10 @@
+id: boundary_nan_period_001
+tp_id: TP-27
+description: Category 10. A NaN period is invalid input, never "missing".
+input:
+  ra: 10.0
+  dec: 20.0
+  period_days: .nan
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

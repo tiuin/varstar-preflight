@@ -1,0 +1,25 @@
+id: complete_aperiodic_001
+tp_id: TP-27
+description: >
+  Category 6. An aperiodic candidate with every field its kind needs (no
+  period, which aperiodic does not require): COMPLETENESS passes; the Gaia,
+  VSX and SkyBoT checks are offline misses, so overall is NOT_CHECKED.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: "14:15:16.17"
+  dec: "-33:22:11.0"
+  variability_kind: aperiodic
+  peak_epoch_mjd_utc: 61000.25
+  amplitude_mag: 2.5
+  band: V
+  survey: ASAS-SN
+  offline: true
+fixture_bundle: tests/fixtures/empty
+expected:
+  VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  COMPLETENESS: {severity: PASS, metrics: {missing_fields: []}}
+expected_overall: NOT_CHECKED
+expected_exit_code: 0

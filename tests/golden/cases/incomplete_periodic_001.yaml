@@ -1,0 +1,25 @@
+id: incomplete_periodic_001
+tp_id: TP-27
+description: >
+  Category 6. A periodic candidate with no period, ephemeris, amplitude, band,
+  or survey: COMPLETENESS lists exactly what is missing, checks that need an
+  absent input are INPUT_MISSING, and VSX is an offline miss.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 187.654321
+  dec: 12.345678
+  variability_kind: periodic
+  offline: true
+fixture_bundle: tests/fixtures/empty
+expected:
+  VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS:
+    severity: WARN
+    metrics:
+      missing_fields: [amplitude_mag, band, ephemeris_epoch_bjd_tdb, period_days, survey_or_radius_arcsec]
+      variability_kind: periodic
+expected_overall: WARN
+expected_exit_code: 0

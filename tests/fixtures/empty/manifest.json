@@ -1,0 +1,5 @@
+{
+  "description": "Empty offline cache: no responses, so every catalog query is an offline miss (slice 1).",
+  "files": {},
+  "synthetic": true
+}

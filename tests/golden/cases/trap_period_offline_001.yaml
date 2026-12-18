@@ -1,0 +1,25 @@
+id: trap_period_offline_001
+tp_id: TP-27
+description: >
+  Categories 4 and 7. A period at one sidereal day: test (a) gives WARN even
+  though VSX is unavailable, so PERIOD_ALIAS is WARN, not NOT_CHECKED.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 45.0
+  dec: -10.0
+  variability_kind: periodic
+  period_days: 0.9973
+  ephemeris_epoch_bjd_tdb: 2461000.5
+  amplitude_mag: 0.1
+  band: V
+  survey: ZTF
+  offline: true
+fixture_bundle: tests/fixtures/empty
+expected:
+  VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PERIOD_ALIAS: {severity: WARN, metrics: {catalog_test: NOT_CHECKED}}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: WARN
+expected_exit_code: 0

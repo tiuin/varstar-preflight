@@ -1,6 +1,6 @@
 # varstar-preflight
 
-A pre-flight check for variable-star candidates before they are submitted to the AAVSO [Variable Star Index](https://vsx.aavso.org) (VSX). It is an independent hobbyist project, not affiliated with the AAVSO.
+A pre-flight check for variable-star candidates before they are submitted to the AAVSO [Variable Star Index](https://vsx.aavso.org) (VSX). It is an independent hobbyist project, not affiliated with or endorsed by the AAVSO in any way. It is meant to be helpful, but use it with your own judgement.
 
 ## Why
 

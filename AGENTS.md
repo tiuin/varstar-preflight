@@ -10,6 +10,7 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 - `vsxlint.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `vsxlint.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
 - `vsxlint.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `vsxlint.cli`.
 - `vsxlint.report`: formatting only; may import `vsxlint.models`.
+- `vsxlint.provenance`: tool version, the clock seam (`system_now`, the only wall-clock read), canonical query parameters, citations; may import `vsxlint.models`, `vsxlint.config`. Used by `api` and adapters.
 - `vsxlint.models`, `vsxlint.config`: leaf modules; import nothing else from `vsxlint`.
 - `matplotlib` is imported only in `vsxlint.plotting`, inside functions. Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
 

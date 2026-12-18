@@ -1,0 +1,17 @@
+# Acknowledgment text per external source, copied into every report's
+# `citations` (SPEC section 4). Only text confirmed from the provider's own
+# pages may be marked verified; DATA_SOURCES.md links each source page and the
+# date it was checked, and a test requires every verified text to appear there
+# verbatim. Unverified entries say so openly and block release (TP-03).
+
+[gaia]
+verified = true
+acknowledgment = "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement."
+
+[skybot]
+verified = true
+acknowledgment = "This research has made use of LTE SkyBoT VO tool"
+
+[vsx]
+verified = false
+acknowledgment = "VSX data accessed through CDS/VizieR. The acknowledgment AAVSO requests for VSX is not yet confirmed; see DATA_SOURCES.md."

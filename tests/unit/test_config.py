@@ -149,3 +149,55 @@ def test_config_is_frozen() -> None:
     config = load_config()
     with pytest.raises(ValueError):
         config.vsx_fail_arcsec = 1.0  # type: ignore[misc]
+
+
+def test_values_for_snapshot() -> None:
+    snapshot = load_config().values_for(
+        [
+            "vsx_warn_arcsec",
+            "psf_radius_arcsec.ZTF",
+            "alias_multiples",
+            "timeout_s.gaia",
+        ]
+    )
+    assert snapshot == {
+        "alias_multiples": (0.5, 1.0, 2.0),
+        "psf_radius_arcsec.ZTF": 4.0,
+        "timeout_s.gaia": 60.0,
+        "vsx_warn_arcsec": 16.0,
+    }
+    assert list(snapshot) == sorted(snapshot)
+
+
+@pytest.mark.parametrize(
+    "key", ["nope", "psf_radius_arcsec", "psf_radius_arcsec.SDSS", "vsx_warn_arcsec.x"]
+)
+def test_values_for_unknown_key(key: str) -> None:
+    with pytest.raises(KeyError):
+        load_config().values_for([key])
+
+
+@pytest.mark.parametrize(
+    ("precision", "ok"),
+    [
+        (1.0e-6, True),
+        (1.0, True),
+        (0.001, True),
+        (5.0e-7, False),
+        (1.0e-13, False),
+        (2.0, False),
+    ],
+)
+def test_cache_precision_is_power_of_ten(
+    tmp_path: Path, precision: float, ok: bool
+) -> None:
+    override = write(tmp_path, f"cache_coord_precision_deg = {precision!r}")
+    if ok:
+        assert load_config(override).cache_coord_precision_deg == precision
+    else:
+        with pytest.raises(ValueError):
+            load_config(override)
+
+
+def test_cache_coord_decimals() -> None:
+    assert load_config().cache_coord_decimals == 6

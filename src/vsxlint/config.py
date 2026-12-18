@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import tomllib
+from collections.abc import Iterable
 from importlib import resources
 from pathlib import Path
 from typing import Annotated, Any, Generic, Self, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 DEFAULT_CONFIG_RESOURCE = "default_config.toml"
 
@@ -152,6 +154,42 @@ class Config(FrozenConfigModel):
         if problems:
             raise ValueError("inconsistent configuration: " + "; ".join(problems))
         return self
+
+    @field_validator("cache_coord_precision_deg")
+    @classmethod
+    def _power_of_ten(cls, precision: float) -> float:
+        decimals = round(-math.log10(precision))
+        if not (0 <= decimals <= 12 and math.isclose(precision, 10.0**-decimals)):
+            raise ValueError("cache_coord_precision_deg must be 1, 0.1, ..., 1e-12")
+        return precision
+
+    @property
+    def cache_coord_decimals(self) -> int:
+        """Decimal places that coordinates in cache keys are rounded to."""
+        return round(-math.log10(self.cache_coord_precision_deg))
+
+    def values_for(self, keys: Iterable[str]) -> dict[str, Any]:
+        """Snapshot of config values for a finding's ``provenance.thresholds``.
+
+        Keys are SPEC names; per-source and per-survey values use a dotted
+        suffix (``psf_radius_arcsec.ZTF``, ``timeout_s.gaia``). Values are
+        scalars or tuples of scalars, as provenance requires.
+        """
+        data = self.model_dump(mode="python", by_alias=True)
+        snapshot: dict[str, Any] = {}
+        for key in keys:
+            name, _, member = key.partition(".")
+            if name not in data:
+                raise KeyError(key)
+            value = data[name]
+            if member:
+                if not isinstance(value, dict) or member not in value:
+                    raise KeyError(key)
+                value = value[member]
+            elif isinstance(value, dict):
+                raise KeyError(f"{key} needs a member, e.g. {key}.{next(iter(value))}")
+            snapshot[key] = value
+        return dict(sorted(snapshot.items()))
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> Self:

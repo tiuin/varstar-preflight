@@ -66,12 +66,26 @@ RULES: dict[str, Rule] = {
         allowed_internal=None, forbidden_internal=frozenset({"vsxlint.cli"})
     ),
     "vsxlint.report": Rule(allowed_internal=frozenset({"vsxlint.models"})),
+    "vsxlint.provenance": Rule(
+        allowed_internal=frozenset({"vsxlint.models", "vsxlint.config"}),
+        forbidden_external=NETWORK_CLIENTS,
+    ),
     "vsxlint.models": Rule(allowed_internal=frozenset()),
     "vsxlint.config": Rule(allowed_internal=frozenset()),
 }
 
 # The package root only re-exports the public API; it has no rule of its own.
 UNRULED = frozenset({PACKAGE})
+
+# Wall-clock reads and sleeps are allowed only at injected seams (AGENTS.md).
+CLOCK_CALLS = {
+    "datetime": frozenset({"now", "utcnow", "today"}),
+    "date": frozenset({"today"}),
+    "time": frozenset({"time", "time_ns", "sleep", "monotonic", "perf_counter"}),
+}
+CLOCK_SEAMS: dict[str, frozenset[str]] = {
+    "vsxlint.provenance": frozenset({"datetime.now"}),
+}
 
 
 def within(name: str, prefix: str) -> bool:
@@ -138,12 +152,38 @@ def imported_names(
     return found
 
 
+def clock_uses(tree: ast.Module) -> list[tuple[str, int]]:
+    """``("datetime.now", line)`` for clock calls and ``from time import sleep``."""
+    found: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            owner = node.func.value
+            owner_name = (
+                owner.id
+                if isinstance(owner, ast.Name)
+                else owner.attr
+                if isinstance(owner, ast.Attribute)
+                else None
+            )
+            if owner_name in CLOCK_CALLS and node.func.attr in CLOCK_CALLS[owner_name]:
+                found.append((f"{owner_name}.{node.func.attr}", node.lineno))
+        elif isinstance(node, ast.ImportFrom) and node.module == "time":
+            for alias in node.names:
+                if alias.name in CLOCK_CALLS["time"]:
+                    found.append((f"time.{alias.name}", node.lineno))
+    return found
+
+
 def find_violations(
     module: str, source: str, known: frozenset[str], is_package: bool = False
 ) -> list[str]:
     tree = ast.parse(source)
     rule = rule_for(module)
     violations: list[str] = []
+    allowed_clock = CLOCK_SEAMS.get(module, frozenset())
+    for call, line in clock_uses(tree):
+        if call not in allowed_clock:
+            violations.append(f"{module}:{line} uses {call}: inject the clock instead")
     for target, line, eager in imported_names(module, is_package, tree, known):
         top = target.split(".")[0]
         where = f"{module}:{line} imports {target}"
@@ -204,6 +244,7 @@ KNOWN = frozenset(
         "vsxlint.checks.alias",
         "vsxlint.adapters",
         "vsxlint.adapters.gaia",
+        "vsxlint.provenance",
     }
 )
 
@@ -224,6 +265,13 @@ KNOWN = frozenset(
         ("vsxlint.report", "from vsxlint import api"),
         ("vsxlint.plotting", "import matplotlib.pyplot as plt"),
         ("vsxlint.api", "def f():\n    import matplotlib\n"),
+        ("vsxlint.provenance", "from vsxlint import api"),
+        ("vsxlint.api", "from datetime import datetime\nx = datetime.now()"),
+        ("vsxlint.api", "import datetime\nx = datetime.datetime.utcnow()"),
+        ("vsxlint.adapters.gaia", "import time\ntime.sleep(1)"),
+        ("vsxlint.adapters.gaia", "from time import sleep"),
+        ("vsxlint.checks.alias", "import time\nt = time.monotonic()"),
+        ("vsxlint.provenance", "import time\ntime.sleep(1)"),
     ],
 )
 def test_checker_flags_violation(module: str, source: str) -> None:
@@ -243,6 +291,9 @@ def test_checker_flags_violation(module: str, source: str) -> None:
         ("vsxlint.api", "from vsxlint import adapters, checks, plotting"),
         ("vsxlint.plotting", "def plot():\n    import matplotlib.pyplot as plt\n"),
         ("vsxlint.models", "import math"),
+        ("vsxlint.provenance", "from vsxlint import config, models"),
+        ("vsxlint.provenance", "from datetime import datetime\nx = datetime.now()"),
+        ("vsxlint.api", "from vsxlint import provenance"),
     ],
 )
 def test_checker_allows_permitted_import(module: str, source: str) -> None:

@@ -261,13 +261,14 @@ class TargetStatus(StrEnum):
     UNAVAILABLE = "UNAVAILABLE"
 
 
-def _require_utc(value: datetime) -> datetime:
+def require_utc(value: datetime) -> datetime:
+    """Return ``value`` if it is timezone-aware UTC, else raise ``ValueError``."""
     if value.utcoffset() != timedelta(0):
         raise ValueError("timestamps must be timezone-aware UTC")
     return value
 
 
-UtcDatetime = Annotated[datetime, AfterValidator(_require_utc)]
+UtcDatetime = Annotated[datetime, AfterValidator(require_utc)]
 NonEmptyStr = Annotated[str, Field(min_length=1)]
 
 # Metric and parameter values (AGENTS.md): scalars, lists of scalars, or lists

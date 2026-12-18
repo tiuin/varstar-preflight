@@ -8,8 +8,4 @@ See [AGENTS.md](AGENTS.md) for all repository engineering, module-boundary, and 
 - Task IDs (`TP-NN`): `BACKLOG.md`
 
 ## Verification Before Handoff
-```bash
-ruff check . && ruff format --check .
-mypy src/vsxlint
-pytest -m "not network"
-```
+Command list lives in `AGENTS.md` only (single copy, to avoid drift).

@@ -14,20 +14,24 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-01:** Create package structure (`src/vsxlint/` with `api.py`, `cli.py`, `config.py`, `models.py`, `report.py`, `plotting.py`, `checks/`, `adapters/`)
 - [ ] **TP-02:** Write `pyproject.toml` (build system, dependencies, `vsxlint` entry point, SPDX `Apache-2.0` metadata, `ruff`/`mypy`/`pytest` config)
 - [ ] **TP-03:** Add `LICENSE` (Apache-2.0), `NOTICE`, and upstream data-attribution notes
-- [ ] **TP-04:** Implement minimal CLI (`vsxlint --help`, `--version`, `--offline`) as a thin wrapper over `vsxlint.audit()`
+- [ ] **TP-04:** Implement CLI (flags per SPEC §2.1/§6, exit codes `0/1/2/3`) as a thin wrapper over `vsxlint.audit()`
 - [ ] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`) and structured logging
 - [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
 
 ### 2. Data Access Layer
 - [ ] **TP-07:** Coordinate parser and validator (decimal degrees + sexagesimal, ICRS/J2000 normalization, `NaN`/`inf` and bounds checks)
-- [ ] **TP-08:** VSX catalog adapter (`B/vsx/vsx` via VizieR with local snapshot/index support; zero `aavso.org` HTML scraping)
-- [ ] **TP-09:** Gaia TAP adapter (`DR3` default, `DR4` selectable: position, proper motion, neighbor queries, release provenance)
+- [ ] **TP-08:** VSX catalog adapter (`B/vsx/vsx` via VizieR cone query, cached; local snapshot backend is TP-33, not MVP; zero `aavso.org` HTML scraping)
+- [ ] **TP-09:** Gaia TAP adapter (`DR3` default; position, proper motion, `ref_epoch`, neighbor queries, release provenance). `DR4` (public since 2026-12-02) is enabled only after its table/column names are verified against DR4 docs and a DR4 fixture passes; until then `gaia_release="DR4"` raises `ValueError`
 - [ ] **TP-10:** IMCCE SkyBoT adapter with strict timeout and `NOT_CHECKED` fallback on timeout/429/5xx
-- [ ] **TP-11:** Disk cache with TTL and offline/stale-cache policy (`HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`)
+- [ ] **TP-11:** Disk cache with per-source TTL, canonical cache keys, injectable clock, and offline/stale policy (`HIT`, `FETCHED`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`; see SPEC §5)
+- [ ] **TP-42:** Shared retry/backoff helper (SPEC §5 retry policy, injected sleep/clock) used by every adapter; deterministic tests per branch (TESTING §3 cat. 9)
 - [ ] **TP-12:** Provenance helpers (`schema_version`, `tool_version`, `config_hash`, catalog ID/snapshot, UTC timestamps, parameters)
+- [ ] **TP-39:** `vsxlint.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`
+- [ ] **TP-41:** `tests/tools/record_fixture.py` (network-marked): records Gaia/VSX/SkyBoT responses for a target into `tests/fixtures/<case_id>/` with redaction and `manifest.json` checksums (TESTING §5); prerequisite for TP-27
+- [ ] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
 
 ### 3. Core Checks
-- [ ] **TP-13:** Proper-motion epoch propagation (to J2000.0 and survey/observation epoch using `astropy`)
+- [ ] **TP-13:** Proper-motion epoch propagation (Gaia `ref_epoch` -> `coord_epoch_mjd_utc` and J2000.0 using `astropy`; includes target-resolution outcomes per SPEC §3.2)
 - [ ] **TP-14:** `VSX_CROSSMATCH` check (propagated cross-match, high-PM duplicate handling)
 - [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, neighbor-to-target flux ratio)
 - [ ] **TP-16:** `PERIOD_ALIAS` check ($P/2$, $2P$, 1-day sidereal alias, lunar synodic ~29.53 d)
@@ -41,12 +45,12 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 
 ### 5. Optional Plots (`--plots`)
-- [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle
+- [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle (`matplotlib` in optional `plots` extra, lazy import)
 - [ ] **TP-24:** Phase-folded light-curve plot (only when CSV light curve + period are provided)
 - [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 
 ### 6. Testing & CI
-- [ ] **TP-26:** Unit tests + AST module-boundary check (`cli`, `checks`, `adapters`, `plotting` forbidden imports)
+- [ ] **TP-26:** Unit tests + AST module-boundary check (all rules in `AGENTS.md`) + socket-disable in pytest config; boundary test lands with TP-01, not at the end
 - [ ] **TP-27:** Offline fixture/replay golden test set (20–40 cases with `manifest.json` pinning and redaction)
 - [ ] **TP-28:** Opt-in live-API smoke tests (`@pytest.mark.network`, excluded from default PR CI)
 - [ ] **TP-29:** Regression checks on frozen report outputs (schema, severities, provenance)
@@ -54,7 +58,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ### 7. Documentation
 - [ ] **TP-31:** Keep `README.md`, `SPEC.md`, `TESTING.md`, and `AGENTS.md` synchronized with implementation
-- [ ] **TP-32:** Document snapshot preparation, cache/offline usage, and example CLI/JSON outputs
+- [ ] **TP-32:** Document cache/offline usage and example CLI/JSON outputs (snapshot preparation only if TP-33 lands)
 
 ---
 
@@ -77,5 +81,5 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - Full desktop/web GUI in MVP
 
 ## Working Notes
-- Ship a thin vertical slice early (`TP-01`–`TP-02` -> one check -> `AuditReport` -> one offline golden test) before broadening coverage.
+- Slice 1 (no network): TP-01, 02, 04, 05, 07, 19, 22, 26, 39 + pure checks `COMPLETENESS` and `PERIOD_ALIAS` -> CLI -> JSON -> golden harness with 2-3 cases. Slice 2: TP-06, 08, 09, 11, 12, 13, 14 (`VSX_CROSSMATCH`) on recorded fixtures. Only then PSF, SkyBoT, plots.
 - Keep all thresholds, radii, TTLs, and timeouts in declarative configuration rather than hard-coded constants.

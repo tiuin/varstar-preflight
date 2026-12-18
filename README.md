@@ -28,14 +28,14 @@ Coordinates default to **ICRS / J2000 (degrees)**.
 
 ```bash
 vsxlint --ra 123.456 --dec -45.678 --survey ASAS-SN
-vsxlint --ra 123.456 --dec -45.678 --epoch-mjd 60000.0 --period 0.42 --amplitude 0.35 --survey ZTF
-vsxlint --ra 123.456 --dec -45.678 --json report.json --plots
+vsxlint --ra 123.456 --dec -45.678 --coord-epoch-mjd-utc 60000.0 --period-days 0.42 --amplitude-mag 0.35 --survey ZTF
+vsxlint --ra 123.456 --dec -45.678 --survey ZTF --json report.json --plots plots/
 ```
 
 ```python
 from vsxlint import audit
 
-report = audit(ra=123.456, dec=-45.678, frame="ICRS", epoch_mjd=60000.0, period=0.42, amplitude=0.35, survey="ZTF")
+report = audit(ra=123.456, dec=-45.678, coord_epoch_mjd_utc=60000.0, period_days=0.42, amplitude_mag=0.35, survey="ZTF")
 print(report.summary())
 report.to_json("report.json")
 ```
@@ -44,7 +44,8 @@ report.to_json("report.json")
 
 - **Checks:** Epoch-propagated VSX cross-match (via Gaia proper motions), survey PSF contamination (`ASAS-SN`, `ZTF`, `ATLAS`, `TESS`, or custom radius), period-alias screening, SkyBoT minor-planet check, and metadata completeness.
 - **Severities:** `PASS`, `WARN`, `FAIL`, `MANUAL_REVIEW`, `NOT_CHECKED` (used when a lookup is missing/unavailable rather than assuming a clean pass).
-- **Caching:** Supports local snapshots and cached queries; no `aavso.org` HTML scraping.
+- **Caching:** Cached queries (per-source TTL) and `--offline` replay; no `aavso.org` HTML scraping. VSX data comes from the VizieR `B/vsx/vsx` mirror, which can lag the live VSX: "no match" means no match in the dated mirror release recorded in the report.
+- **Exit codes:** `0` no `FAIL`; `1` at least one `FAIL`; `2` invalid input; `3` internal error.
 
 ## Data Sources & Terms
 

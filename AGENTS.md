@@ -1,34 +1,56 @@
 # AGENTS.md
 
 Source of truth for behavior: `SPEC.md`, `TESTING.md`, `BACKLOG.md`.
+Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > `project-proposal.md` (historical). If code, tests, and SPEC disagree, stop and report the conflict; do not pick silently.
 
 ## Module Boundaries (Forbidden Imports)
 - `vsxlint.cli`: may import `vsxlint.api`, `vsxlint.report`, `vsxlint.models`. Forbidden: `vsxlint.adapters.*`, `astroquery`, `requests`, `urllib`.
 - `vsxlint.checks.*`: may import `vsxlint.models`, `vsxlint.config`, `astropy.*`. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.adapters.*`, network/HTTP clients.
 - `vsxlint.adapters.*`: owns all external I/O and cache reads/writes. Forbidden: `vsxlint.cli`, `vsxlint.plotting`, `vsxlint.checks.*`.
-- `vsxlint.plotting`: optional (`--plots`). Forbidden: mutating `AuditReport` severities.
+- `vsxlint.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `vsxlint.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
+- `vsxlint.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `vsxlint.cli`.
+- `vsxlint.report`: formatting only; may import `vsxlint.models`.
+- `vsxlint.models`, `vsxlint.config`: leaf modules; import nothing else from `vsxlint`.
 
 ## Data & Physics Contracts
-- Boundary types: validate external inputs in `vsxlint.models` (Pydantic v2 or frozen dataclasses). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii with `ValueError`.
-- Units/frames: store angles/separations/epochs as `astropy.units.Quantity` / `astropy.time.Time` (or explicit `*_deg`, `*_arcsec`, `*_mjd_utc` suffixed fields); never mix raw floats across frames.
+- Boundary types: validate external inputs in `vsxlint.models` (frozen Pydantic v2 models). Reject `NaN`/`inf`, out-of-range RA/Dec, non-positive periods/radii with `ValueError`. Frozen is shallow: collections in models are `tuple`s, and `metrics`/`parameters` are typed `Mapping[str, float | str | bool | None]`; no untyped `dict`/`Any` crosses a module boundary. `audit()` takes `ra`/`dec` and everything else keyword-only.
+- Units/frames: store angles/separations/epochs as `astropy.units.Quantity` / `astropy.time.Time`, or suffix every bare float with its unit (`*_deg`, `*_arcsec`, `*_mas_yr`, `*_mjd_utc`, `*_days`, `*_mag`; dimensionless `*_ratio`). Never mix raw floats across frames.
 - Thresholds: read from loaded config only; no hardcoded PSF radii, alias windows, or contamination cutoffs in `checks/`.
 - Scraping: zero `aavso.org` HTML scraping/parsing.
+
+## Numeric Invariants
+- Build every `astropy.time.Time` with an explicit `scale`. Gaia `ref_epoch` is a Julian year (TCB) read per row, never hardcoded (do not assume DR3's 2016.0 holds for other releases); convert through `Time`, never subtract float years from MJD-UTC.
+- Mismatched frames, untagged/naive times, or mixed epochs in a helper raise `ValueError`/`TypeError`; never coerce, average, or "fix up" silently.
+- Raw and derived values are separate fields (input/catalog position vs propagated position); never overwrite either.
+- Invalid vs missing: user-supplied `NaN`/`inf` -> `ValueError`. Catalog `NaN`/masked values -> `None` (missing), never `0.0`, `.filled(0)`, or a default. Missing values lead to `NOT_CHECKED`/`MANUAL_REVIEW` per SPEC, never `PASS`. Store catalog errors (e.g. PM errors) when present; they affect severity only if SPEC says so.
+- Required numeric-helper tests: `TESTING.md` §2 (`tests/unit/`).
 
 ## Failure & Severity Rules
 - Caller contract bugs (bad types, impossible schema states): raise exceptions.
 - Missing optional inputs, HTTP timeouts/429/5xx, cache misses under `--offline`: return `Finding(..., severity="NOT_CHECKED", reason=...)` with provenance. Never return `PASS` on missing/failed lookups.
 - Ambiguous matches: `MANUAL_REVIEW` or `WARN`.
+- Adapters return `Unavailable(kind, reason, provenance)` for expected failures (timeout, 429/5xx, offline miss); they do not raise. `api` maps it to `NOT_CHECKED`.
+- Per-check severity rules and threshold key names: `SPEC.md` §3. Do not invent severities or defaults in code.
+
+## Resilience & Observability
+- Only adapters retry, through one shared helper using the SPEC §5 policy (limits from config). Never retry non-429 4xx or unparseable/schema-changed responses; those return `Unavailable(BAD_RESPONSE)`, logged at ERROR, never a crash or `PASS`.
+- Inject clock, sleep, cache, and HTTP/catalog clients explicitly; no module-level singletons, and no `time.sleep`/`datetime.now()` outside the injected seam. Every retry and fallback branch has a deterministic test with a fake sleep.
+- Reports are deterministic: timings (`elapsed_ms`) and other volatile values go to logs only, never into `AuditReport`/provenance. Use the SPEC §4 field names (`release_or_snapshot`, `parameters`), not synonyms.
+- Logging: stdlib `logging` with module loggers and explicit levels. The library never configures handlers or prints; only `cli` configures logging, to stderr. No secrets/headers in logs or fixtures.
 
 ## Fixtures & IO
 - Offline tests must use deterministic fixtures under `tests/fixtures/` with no live network calls.
 - Live API tests must carry `@pytest.mark.network`.
+- Non-network tests run with sockets disabled (`pytest-socket`, configured in `pyproject.toml`).
+- Tests inject `now` into `audit()`; no test may depend on wall-clock time (cache TTLs would make fixtures expire).
 - Paths: `pathlib.Path`, `encoding="utf-8"`, no `shell=True` or OS-specific path separators.
 
 ## Required Verification Before Handoff
-Run and report exit status:
-1. `ruff check . && ruff format --check .`
-2. `mypy src/vsxlint` (or `pyright`)
-3. `pytest -m "not network"`
+Run all four (do not short-circuit) and report each exit status:
+1. `ruff check .`
+2. `ruff format --check .`
+3. `mypy src/vsxlint`
+4. `pytest -m "not network"`
 
 Stop conditions:
 - If a test fails, fix the code or document the exact failure; do not weaken assertions or delete golden cases to pass.

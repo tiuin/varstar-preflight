@@ -1,6 +1,8 @@
 # Project Proposal: VSXlint
 **(Pre-Submission Linter for AAVSO Variable Star Index)**
 
+> Historical document, not maintained. Where it differs from `SPEC.md`, `SPEC.md` governs.
+
 **Date:** December 2026  
 **Approach:** Solo software developer, LLM-assisted
 **Primary Development Environment:** Ubuntu Linux  

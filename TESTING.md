@@ -23,7 +23,7 @@
 - `tests/fixtures/<case_id>/`: Synthetic fixture bundles built from scratch in the source's response format, with clearly synthetic identifiers (e.g. `TEST J123456.7+123456`, `MOCK_OBJ_001`, Gaia `source_id`s from a reserved fake range). Every `manifest.json` has `synthetic: true`.
 - `tests/real/cases/<case_id>.yaml`: committed **reference notes** for real-object cases (§5): query URLs, release, retrieval date, response checksums, input, and expected severities. No catalog content.
 - `tests/real/`: runner for the reference notes, marked `@pytest.mark.real_data`; reads responses from `$VARSTAR_PREFLIGHT_REAL_DATA_DIR/<case_id>/` and skips when the variable is unset. Never runs in CI.
-- `tests/integration/`: End-to-end `audit()` runs with mock/cached adapters; opt-in live-API smoke tests marked `@pytest.mark.network`.
+- `tests/integration/`: opt-in live-API smoke tests (`tests/integration/test_live_smoke.py`, TP-28), marked `@pytest.mark.network` and never run in CI: one online audit of a stable VSX star (NSVS 10078774) through the real adapters, mirrors and service limits, plus one VSX query per known VizieR host. A service that cannot be reached (timeout, 429, 5xx) skips; an answer that cannot be read (`BAD_RESPONSE`, which includes a 404) or a wrong result fails, so a provider changing its interface shows up here first.
 
 ---
 

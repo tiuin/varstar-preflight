@@ -1,0 +1,12 @@
+id: boundary_lightcurve_nan_001
+tp_id: TP-43
+description: >
+  Category 10. A light curve with a NaN magnitude is refused at the
+  boundary (SPEC 2.1), never dropped silently.
+input:
+  ra: 10.0
+  dec: 20.0
+  lightcurve_csv: nan_mag.csv
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

@@ -1,8 +1,7 @@
 """``DataServices`` over the real adapters (SPEC 5).
 
-Gaia, VSX and SkyBoT go through their cached, polite adapters. Light-curve
-files (TP-43) are not read yet and raise ``NotImplementedError`` as in
-``empty_cache``.
+Gaia, VSX and SkyBoT go through their cached, polite adapters; the user's
+light-curve file through ``adapters.lightcurve`` (TP-43).
 
 ``CatalogServices.for_user`` is the production setup (TP-53): the user's disk
 cache, the stdlib HTTP transport, the system clocks, and the service limits
@@ -24,7 +23,6 @@ from pathlib import Path
 
 from varstar_preflight.adapters.cache import DiskCache
 from varstar_preflight.adapters.cache_dir import default_cache_dir
-from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
 from varstar_preflight.adapters.gaia import GaiaAdapter
 from varstar_preflight.adapters.http_client import (
     PoliteClient,
@@ -34,6 +32,7 @@ from varstar_preflight.adapters.http_client import (
     system_monotonic,
     system_sleep,
 )
+from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
 from varstar_preflight.adapters.service_guard import GuardLimits, ServiceGuard
 from varstar_preflight.adapters.skybot import SkybotAdapter
 from varstar_preflight.adapters.vsx import VsxAdapter
@@ -57,12 +56,10 @@ class CatalogServices:
         gaia: GaiaAdapter,
         vsx: VsxAdapter,
         skybot: SkybotAdapter,
-        config: Config,
     ) -> None:
         self._gaia = gaia
         self._vsx = vsx
         self._skybot = skybot
-        self._not_yet = EmptyOfflineCache(config)
 
     @classmethod
     def for_user(
@@ -122,7 +119,6 @@ class CatalogServices:
             GaiaAdapter(cache, client(Source.GAIA), config),
             VsxAdapter(cache, client(Source.VSX), config),
             SkybotAdapter(cache, client(Source.SKYBOT), config),
-            config,
         )
 
     def gaia_cone(
@@ -172,4 +168,4 @@ class CatalogServices:
         )
 
     def lightcurve_rows(self, path: Path) -> int:
-        return self._not_yet.lightcurve_rows(path)
+        return len(read_lightcurve_csv(path))

@@ -1,0 +1,36 @@
+id: incomplete_short_lightcurve_001
+tp_id: TP-43
+description: >
+  Category 6. The complete clean submission of clean_negative_all_001 with
+  a light curve of only 5 points, fewer than min_lightcurve_points (30):
+  COMPLETENESS warns with the row count; every other check still passes.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 330.75
+  dec: -62.5
+  max_mag: 13.0
+  min_mag: 13.4
+  range_band: V
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.3817
+  ephemeris_epoch_hjd_utc: 2460500.2345
+  peak_epoch_mjd_utc: 61000.25
+  survey: ASAS-SN
+  survey_id: TEST J220300.00-623000.0
+  references: [TEST-REF-0004]
+  lightcurve_csv: short_5_points.csv
+  offline: true
+fixture_bundle: tests/fixtures/clean_all
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
+  SSO_SKYBOT: {severity: PASS, metrics: {objects: []}}
+  COMPLETENESS: {severity: WARN, metrics: {lightcurve_rows: 5, missing_fields: []}}
+expected_overall: WARN
+expected_exit_code: 0

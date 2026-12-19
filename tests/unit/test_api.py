@@ -249,9 +249,31 @@ def test_online_goes_through_cache_and_service_limits(
     assert gaia_requests() == 3
 
 
-def test_lightcurve_reading_is_not_implemented_yet(tmp_path: Path) -> None:
-    with pytest.raises(NotImplementedError, match="TP-43"):
-        run(lightcurve_csv=tmp_path / "lc.csv")
+class ReadingSpy(SpyServices):
+    """Reads the light curve for real, still recording the call order."""
+
+    def lightcurve_rows(self, path: Path) -> int:
+        self.calls.append("lightcurve")
+        return EmptyOfflineCache.lightcurve_rows(self, path)
+
+
+def test_lightcurve_rows_reach_completeness(tmp_path: Path) -> None:
+    path = tmp_path / "lc.csv"
+    rows = "".join(f"{61000 + n / 10},12.{n % 10}\n" for n in range(31))
+    path.write_text("time_mjd_utc,mag\n" + rows, encoding="utf-8")
+    spy = ReadingSpy()
+    report = run(lightcurve_csv=path, services=spy)
+    assert by_id(report)[CheckId.COMPLETENESS].metrics["lightcurve_rows"] == 31
+    assert spy.calls[0] == "lightcurve"  # read before any query
+
+
+def test_invalid_lightcurve_raises_before_any_query(tmp_path: Path) -> None:
+    path = tmp_path / "lc.csv"
+    path.write_text("time_bjd_tdb,mag\n2461000.5,12.3\n", encoding="utf-8")
+    spy = ReadingSpy()
+    with pytest.raises(ValueError, match="time_bjd_tdb"):
+        run(lightcurve_csv=path, services=spy)
+    assert spy.calls == ["lightcurve"]
 
 
 def test_injected_lightcurve_rows_reach_completeness(tmp_path: Path) -> None:

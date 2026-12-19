@@ -1,0 +1,13 @@
+id: boundary_lightcurve_bjd_column_001
+tp_id: TP-43
+description: >
+  Category 10. A light curve timed in BJD-TDB is refused, not converted:
+  MVP reads only time_mjd_utc, and a silent time-scale guess would shift
+  every point (SPEC 2.1).
+input:
+  ra: 10.0
+  dec: 20.0
+  lightcurve_csv: bjd_column.csv
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

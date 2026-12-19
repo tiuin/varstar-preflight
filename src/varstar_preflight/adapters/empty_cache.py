@@ -4,8 +4,9 @@ Every catalog query returns ``Unavailable(OFFLINE_MISS)``, exactly as the real
 cache (TP-11) does offline for a position it has never fetched. Slice 2
 replaces this with the real adapters without changing any golden case.
 
-Online queries and light-curve files are not supported yet and raise
-``NotImplementedError`` instead of pretending to have queried anything.
+Online queries are not supported here and raise ``NotImplementedError``
+instead of pretending to have queried anything. Light-curve files are read
+as in ``services`` (TP-43).
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from varstar_preflight.adapters.gaia import gaia_release_id
+from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
 from varstar_preflight.adapters.skybot import SKYBOT_SERVICE
 from varstar_preflight.adapters.vsx import VSX_CATALOG
 from varstar_preflight.config import Config
@@ -117,4 +119,4 @@ class EmptyOfflineCache:
         )
 
     def lightcurve_rows(self, path: Path) -> int:
-        raise NotImplementedError("light-curve CSV reading lands with TP-43")
+        return len(read_lightcurve_csv(path))

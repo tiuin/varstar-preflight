@@ -128,6 +128,13 @@ def _run(
     context: QueryContext,
 ) -> AuditReport:
     position = audit_input.position
+    # The user's light curve first: an invalid file is an input error
+    # (ValueError), raised before any service is asked (TP-43).
+    lightcurve_rows = (
+        None
+        if audit_input.lightcurve_csv is None
+        else data.lightcurve_rows(audit_input.lightcurve_csv)
+    )
 
     # Target resolution (SPEC 3.2), shared by VSX_CROSSMATCH and PSF_CONTAMINATION.
     release = audit_input.gaia_release
@@ -263,11 +270,6 @@ def _run(
                 reason=skybot.reason,
             )
 
-    lightcurve_rows = (
-        None
-        if audit_input.lightcurve_csv is None
-        else data.lightcurve_rows(audit_input.lightcurve_csv)
-    )
     findings = (
         vsx_finding,
         psf_finding,

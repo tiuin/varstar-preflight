@@ -58,6 +58,8 @@ from varstar_preflight.models import (
 ROOT = Path(__file__).resolve().parents[2]
 CASES_DIR = Path(__file__).resolve().parent / "cases"
 FIXTURES_DIR = ROOT / "tests" / "fixtures"
+# Synthetic light-curve CSVs; a case names one by file name only.
+LIGHTCURVES_DIR = Path(__file__).resolve().parent / "lightcurves"
 CASE_FILES = sorted(CASES_DIR.glob("*.yaml"))
 INPUT_FIELDS = frozenset({"ra", "dec"} | (set(AuditInput.model_fields) - {"position"}))
 
@@ -232,6 +234,16 @@ def services_for(case: GoldenCase) -> DataServices:
     )
 
 
+def case_input(case: GoldenCase) -> dict[str, Any]:
+    """``case.input`` with ``lightcurve_csv`` resolved in ``LIGHTCURVES_DIR``."""
+    inputs = dict(case.input)
+    name = inputs.get("lightcurve_csv")
+    if name is not None:
+        assert Path(name).name == name, f"{case.id}: give the CSV's file name only"
+        inputs["lightcurve_csv"] = str(LIGHTCURVES_DIR / name)
+    return inputs
+
+
 def cli_argv(inputs: dict[str, Any]) -> list[str]:
     argv: list[str] = []
     for name, value in inputs.items():
@@ -300,25 +312,32 @@ def test_suite_has_cases() -> None:
 
 
 def test_case(case: GoldenCase, monkeypatch: pytest.MonkeyPatch) -> None:
+    inputs = case_input(case)
     if case.expected_error is not None:
         with pytest.raises(ValueError):
-            audit(**case.input)
+            audit(**inputs)
         try:
-            code = cli.main(cli_argv(case.input))
+            code = cli.main(cli_argv(inputs))
         except SystemExit as exc:  # argparse rejects some inputs itself
             code = exc.code
         assert code == case.expected_exit_code
         return
 
     seam = {"now": case.now_utc, "services": services_for(case)}
-    report = audit(**case.input, **seam)
+    report = audit(**inputs, **seam)
     assert_report(case, report)
-    assert audit(**case.input, **seam).to_json() == report.to_json(), "not reproducible"
+    assert audit(**inputs, **seam).to_json() == report.to_json(), "not reproducible"
 
     if case.expected_exit_code is not None:
         # The CLI has no now/services flags; inject them behind it.
         monkeypatch.setattr(cli, "audit", functools.partial(audit, **seam))
-        assert cli.main(cli_argv(case.input)) == case.expected_exit_code
+        assert cli.main(cli_argv(inputs)) == case.expected_exit_code
+
+
+def test_every_lightcurve_is_used() -> None:
+    used = {case.input.get("lightcurve_csv") for case in map(load_case, CASE_FILES)}
+    present = {path.name for path in LIGHTCURVES_DIR.iterdir()}
+    assert present == used - {None}, "unused or missing light-curve files"
 
 
 def test_every_bundle_is_synthetic() -> None:

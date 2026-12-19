@@ -7,3 +7,4 @@ tests/fixtures/**/*.csv text eol=lf
 tests/fixtures/**/*.tsv text eol=lf
 tests/fixtures/**/*.json text eol=lf
 tests/fixtures/**/*.txt text eol=lf
+tests/golden/lightcurves/*.csv text eol=lf

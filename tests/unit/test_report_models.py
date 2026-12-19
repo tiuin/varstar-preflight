@@ -227,6 +227,32 @@ def test_provenance_sources_unique_and_sorted(
         Provenance(thresholds={}, sources=sources)
 
 
+def test_not_checked_sorts_sources_and_has_no_metrics() -> None:
+    built = Finding.not_checked(
+        CheckId.VSX_CROSSMATCH,
+        ReasonCode.TIMEOUT,
+        summary="VSX could not be checked",
+        reason="timed out",
+        thresholds={},
+        sources=(record(Source.VSX), record(Source.GAIA)),
+    )
+    assert built.severity is Severity.NOT_CHECKED
+    assert built.metrics == {}
+    assert [r.source for r in built.provenance.sources] == [Source.GAIA, Source.VSX]
+
+
+def test_not_checked_input_missing_rejects_sources() -> None:
+    with pytest.raises(ValueError, match="INPUT_MISSING"):
+        Finding.not_checked(
+            CheckId.SSO_SKYBOT,
+            ReasonCode.INPUT_MISSING,
+            summary="input missing",
+            reason="no epoch",
+            thresholds={},
+            sources=(record(Source.SKYBOT),),
+        )
+
+
 @pytest.mark.parametrize(
     "timestamp",
     [

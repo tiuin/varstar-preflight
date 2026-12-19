@@ -133,12 +133,10 @@ def check_survey_mag_limits(audit_input: AuditInput, config: Config) -> Finding:
 
 
 def _not_checked(reason: str, thresholds: Mapping[str, ParameterValue]) -> Finding:
-    return Finding(
-        check_id=CheckId.SURVEY_MAG_LIMITS,
-        severity=Severity.NOT_CHECKED,
+    return Finding.not_checked(
+        CheckId.SURVEY_MAG_LIMITS,
+        ReasonCode.INPUT_MISSING,
         summary="survey magnitude limits not checked",
         reason=reason,
-        reason_code=ReasonCode.INPUT_MISSING,
-        metrics={},
-        provenance=Provenance(thresholds=thresholds, sources=()),
+        thresholds=thresholds,
     )

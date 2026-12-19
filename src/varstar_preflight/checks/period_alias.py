@@ -78,14 +78,12 @@ def check_period_alias(
     thresholds = config.values_for(THRESHOLD_KEYS)
     period = audit_input.period_days
     if period is None:
-        return Finding(
-            check_id=CheckId.PERIOD_ALIAS,
-            severity=Severity.NOT_CHECKED,
+        return Finding.not_checked(
+            CheckId.PERIOD_ALIAS,
+            ReasonCode.INPUT_MISSING,
             summary="no period given",
             reason="period_days was not given, so aliases could not be checked",
-            reason_code=ReasonCode.INPUT_MISSING,
-            metrics={},
-            provenance=Provenance(thresholds=thresholds, sources=()),
+            thresholds=thresholds,
         )
 
     tol = config.alias_rel_tol

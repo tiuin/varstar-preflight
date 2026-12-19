@@ -12,7 +12,7 @@ they reach the network only for an audit with ``offline=False`` (TP-53).
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -37,11 +37,8 @@ from varstar_preflight.models import (
     Finding,
     GaiaSource,
     InputSummary,
-    Provenance,
     QueryContext,
     ReasonCode,
-    Severity,
-    SourceRecord,
     TargetStatus,
     TargetSummary,
     Unavailable,
@@ -207,10 +204,10 @@ def _run(
             config=config,
         )
     else:
-        vsx_finding = _not_checked(
+        vsx_finding = Finding.not_checked(
             CheckId.VSX_CROSSMATCH,
-            vsx,
-            records=(gaia.record, vsx.record),
+            vsx.reason_code,
+            sources=(gaia.record, vsx.record),
             thresholds=vsx_thresholds,
             summary="VSX could not be checked",
             reason=f"{vsx.reason}; {target_note}",
@@ -222,10 +219,14 @@ def _run(
         psf_keys = (*psf_keys, f"psf_radius_arcsec.{audit_input.survey.value}")
     psf_thresholds = config.values_for(psf_keys)
     if audit_input.survey is None and audit_input.radius_arcsec is None:
-        psf_finding = _input_missing(
+        psf_finding = Finding.not_checked(
             CheckId.PSF_CONTAMINATION,
-            "neither survey nor radius_arcsec was given, so there is no PSF radius",
-            psf_thresholds,
+            ReasonCode.INPUT_MISSING,
+            summary="input missing",
+            reason=(
+                "neither survey nor radius_arcsec was given, so there is no PSF radius"
+            ),
+            thresholds=psf_thresholds,
         )
     elif isinstance(gaia, CatalogResult) and resolution is not None:
         psf_finding = _psf_finding(
@@ -241,10 +242,10 @@ def _run(
         )
     else:
         assert not isinstance(gaia, CatalogResult)
-        psf_finding = _not_checked(
+        psf_finding = Finding.not_checked(
             CheckId.PSF_CONTAMINATION,
-            gaia,
-            records=(gaia.record,),
+            gaia.reason_code,
+            sources=(gaia.record,),
             thresholds=psf_thresholds,
             summary="blending could not be checked",
             reason=f"{target_note}; neighbor fluxes need the target's Gaia G",
@@ -253,10 +254,12 @@ def _run(
     # SSO_SKYBOT: needs the peak epoch.
     sso_thresholds = config.values_for(sso_skybot.THRESHOLD_KEYS)
     if audit_input.peak_epoch_mjd_utc is None:
-        sso_finding = _input_missing(
+        sso_finding = Finding.not_checked(
             CheckId.SSO_SKYBOT,
-            "peak_epoch_mjd_utc was not given, so there is no epoch to query",
-            sso_thresholds,
+            ReasonCode.INPUT_MISSING,
+            summary="input missing",
+            reason="peak_epoch_mjd_utc was not given, so there is no epoch to query",
+            thresholds=sso_thresholds,
         )
     else:
         skybot = data.skybot_cone(
@@ -276,10 +279,10 @@ def _run(
                 thresholds=sso_thresholds,
             )
         else:
-            sso_finding = _not_checked(
+            sso_finding = Finding.not_checked(
                 CheckId.SSO_SKYBOT,
-                skybot,
-                records=(skybot.record,),
+                skybot.reason_code,
+                sources=(skybot.record,),
                 thresholds=sso_thresholds,
                 summary="solar-system objects could not be checked",
                 reason=skybot.reason,
@@ -343,10 +346,10 @@ def _psf_finding(
             radius_arcsec=query.radius_arcsec,
         )
     if not isinstance(measured, CatalogResult):
-        return _not_checked(
+        return Finding.not_checked(
             CheckId.PSF_CONTAMINATION,
-            measured,
-            records=(measured.record,),
+            measured.reason_code,
+            sources=(measured.record,),
             thresholds=thresholds,
             summary="blending could not be checked",
             reason=f"Gaia neighbor query: {measured.reason}; {target_note}",
@@ -362,47 +365,3 @@ def _psf_finding(
         thresholds=thresholds,
         config=config,
     )
-
-
-def _not_checked(
-    check_id: CheckId,
-    unavailable: Unavailable,
-    *,
-    records: Iterable[SourceRecord],
-    thresholds: dict[str, Any],
-    summary: str,
-    reason: str,
-) -> Finding:
-    """``NOT_CHECKED`` from an adapter ``Unavailable`` (SPEC 5 failure model).
-
-    ``records`` are every source the check depends on, including ones that
-    answered; the reason code is that of ``unavailable``.
-    """
-    return Finding(
-        check_id=check_id,
-        severity=Severity.NOT_CHECKED,
-        summary=summary,
-        reason=reason,
-        reason_code=unavailable.reason_code,
-        metrics={},
-        provenance=Provenance(thresholds=thresholds, sources=_sorted_records(records)),
-    )
-
-
-def _input_missing(
-    check_id: CheckId, reason: str, thresholds: dict[str, Any]
-) -> Finding:
-    """``NOT_CHECKED`` before any query: the check's input is absent (SPEC 3.1)."""
-    return Finding(
-        check_id=check_id,
-        severity=Severity.NOT_CHECKED,
-        summary="input missing",
-        reason=reason,
-        reason_code=ReasonCode.INPUT_MISSING,
-        metrics={},
-        provenance=Provenance(thresholds=thresholds, sources=()),
-    )
-
-
-def _sorted_records(records: Iterable[SourceRecord]) -> tuple[SourceRecord, ...]:
-    return tuple(sorted(records, key=lambda record: record.source.value))

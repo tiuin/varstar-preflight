@@ -457,6 +457,35 @@ class Finding(FrozenModel):
     metrics: Mapping[str, MetricValue]
     provenance: Provenance
 
+    @classmethod
+    def not_checked(
+        cls,
+        check_id: CheckId,
+        reason_code: ReasonCode,
+        *,
+        summary: str,
+        reason: str,
+        thresholds: Mapping[str, ParameterValue],
+        sources: Iterable[SourceRecord] = (),
+    ) -> Finding:
+        """A ``NOT_CHECKED`` finding (SPEC 3.1): no metrics, ``sources`` in any order.
+
+        ``sources`` are every source the check depends on, including ones that
+        answered; none for ``INPUT_MISSING``, which means no query was sent.
+        """
+        return cls(
+            check_id=check_id,
+            severity=Severity.NOT_CHECKED,
+            summary=summary,
+            reason=reason,
+            reason_code=reason_code,
+            metrics={},
+            provenance=Provenance(
+                thresholds=thresholds,
+                sources=tuple(sorted(sources, key=lambda record: record.source.value)),
+            ),
+        )
+
     @model_validator(mode="after")
     def _severity_contract(self) -> Self:
         if self.severity is not Severity.PASS and self.reason is None:

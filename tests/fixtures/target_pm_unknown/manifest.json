@@ -1,0 +1,18 @@
+{
+  "description": "Nearest Gaia source is a 2-parameter solution with no proper motion (category 8, PM_UNKNOWN).",
+  "files": {
+    "gaia.csv": "bad7be50e910869c5b92f212fe7f8ed7581c1124365c9f5e9886d105c6d7674c",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

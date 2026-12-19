@@ -2,3 +2,7 @@
 # LF on every platform so Windows checkouts hash the same.
 schemas/** text eol=lf
 src/varstar_preflight/profiles/*.toml text eol=lf
+# Synthetic fixture bundles: manifests pin each file's SHA-256.
+tests/fixtures/**/*.csv text eol=lf
+tests/fixtures/**/*.tsv text eol=lf
+tests/fixtures/**/*.json text eol=lf

@@ -66,10 +66,10 @@ input:
   range_band: V
   peak_epoch_mjd_utc: null
   offline: true
-fixture_bundle: tests/fixtures/pm_high_001   # synthetic: true
-pinned_snapshots:
-  vsx: synthetic-vsx-v1
-  gaia: synthetic-gaiadr3-v1
+fixture_bundle: tests/fixtures/pm_high   # synthetic: true
+pinned_snapshots:              # must equal each non-MISS provenance record's release_or_snapshot
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
 expected:
   VSX_CROSSMATCH: {severity: FAIL, metrics: {matched_only_after_propagation: true}}
   PSF_CONTAMINATION: PASS
@@ -87,7 +87,11 @@ Runner: `tests/golden/test_golden.py`, one test per `tests/golden/cases/<id>.yam
 
 ## 5. Fixtures & Real-Object Reference Notes
 
-**Synthetic fixtures (committed).** Stored under `tests/fixtures/<case_id>/` with a `manifest.json` recording `synthetic: true`, a `description`, `files` (file name -> SHA-256; every file in the bundle is listed and the runner checks each checksum), the format version it imitates (e.g. `release_or_snapshot: synthetic-gaiadr3-v1`), and SHA-256 checksums. Values and identifiers are invented, never copied or derived from real records.
+**Synthetic fixtures (committed).** Stored under `tests/fixtures/<scene>/` (one bundle may serve several cases) with a `manifest.json` recording `synthetic: true`, a `description`, `files` (file name -> SHA-256; every file in the bundle is listed and the runner checks each checksum), and `responses` (source -> `{file, fetched_at_utc}`: the raw response body the service would return, in its real wire format, e.g. Gaia TAP CSV or VizieR TSV). Values and identifiers are invented (`TEST J…`, small Gaia `source_id`s, VizieR title `Version 2099-01-01 (synthetic)`), never copied or derived from real records.
+
+Bundles are generated, not hand-edited: `tests/tools/make_fixtures.py` describes each scene as stars and VSX entries at offsets (arcsec east/north) from a field centre, and `.venv/bin/python -m tests.tools.make_fixtures` rewrites every bundle. `test_bundles_match_their_generator` fails if a committed bundle differs from the generator's output.
+
+Replay: the runner serves a bundle through `varstar_preflight.adapters.services.CatalogServices` with the real adapters, parsers, and cache policy. A read-only cache returns each source's recorded response as a cache entry stamped `fetched_at_utc` (so `offline: true` gives `HIT`, or `STALE_OFFLINE` past the TTL), and the transport refuses every request, so an online case with no recorded response ends in `SERVER_ERROR` after the full retry policy (with a fake clock; nothing sleeps). No case ever reaches the network.
 
 **Real-object data (never committed).** `tests/tools/record_fixture.py` (network-marked) queries the live services for one case and writes the raw responses plus a `manifest.json` into `$VARSTAR_PREFLIGHT_REAL_DATA_DIR/<case_id>/`, a directory outside the repository organized however the maintainer likes. It also writes or updates the committed reference note `tests/real/cases/<case_id>.yaml`:
 
@@ -117,7 +121,7 @@ The note holds references, checksums, inputs, and our expected outputs; it never
 
 ## 6. Target Sizes & Commands
 
-- **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8, plus category 10; category 9 is unit-level). Slice 1 (no network adapters) covers categories 6 and 10 only: its cases run with `offline: true` and the empty fixture bundle `tests/fixtures/empty` (no files; the runner serves it with `varstar_preflight.adapters.empty_cache`), so Gaia/VSX/SkyBoT-backed checks are honestly `NOT_CHECKED`/`OFFLINE_MISS` (or `INPUT_MISSING` where an input is absent, which takes precedence because no query is attempted). The same cases stay valid unchanged once real adapters land. Category 5 starts in slice 2 and the rest follow with their adapters (see `BACKLOG.md` Working Notes).
+- **Vertical slice:** 5–10 golden cases (at least 1 per category 1-8, plus category 10; category 9 is unit-level). Slice 1 (no network adapters) covers categories 6 and 10 only: its cases run with `offline: true` and the empty fixture bundle `tests/fixtures/empty` (no files; the runner serves it with `varstar_preflight.adapters.empty_cache`), so Gaia/VSX/SkyBoT-backed checks are honestly `NOT_CHECKED`/`OFFLINE_MISS` (or `INPUT_MISSING` where an input is absent, which takes precedence because no query is attempted). The same cases stay valid unchanged once real adapters land. Slice 2 (Gaia + VSX adapters, fixture bundles) adds categories 1, 2, 8 (target resolution: none, ambiguous, PM unknown), 7 (VSX unreachable), 9 (stale cache offline), and clean VSX negatives. Category 3 waits for `PSF_CONTAMINATION` (TP-15) and SkyBoT-backed cases for TP-17.
 - **MVP release gate:** 20–40 synthetic golden cases in CI, plus at least one real-object reference case per category 1-5 run locally; 100% expected severity match on both.
 
 ```bash

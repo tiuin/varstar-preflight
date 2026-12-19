@@ -1,0 +1,24 @@
+id: target_pm_unknown_001
+tp_id: TP-27
+description: >
+  Category 8. The nearest Gaia source is a 2-parameter solution without
+  proper motion: no VSX match is found, but without a motion older VSX
+  positions could lie elsewhere, so VSX_CROSSMATCH warns.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 45.5
+  dec: 60.25
+  max_mag: 18.9
+  min_mag: 19.6
+  range_band: CV
+  variability_type: UG
+  variability_kind: aperiodic
+  offline: true
+fixture_bundle: tests/fixtures/target_pm_unknown
+expected:
+  VSX_CROSSMATCH: {severity: WARN, metrics: {pm_mas_yr: null, high_pm: null}}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: WARN

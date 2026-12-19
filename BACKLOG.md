@@ -54,7 +54,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ### 6. Testing & CI
 - [ ] **TP-26:** Unit tests + AST module-boundary check (all rules in `AGENTS.md`) + socket-disable in pytest config; boundary test landed with TP-01 (`tests/unit/test_module_boundaries.py`); socket-disable landed with TP-02 (`tests/unit/test_socket_guard.py`)
-- [ ] **TP-27:** Offline synthetic golden test set (20–40 cases; every `manifest.json` has `synthetic: true`; test enforcing synthetic-only fixtures). Runner, bundle checks, and 6 slice-1 cases (categories 4/6/7 offline, 10) landed; fixture-backed services follow with slice 2
+- [ ] **TP-27:** Offline synthetic golden test set (20–40 cases; every `manifest.json` has `synthetic: true`; test enforcing synthetic-only fixtures). Runner, bundle checks, and 6 slice-1 cases (categories 4/6/7 offline, 10) landed. Slice 2 landed: `CatalogServices`, generated fixture bundles (`tests/tools/make_fixtures.py`, drift-tested), and 10 cases (categories 1, 2, 7, 8, 9, clean VSX negatives). Category 3 and SkyBoT cases follow TP-15/TP-17
 - [ ] **TP-44:** Real-object reference cases: `tests/real/` runner (`@pytest.mark.real_data`, skips without `VARSTAR_PREFLIGHT_REAL_DATA_DIR`, fails on checksum mismatch) and at least one case per golden category 1-5 (TESTING §6)
 - [ ] **TP-28:** Opt-in live-API smoke tests (`@pytest.mark.network`, excluded from default PR CI)
 - [ ] **TP-29:** Regression checks on frozen report outputs (schema, severities, provenance)

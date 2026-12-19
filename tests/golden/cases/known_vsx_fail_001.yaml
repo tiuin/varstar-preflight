@@ -1,0 +1,38 @@
+id: known_vsx_fail_001
+tp_id: TP-27
+description: >
+  Category 1. A complete periodic submission for a star that VSX already
+  lists 0.4 arcsec away: VSX_CROSSMATCH FAIL. The given period is twice the
+  catalog period, so PERIOD_ALIAS asks for manual review (DOUBLE).
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 187.25
+  dec: 12.5
+  max_mag: 13.1
+  min_mag: 13.55
+  range_band: V
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.7424
+  ephemeris_epoch_hjd_utc: 2460123.4567
+  offline: true
+fixture_bundle: tests/fixtures/vsx_known_fail
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+expected:
+  VSX_CROSSMATCH:
+    severity: FAIL
+    metrics:
+      vsx_name: TEST J122900.0+123000
+      vsx_period_days: {value: 0.3712, abs_tol: 1.0e-9}
+      matched_only_after_propagation: false
+      n_vsx_entries: 2
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS:
+    severity: MANUAL_REVIEW
+    metrics: {catalog_test: RUN, vsx_relation: DOUBLE}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: FAIL
+expected_exit_code: 1

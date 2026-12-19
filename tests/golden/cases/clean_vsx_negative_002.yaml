@@ -1,0 +1,27 @@
+id: clean_vsx_negative_002
+tp_id: TP-27
+description: >
+  Clean negative, periodic: no VSX match and a period that is not a trap
+  value, so PERIOD_ALIAS passes with no catalog period to compare.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 95.75
+  dec: 41.5
+  max_mag: 13.6
+  min_mag: 14.05
+  range_band: V
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.4123
+  ephemeris_epoch_hjd_utc: 2460200.1234
+  offline: true
+fixture_bundle: tests/fixtures/clean_isolated
+expected:
+  VSX_CROSSMATCH: PASS
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS:
+    severity: PASS
+    metrics: {catalog_test: NO_CATALOG_PERIOD, vsx_relation: null}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: NOT_CHECKED

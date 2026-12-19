@@ -1,0 +1,18 @@
+{
+  "description": "Isolated star with a VSX entry 9 arcsec away: within the WARN radius only (category 1, WARN).",
+  "files": {
+    "gaia.csv": "275a2d6d48e144b69337c04ea7c5059318c847ab45e7cbcf86a27377b2b9b81f",
+    "vsx.tsv": "23d68fcddc46b734e82352ce2b973a68b701bc22a1548eaa8a2076461e3651e2"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

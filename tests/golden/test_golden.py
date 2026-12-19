@@ -5,6 +5,10 @@ and asserts every check's severity, plus any ``reason_code`` and metrics it
 names; with ``expected_exit_code`` it also runs through the CLI. An error case
 asserts the ``ValueError`` and CLI exit code 2. Prose (``reason``) is never
 asserted.
+
+A bundle's recorded responses are served through the real adapters, parsers
+and cache policy (``CatalogServices``) by a read-only cache; there is no
+network, so an online query a bundle does not answer fails as unreachable.
 """
 
 from __future__ import annotations
@@ -29,16 +33,25 @@ from pydantic import (
     model_validator,
 )
 
+from tests.tools.make_fixtures import generated as generated_fixtures
 from varstar_preflight import audit, cli
-from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
+from varstar_preflight.adapters.cache import CacheEntry, CacheKey, DiskCache
+from varstar_preflight.adapters.http_client import (
+    HttpRequest,
+    HttpResponse,
+    TransportUnreachable,
+)
+from varstar_preflight.adapters.services import CatalogServices
 from varstar_preflight.config import load_config
 from varstar_preflight.models import (
     AuditInput,
     AuditReport,
+    CacheStatus,
     CheckId,
     DataServices,
     ReasonCode,
     Severity,
+    Source,
     require_utc,
 )
 
@@ -88,7 +101,8 @@ class GoldenCase(Strict):
     now_utc: datetime | None = None
     input: dict[str, Any]
     fixture_bundle: str | None = None
-    pinned_snapshots: dict[str, str] = {}
+    # release_or_snapshot every record with data from that source must carry.
+    pinned_snapshots: dict[Source, str] = {}
     expected: dict[CheckId, Severity | Expectation] | None = None
     expected_overall: Severity | None = None
     expected_error: Literal["ValueError"] | None = None
@@ -121,12 +135,28 @@ class GoldenCase(Strict):
         return self
 
 
+class RecordedResponse(Strict):
+    """A response body in the source's own format, as if fetched at a time."""
+
+    file: str
+    fetched_at_utc: datetime
+
+
 class Manifest(Strict):
     """``manifest.json`` of a fixture bundle (TESTING 5)."""
 
     synthetic: Literal[True]
     description: str
     files: dict[str, Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]]
+    responses: dict[Source, RecordedResponse] = {}
+
+    @model_validator(mode="after")
+    def _listed(self) -> Self:
+        for source, response in self.responses.items():
+            if response.file not in self.files:
+                raise ValueError(f"{source} response {response.file} is not in files")
+            require_utc(response.fetched_at_utc)
+        return self
 
 
 def load_case(path: Path) -> GoldenCase:
@@ -147,12 +177,57 @@ def load_bundle(relative: str) -> tuple[Path, Manifest]:
     return bundle, manifest
 
 
+class BundleCache(DiskCache):
+    """Read-only cache answering every query of a source with its recorded
+    response; sources without one are absent. Nothing is ever written."""
+
+    def __init__(self, entries: dict[Source, CacheEntry]) -> None:
+        super().__init__(Path("unused"))
+        self._entries = entries
+
+    def read(self, key: CacheKey) -> CacheEntry | None:
+        return self._entries.get(key.source)
+
+    def write(self, key: CacheKey, entry: CacheEntry) -> None:
+        raise AssertionError("golden fixtures are read-only")
+
+
+def no_network(
+    request: HttpRequest, headers: dict[str, str], timeout_s: float
+) -> HttpResponse:
+    raise TransportUnreachable("golden fixtures have no network")
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
 def services_for(case: GoldenCase) -> DataServices:
     assert case.fixture_bundle is not None
-    _, manifest = load_bundle(case.fixture_bundle)
-    if manifest.files:
-        raise NotImplementedError("fixture-backed services land with slice 2")
-    return EmptyOfflineCache(load_config(case.input.get("config")))
+    bundle, manifest = load_bundle(case.fixture_bundle)
+    entries = {
+        source: CacheEntry(
+            (bundle / response.file).read_text(encoding="utf-8"),
+            response.fetched_at_utc,
+        )
+        for source, response in manifest.responses.items()
+    }
+    clock = FakeClock()
+    return CatalogServices.build(
+        load_config(case.input.get("config")),
+        BundleCache(entries),
+        no_network,
+        clock=clock,
+        sleep=clock.sleep,
+        version="0.0.0",
+    )
 
 
 def cli_argv(inputs: dict[str, Any]) -> list[str]:
@@ -196,6 +271,13 @@ def assert_report(case: GoldenCase, report: AuditReport) -> None:
             assert name in finding.metrics, f"{where}: no metric {name}"
             assert_metric(f"{where} {name}", finding.metrics[name], value)
     assert report.overall_severity is case.expected_overall, case.id
+    for finding in report.findings:
+        for record in finding.provenance.sources:
+            pinned = case.pinned_snapshots.get(record.source)
+            if pinned is not None and record.cache_status is not CacheStatus.MISS:
+                assert record.release_or_snapshot == pinned, (
+                    f"{case.id} {finding.check_id} {record.source}"
+                )
 
 
 # --- The suite ----------------------------------------------------------------
@@ -244,6 +326,24 @@ def test_every_bundle_is_synthetic() -> None:
         if path.is_file() and path.parent not in bundles
     }
     assert not unlisted, f"fixture files outside a bundle: {sorted(unlisted)}"
+
+
+def test_bundles_match_their_generator() -> None:
+    """Bundles are generated from scene descriptions (tests/tools/make_fixtures.py)."""
+    expected = generated_fixtures()
+    committed = {
+        str(path.relative_to(FIXTURES_DIR).as_posix()): path.read_text(encoding="utf-8")
+        for path in FIXTURES_DIR.rglob("*")
+        if path.is_file()
+    }
+    assert sorted(committed) == sorted(expected), (
+        "run `.venv/bin/python -m tests.tools.make_fixtures`"
+    )
+    for relative, text in expected.items():
+        assert committed[relative] == text, (
+            f"{relative} differs from its scene: edit the scene in "
+            "tests/tools/make_fixtures.py and regenerate, never the file"
+        )
 
 
 def test_every_bundle_file_is_listed() -> None:

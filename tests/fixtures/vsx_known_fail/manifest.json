@@ -1,0 +1,18 @@
+{
+  "description": "Isolated slow-moving star with a periodic VSX entry 0.4 arcsec away (category 1, FAIL).",
+  "files": {
+    "gaia.csv": "ea6a8061e4ee7acecdc38a42afd26ad0d8813c108abb5c4228bdedd24dbc7cdf",
+    "vsx.tsv": "aebcb27b4a25708c96a645f189e58313aebe4d3770537df20f1636000dc9df78"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

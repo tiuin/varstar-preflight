@@ -1,0 +1,34 @@
+id: pm_high_001
+tp_id: TP-27
+description: >
+  Category 2. A 2 arcsec/yr star given at its J2000 position (the default
+  epoch). Gaia and a Gaia-era VSX entry place it 32 arcsec away at epoch
+  2016, beyond the WARN radius, so the entry matches only along the
+  proper-motion track. The submission itself gives no classification.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 210.5
+  dec: -33.25
+  offline: true
+fixture_bundle: tests/fixtures/pm_high
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+expected:
+  VSX_CROSSMATCH:
+    severity: FAIL
+    metrics:
+      matched_only_after_propagation: true
+      high_pm: true
+      vsx_name: TEST J140200.4-331428
+      sep_raw_arcsec: {value: 32.36, abs_tol: 0.1}
+      sep_track_arcsec: {value: 0.0, abs_tol: 0.1}
+      best_match_epoch_jyear: {value: 2016.0, abs_tol: 0.1}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS:
+    severity: WARN
+    metrics:
+      missing_fields: [magnitude_range, variability_kind, variability_type]
+expected_overall: FAIL

@@ -1,0 +1,31 @@
+id: known_vsx_warn_001
+tp_id: TP-27
+description: >
+  Category 1. A complete aperiodic submission; a VSX entry lies 9 arcsec
+  away, inside the WARN radius but not the FAIL radius.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 33.75
+  dec: -5.125
+  mean_mag: 12.3
+  mean_band: V
+  amplitude_mag: 0.4
+  amplitude_band: V
+  variability_type: SR
+  variability_kind: aperiodic
+  offline: true
+fixture_bundle: tests/fixtures/vsx_known_warn
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+expected:
+  VSX_CROSSMATCH:
+    severity: WARN
+    metrics:
+      vsx_name: TEST J021500.6-050730
+      sep_raw_arcsec: {value: 9.0, abs_tol: 0.05}
+      vsx_period_days: null
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: WARN

@@ -1,0 +1,18 @@
+{
+  "description": "Two Gaia sources 0.3 and 0.6 arcsec from the input (category 8, AMBIGUOUS).",
+  "files": {
+    "gaia.csv": "565f4d11d90ecfd408a19a17b2d1a29ab539cf5ed4c30d5a260d17a7c98509d1",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

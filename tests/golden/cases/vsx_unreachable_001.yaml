@@ -1,0 +1,27 @@
+id: vsx_unreachable_001
+tp_id: TP-27
+description: >
+  Category 7. Online audit; Gaia is cached but VSX cannot be reached:
+  VSX_CROSSMATCH is NOT_CHECKED (SERVER_ERROR), and with a period given
+  PERIOD_ALIAS is NOT_CHECKED with VSX's reason code, since the period is
+  not a trap value.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 150.125
+  dec: 2.5
+  max_mag: 14.2
+  min_mag: 14.8
+  range_band: V
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.4123
+  ephemeris_epoch_hjd_utc: 2460200.1234
+  offline: false
+fixture_bundle: tests/fixtures/vsx_unreachable
+expected:
+  VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: SERVER_ERROR}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: SERVER_ERROR}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: NOT_CHECKED

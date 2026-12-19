@@ -1,0 +1,15 @@
+#
+#   VizieR Astronomical Server (synthetic fixture, not a real response)
+#
+#Coosys	J2000:	eq_FK5 J2000
+
+#RESOURCE=yCat_000000
+#Name: B/vsx
+#Table	B_vsx_vsx:
+#Name: B/vsx/vsx
+#Title: Variable Star indeX, Version 2099-01-01 (synthetic)
+
+OID	Name	V	RAJ2000	DEJ2000	Type	l_Period	Period	u_Period
+ 	 	 	deg	deg	 	 	d	 
+--------	------------------------------	-	---------	---------	------------------------------	-	-------------------	-
+  900031	TEST J062302.6+413050         	0	 95.75000	+41.51389	EA                            	 	     2.441300000000	 

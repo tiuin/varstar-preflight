@@ -110,6 +110,7 @@
       "type": "object"
     }
   },
+  "$id": "https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/varstar-preflight-profile/1.0.0.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A varstar-preflight requirements profile (TOML, read through the JSON data model): varstar-preflight's versioned reading of what a VSX submission needs. Generated from varstar_preflight.config.RequirementsProfile; do not edit. Field names must be audit input names (SPEC.md section 3.2, COMPLETENESS).",

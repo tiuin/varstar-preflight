@@ -733,6 +733,7 @@
       "type": "string"
     }
   },
+  "$id": "https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/varstar-preflight-report/2.0.0.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A varstar-preflight report. Generated from varstar_preflight.models.AuditReport; do not edit. Rules across fields (one finding per check in order, severity and reason_code contracts, citations) are in SPEC.md sections 3 and 4.",

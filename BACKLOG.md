@@ -33,7 +33,6 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [x] **TP-53:** Real data services as the `audit()`/CLI default (disk cache in the SPEC §5 location, `UrllibTransport`, TP-52 safeguards), offline by default: network access only with an explicit `--online` flag (`offline=False` in the library; `offline` now defaults to true, folded into the unreleased schema 2.0.0); the terminal summary names the services contacted. Landed as `CatalogServices.for_user`, the `audit()` default.
 - [x] **TP-55:** Read-only guarantee, made explicit and enforced: SPEC §1 states permanently that varstar-preflight never submits, uploads, logs in or acts for the user (it was only an MVP non-goal); `UrllibTransport` refuses any host but `ALLOWED_HOSTS` (Gaia TAP, VizieR, SkyBoT), plain HTTP, and redirects leaving them; tests cover each.
 - [x] **TP-56:** Mirrors first, for every service: `config.KNOWN_HOSTS` lists each service's main server and verified official HTTPS mirrors (VSX: VizieR at CfA, then CDS; Gaia and SkyBoT have none known), `mirrors.<source>` orders them (unknown or repeated hosts rejected); `PoliteClient.fetch_first` asks them in order within one time budget (one attempt per host, full retries on the last) and moves on after a failure or unparseable answer; cool-downs are per host and remember when a host started failing; after a day of failures the reason asks the user to report the host as an issue. The VSX release names the answering mirror. IUCAA and INASAN VizieR (HTTPS) did not answer on 2026-12-19: re-check before adding them.
-- [ ] **TP-57:** Gaia DR3 from other data centres (e.g. GAVO TAP, VizieR `I/355`) as mirrors of the ESA archive, after checking they serve the same columns and precision; needs a per-host query dialect.
 - [x] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
 
 ### 3. Core Checks
@@ -47,15 +46,12 @@ Items are ordered for a thin-vertical-slice path to MVP.
 ### 4. Report System
 - [x] **TP-19:** Versioned `AuditReport` schema + JSON serialization/deserialization
 - [x] **TP-20:** Human-readable terminal summary with mandatory disclaimer
-- [ ] **TP-21:** Optional short remark text for the VSX remarks field, rescoped 2026-12-19: only facts the form fields cannot hold, in the moderators' style (VSX FAQ example: "ASAS-3 magnitudes contaminated by GSC 00000-00000 (V= 14.5; sep. 17\"). Range has been corrected."), never varstar-preflight output or method explanations (VSX forum post 2026-07-27; VSX blog post 2026-11-24: verbose AI-written remarks are a main moderation burden). The report itself stays for the submitter, not for VSX
 - [x] **TP-22:** Enforce conservative severity rules (`MANUAL_REVIEW`, `WARN`, `NOT_CHECKED` over silent `PASS`)
 - [x] **TP-50:** Versioned contract artifacts, one source of truth each: JSON Schemas (2020-12) generated from the models into `schemas/<format>/<MAJOR.MINOR.PATCH>.schema.json` for `varstar-preflight-input`, `varstar-preflight-report` and `varstar-preflight-profile`, every file pinned by SHA-256 (`tests/unit/test_schemas.py`; generator `tests/tools/write_schemas.py`); the requirements profile as packaged dated TOML (`src/varstar_preflight/profiles/requirements-2026-12-19-draft.toml`) read by `COMPLETENESS`, reviewed profiles immutable; SPEC links instead of restating; AGENTS.md "Validity: One Source Each"; `.gitattributes` keeps pinned files LF. No new dependencies
-- [ ] **TP-51:** Publish the schemas at permanent URLs before the first release: choose the URL scheme (GitHub Pages `https://tiuin.github.io/varstar-preflight/schemas/...` directly, or behind a persistent redirect such as `https://w3id.org/varstar-preflight/...` so a repo rename or move does not break them), set each schema's `$id`, decide whether reports carry `$schema` (adding the key is a schema change, free only before release), and publish `schemas/` from CI (GitHub Pages)
+- [x] **TP-51:** Publish the schemas at permanent URLs before the first release. Decided 2026-12-19: the GitHub repository itself; each current schema's `$id` is `https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/<format>/<version>.schema.json` (if the repository moves, later versions take the new address). Reports carry no `$schema`; `schema_version` names the schema. No separate publishing step: the files resolve once the repository is public
 
-### 5. Optional Plots (`--plots`)
-- [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle (`matplotlib` in optional `plots` extra, lazy import)
+### 5. Plots (`--plots`)
 - [x] **TP-24:** Phase-folded light-curve plot (only when CSV light curve + period are provided). Landed as `varstar_preflight.plotting` (`fold`, `write_phase_plot`; Agg canvas, no pyplot, reproducible bytes), `api.write_plots`/`api.plots_available`, CLI `--plots DIR`; `matplotlib>=3.11` as the `plots` extra and in the `dev` group
-- [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 
 ### 6. Testing & CI
 - [ ] **TP-26:** Unit tests + AST module-boundary check (all rules in `AGENTS.md`) + socket-disable in pytest config; boundary test landed with TP-01 (`tests/unit/test_module_boundaries.py`); socket-disable landed with TP-02 (`tests/unit/test_socket_guard.py`)
@@ -71,15 +67,9 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ---
 
-## MVP Stretch (Only If Time Remains)
-- [ ] **TP-33:** Helper command to build/update a local VSX snapshot
-- [ ] **TP-34:** CSV batch audit mode (`varstar-preflight batch targets.csv`), caveated 2026-12-19: for vetting one's own candidate list locally only. VSX limits first-time submitters to 1 submission until approved and everyone to 5 per week (VSX guidelines I; blog post 2026-11-24), so batch output must say so and must not produce anything submission-ready in bulk
-
 ## Post-MVP (v0.2+)
-- [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `varstar_preflight.audit()`
 - [ ] **TP-36:** Expand golden set from real moderator/submitter feedback
 - [ ] **TP-37:** Refined PSF/contamination models and neighbor-query indexing
-- [ ] **TP-38:** `conda-forge` packaging
 
 ## From the VSX guidelines review (2026-12-19)
 Gaps between the VSX submission guidelines and varstar-preflight (SPEC §3.2 #5, `metrics.unchecked_requirements`; DATA_SOURCES.md lists the pages).
@@ -87,7 +77,19 @@ Gaps between the VSX submission guidelines and varstar-preflight (SPEC §3.2 #5,
 - [ ] **TP-46:** Survey magnitude limits: `WARN` when the given magnitudes fall outside the survey's useful range (guidelines V.e, e.g. ASAS-SN V 10-16.5, ZTF g/r 13-21, ATLAS c/o 11-18), with the ranges in config and cited
 - [ ] **TP-47:** Validate `variability_type` and passbands against the VSX lists ([Variability Types](https://vsx.aavso.org/index.php?view=about.vartypes), [Passbands](https://vsx.aavso.org/index.php?view=about.passbands)); note unfiltered passbands (guidelines II.b: discouraged, more evidence requested). Data terms (noted 2026-12-19, to confirm under TP-03 before shipping any list): working assumption is that using the type list is fine if AAVSO VSX is acknowledged, referenced with links, and its servers are not hammered (fetch from a mirror or ship a verified snapshot, never per-audit scraping). Unsourced guidance seen so far also suggests NASA HEASARC as a second VSX mirror and keeping discovery/reference fields intact when showing entry details; verify each against AAVSO's own pages
 - [ ] **TP-48:** Survey references: suggest the standard reference for the declared `survey` (e.g. ZTF: Masci et al. 2019, 2019PASP..131a8003M) when `references` lacks it; bibcodes taken from the survey's own pages
+
+## OPTIONAL (future)
+Mandatory is only what lints a candidate or makes the checks more accurate before submission (decided 2026-12-19). Everything below is nice to have, not needed for that, and is left for the future; an item moves back only if it turns out to affect checking accuracy.
+
+- [ ] **TP-21:** Optional short remark text for the VSX remarks field, rescoped 2026-12-19: only facts the form fields cannot hold, in the moderators' style (VSX FAQ example: "ASAS-3 magnitudes contaminated by GSC 00000-00000 (V= 14.5; sep. 17\"). Range has been corrected."), never varstar-preflight output or method explanations (VSX forum post 2026-07-27; VSX blog post 2026-11-24: verbose AI-written remarks are a main moderation burden). The report itself stays for the submitter, not for VSX
+- [ ] **TP-57:** Gaia DR3 from other data centres (e.g. GAVO TAP, VizieR `I/355`) as mirrors of the ESA archive, after checking they serve the same columns and precision; needs a per-host query dialect.
+- [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle (`matplotlib` in optional `plots` extra, lazy import)
+- [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 - [ ] **TP-49:** Plot requirements: varstar-preflight's own plots follow the guidelines (time plot with brightest at the top; phase plot for periodic stars; jpg/png/gif, never bmp or FITS: guidelines IV.d-e); then drop `light_curve_plot` from `unchecked_requirements` when a plot was produced
+- [ ] **TP-33:** Helper command to build/update a local VSX snapshot
+- [ ] **TP-34:** CSV batch audit mode (`varstar-preflight batch targets.csv`), caveated 2026-12-19: for vetting one's own candidate list locally only. VSX limits first-time submitters to 1 submission until approved and everyone to 5 per week (VSX guidelines I; blog post 2026-11-24), so batch output must say so and must not produce anything submission-ready in bulk
+- [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `varstar_preflight.audit()`
+- [ ] **TP-38:** `conda-forge` packaging
 
 ## Explicitly Deferred / Out of Scope
 - Automated variability classification

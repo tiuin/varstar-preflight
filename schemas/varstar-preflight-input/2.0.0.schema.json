@@ -61,6 +61,7 @@
       "type": "string"
     }
   },
+  "$id": "https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/varstar-preflight-input/2.0.0.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "A validated varstar-preflight audit input, as recorded in input_summary.input of every report. Generated from varstar_preflight.models.AuditInput; do not edit. Per-field types, ranges and enums are complete here. Field meanings, sexagesimal parsing, and rules across fields (one magnitude-range form, max_mag < min_mag, survey xor radius_arcsec, enabled Gaia releases) are in SPEC.md section 2.",

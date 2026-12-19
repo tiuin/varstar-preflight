@@ -26,6 +26,10 @@ from varstar_preflight.models import SCHEMA_VERSION, AuditInput, AuditReport
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS_DIR = ROOT / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
+# Where each schema is published: its file in the repository (TP-51). Should
+# the repository move, later versions get the new address; released files
+# keep theirs.
+PUBLISHED_AT = "https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/"
 
 INPUT = "varstar-preflight-input"
 REPORT = "varstar-preflight-report"
@@ -65,6 +69,7 @@ def schema_path(name: str, version: str) -> str:
 def _document(name: str, version: str, schema: dict[str, Any]) -> str:
     document = {
         "$schema": DIALECT,
+        "$id": PUBLISHED_AT + schema_path(name, version),
         **schema,
         "title": f"{name} {version}",
         "description": DESCRIPTIONS[name],

@@ -25,17 +25,19 @@ PINNED_SHA256 = {
         "3f6843baaf32c84b4137f4652102fa92c04e969fa3028501a36d6288e74c020f"
     ),
     "varstar-preflight-profile/1.0.0.schema.json": (
-        "83aa68a8918dbaa7fb1f5fdf0520179a2553e62213040952e9ad30e8db17af6a"
+        "fb590ec35492cccfc27991255f1ef52cf406380c24589eca3623661906f5b07d"
     ),
     "varstar-preflight-report/1.0.0.schema.json": (
         "441afcf9a6282edb95774209aa574c6e3e064ef229b845b84061a04a077632d3"
     ),
-    # 2.0.0: radius_arcsec at most 300 arcsec (TP-52); offline by default (TP-53).
+    # 2.0.0: radius_arcsec at most 300 arcsec (TP-52); offline by default (TP-53);
+    # $id (TP-51, as for profile 1.0.0). Input/report 1.0.0 were superseded
+    # before any release and keep no $id.
     "varstar-preflight-input/2.0.0.schema.json": (
-        "a7f9ee56c2a77f15e7703b423f3870f785b20856f0a8e680d178503438541486"
+        "6cea6901af04c2c104bcf67599af3571fee1b65c9bd0673ef76a6da367f665fe"
     ),
     "varstar-preflight-report/2.0.0.schema.json": (
-        "5b7cce39c7d9bca4e53e5339491f9b8375121e94244ab87d569c15103518a2e0"
+        "3a4261345e76a30ad642806a216ea5f72ad16eb92fb9284b87d1a2f619e1d27c"
     ),
 }
 
@@ -91,6 +93,15 @@ def test_schemas_declare_dialect_and_version() -> None:
         assert document["$schema"] == "https://json-schema.org/draft/2020-12/schema"
         name, file_name = relative.split("/")
         assert document["title"] == f"{name} {file_name.removesuffix('.schema.json')}"
+
+
+def test_current_schemas_name_their_published_address() -> None:
+    """TP-51: each current schema's $id is its file in the repository."""
+    for relative in generated():
+        assert load(relative)["$id"] == (
+            "https://raw.githubusercontent.com/tiuin/varstar-preflight/main/"
+            f"schemas/{relative}"
+        )
 
 
 def input_properties() -> dict[str, dict[str, list[dict[str, object]]]]:

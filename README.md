@@ -129,15 +129,15 @@ Where a service has a well-known official mirror, it is asked first, to spare th
 
 VSX, Gaia, and SkyBoT data remain under their providers' own terms and citation requirements, not under this project's license. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE). This repository contains no catalog data: tests use synthetic data, and checks against real stars are kept outside the repository.
 
-### Contributing to this project
+## Contributing to this project
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## In honour of the pioneers
+## In honor of the pioneers
 
 This project stands on the work of the many people and organizations who made variable stars a science:
 
 - **[Friedrich Wilhelm Argelander](https://en.wikipedia.org/wiki/Friedrich_Wilhelm_Argelander)** (1799-1875), who compiled the Bonner Durchmusterung, devised the step method for estimating a variable star's brightness by eye, and began the letter scheme (R, S, T, ...) still used to name variable stars.
-- **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Her careful work with variable stars was part of the inspiration for this hobbyist project.
+- **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Reading about her careful work with variable stars was part of the inspiration for this hobbyist project.
 - And many others since...  see Data Sources above.
 ## License
 

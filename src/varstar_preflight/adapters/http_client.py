@@ -236,6 +236,35 @@ class RetrySettings:
         )
 
 
+_NO_TIME_LEFT = "no time left in the query budget"
+
+
+@dataclass(frozen=True)
+class _Failure:
+    """One failed attempt: worth retrying or not, and any ``Retry-After`` (s)."""
+
+    failed: FetchFailed
+    retryable: bool
+    retry_after: float | None = None
+
+    @classmethod
+    def retry(
+        cls,
+        code: ReasonCode,
+        reason: str,
+        attempts: int,
+        *,
+        retry_after: float | None = None,
+    ) -> _Failure:
+        """Timeouts, unreachable hosts, 429 and 5xx: try again if time allows."""
+        return cls(FetchFailed(code, reason, attempts), True, retry_after)
+
+    @classmethod
+    def final(cls, code: ReasonCode, reason: str, attempts: int) -> _Failure:
+        """Any other answer: retrying would get the same, so stop now."""
+        return cls(FetchFailed(code, reason, attempts), False)
+
+
 class PoliteClient:
     """Sends one source's requests under the SPEC 5 retry and spacing rules.
 
@@ -306,9 +335,7 @@ class PoliteClient:
                     return Fetched(outcome.payload, attempts)
             failures.append((host, outcome))
         if not failures:
-            return FetchFailed(
-                ReasonCode.TIMEOUT, "no time left in the query budget", attempts
-            )
+            return FetchFailed(ReasonCode.TIMEOUT, _NO_TIME_LEFT, attempts)
         reason = (
             failures[0][1].reason
             if len(failures) == 1
@@ -324,14 +351,10 @@ class PoliteClient:
         guard = self._guard
         if guard is None:
             return ""
-        now = None
+        now = guard.now_utc()
         for host in hosts:
             since = guard.failing_since(host)
-            if since is None:
-                continue
-            if now is None:
-                now = guard.now_utc()
-            if now - since >= REPORT_FAILING_HOST_AFTER:
+            if since is not None and now - since >= REPORT_FAILING_HOST_AFTER:
                 return (
                     f"; {host} has failed since {since:%Y-%m-%d %H:%M} UTC: if "
                     "this persists it may have moved or closed; please report "
@@ -363,8 +386,7 @@ class PoliteClient:
         host = _host(request.url)
         start = self._clock()
         attempts = 0
-        last = FetchFailed(ReasonCode.TIMEOUT, "no attempt was made", 0)
-        retry_after: float | None = None
+        last: _Failure | None = None
         while True:
             self._space_requests()
             remaining = budget - (self._clock() - start)
@@ -375,62 +397,33 @@ class PoliteClient:
                 refusal = self._guard.admit(host, max_wait_s=remaining)
                 if refusal is not None:
                     logger.warning("%s: %s", name, refusal)
-                    if attempts == 0:
+                    if last is None:
                         return FetchFailed(ReasonCode.RATE_LIMITED, refusal, 0)
                     break
                 remaining = budget - (self._clock() - start)
                 if remaining <= 0:
                     break
-            timeout = min(settings.timeout_s, remaining)
             attempts += 1
             self._last_request_at = self._clock()
             logger.debug(
                 "%s: attempt %d %s %s", name, attempts, request.method, request.url
             )
-            retry_after = None
-            try:
-                response = self._transport(request, self._headers, timeout)
-            except TransportTimeout as exc:
-                last = FetchFailed(
-                    ReasonCode.TIMEOUT, f"{name} timed out: {exc}", attempts
-                )
-            except TransportUnreachable as exc:
-                last = FetchFailed(
-                    ReasonCode.SERVER_ERROR, f"{name} unreachable: {exc}", attempts
-                )
-            else:
-                status = response.status
-                if 200 <= status < 300:
-                    decoded = self._decoded(host, response, attempts)
-                    if isinstance(decoded, Fetched) and self._guard is not None:
-                        self._guard.record_success(host)
-                    return decoded
-                if status == 429:
-                    last = FetchFailed(
-                        ReasonCode.RATE_LIMITED,
-                        f"{name} rate limit (HTTP 429)",
-                        attempts,
-                    )
-                    retry_after = _retry_after_s(response.headers)
-                elif 500 <= status < 600:
-                    last = FetchFailed(
-                        ReasonCode.SERVER_ERROR, f"{name} HTTP {status}", attempts
-                    )
-                else:
-                    logger.error("%s: HTTP %d, not retried", name, status)
-                    failed = FetchFailed(
-                        ReasonCode.BAD_RESPONSE,
-                        f"{name} answered HTTP {status}",
-                        attempts,
-                    )
-                    self._cool_down(host, failed, None)
-                    return failed
-            logger.info("%s: attempt %d failed: %s", name, attempts, last.reason)
+            sent = self._send_once(
+                request, min(settings.timeout_s, remaining), attempts
+            )
+            if isinstance(sent, Fetched):
+                if self._guard is not None:
+                    self._guard.record_success(host)
+                return sent
+            last = sent
+            if not last.retryable:
+                break
+            logger.info("%s: attempt %d failed: %s", name, attempts, last.failed.reason)
             if attempts >= limit:
                 break
             delay = settings.backoff_base_s * 2 ** (attempts - 1)
-            if retry_after is not None:
-                delay = max(delay, retry_after)
+            if last.retry_after is not None:
+                delay = max(delay, last.retry_after)
             left = budget - (self._clock() - start)
             if delay >= left:
                 logger.warning(
@@ -441,12 +434,49 @@ class PoliteClient:
                 )
                 break
             self._sleep(delay)
-        if attempts == 0:
-            return FetchFailed(
-                ReasonCode.TIMEOUT, "no time left in the query budget", 0
+        if last is None:
+            return FetchFailed(ReasonCode.TIMEOUT, _NO_TIME_LEFT, 0)
+        # The one place a failed fetch rests its host (fetch_first also rests
+        # a host whose answer arrived but could not be parsed).
+        self._cool_down(host, last.failed, last.retry_after)
+        return last.failed
+
+    def _send_once(
+        self, request: HttpRequest, timeout_s: float, attempts: int
+    ) -> Fetched | _Failure:
+        """Send ``request`` once and classify the answer (module docstring).
+
+        ``attempts`` counts this one; it is recorded in the result.
+        """
+        name = self.source.value
+        try:
+            response = self._transport(request, self._headers, timeout_s)
+        except TransportTimeout as exc:
+            return _Failure.retry(
+                ReasonCode.TIMEOUT, f"{name} timed out: {exc}", attempts
             )
-        self._cool_down(host, last, retry_after)
-        return FetchFailed(last.reason_code, last.reason, attempts)
+        except TransportUnreachable as exc:
+            return _Failure.retry(
+                ReasonCode.SERVER_ERROR, f"{name} unreachable: {exc}", attempts
+            )
+        status = response.status
+        if 200 <= status < 300:
+            return self._decoded(response, attempts)
+        if status == 429:
+            return _Failure.retry(
+                ReasonCode.RATE_LIMITED,
+                f"{name} rate limit (HTTP 429)",
+                attempts,
+                retry_after=_retry_after_s(response.headers),
+            )
+        if 500 <= status < 600:
+            return _Failure.retry(
+                ReasonCode.SERVER_ERROR, f"{name} HTTP {status}", attempts
+            )
+        logger.error("%s: HTTP %d, not retried", name, status)
+        return _Failure.final(
+            ReasonCode.BAD_RESPONSE, f"{name} answered HTTP {status}", attempts
+        )
 
     def _cool_down(
         self, host: str, failure: FetchFailed, retry_after: float | None
@@ -471,9 +501,7 @@ class PoliteClient:
         if wait > 0:
             self._sleep(wait)
 
-    def _decoded(
-        self, host: str, response: HttpResponse, attempts: int
-    ) -> Fetched | FetchFailed:
+    def _decoded(self, response: HttpResponse, attempts: int) -> Fetched | _Failure:
         message = email.message.Message()
         message["content-type"] = response.headers.get("content-type", "")
         charset = message.get_content_charset() or "utf-8"
@@ -482,13 +510,11 @@ class PoliteClient:
         except (LookupError, UnicodeDecodeError) as exc:
             name = self.source.value
             logger.error("%s: undecodable body (%s): %s", name, charset, exc)
-            failed = FetchFailed(
+            return _Failure.final(
                 ReasonCode.BAD_RESPONSE,
                 f"{name} response is not valid {charset} text",
                 attempts,
             )
-            self._cool_down(host, failed, None)
-            return failed
 
 
 def _host(url: str) -> str:

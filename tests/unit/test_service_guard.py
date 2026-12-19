@@ -17,8 +17,9 @@ from urllib.parse import urlsplit
 
 import pytest
 
-from tests.unit.test_catalog_adapters import CONFIG, ONLINE
-from tests.unit.test_http_client import (
+from tests.fakes import (
+    CONFIG,
+    ONLINE,
     REQUEST,
     FakeClock,
     ScriptedTransport,

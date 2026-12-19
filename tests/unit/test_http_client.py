@@ -11,11 +11,10 @@ import io
 import urllib.error
 import urllib.request
 import urllib.response
-from collections.abc import Mapping
-from dataclasses import dataclass, field
 
 import pytest
 
+from tests.fakes import REQUEST, FakeClock, ScriptedTransport, Step, ok, status
 from varstar_preflight.adapters.cache import Fetched, FetchFailed
 from varstar_preflight.adapters.http_client import (
     HttpRequest,
@@ -38,61 +37,7 @@ SETTINGS = RetrySettings(
     total_budget_s=100.0,
     min_request_interval_s=0.0,
 )
-REQUEST = HttpRequest("GET", "https://tap.example.invalid/sync", (("q", "1"),))
 EXPECTED_UA = "varstar-preflight/9.9.9 (+https://github.com/tiuin/varstar-preflight)"
-
-
-class FakeClock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-        self.sleeps: list[float] = []
-
-    def __call__(self) -> float:
-        return self.now
-
-    def sleep(self, seconds: float) -> None:
-        assert seconds > 0
-        self.sleeps.append(seconds)
-        self.now += seconds
-
-
-Step = HttpResponse | Exception
-
-
-@dataclass
-class Sent:
-    request: HttpRequest
-    at: float
-    headers: Mapping[str, str]
-    timeout_s: float
-
-
-@dataclass
-class ScriptedTransport:
-    """Plays back responses/exceptions; each takes ``duration_s`` of fake time."""
-
-    clock: FakeClock
-    steps: list[Step]
-    duration_s: float = 0.0
-    sent: list[Sent] = field(default_factory=list)
-
-    def __call__(
-        self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
-    ) -> HttpResponse:
-        self.sent.append(Sent(request, self.clock.now, dict(headers), timeout_s))
-        self.clock.now += self.duration_s
-        step = self.steps.pop(0)
-        if isinstance(step, Exception):
-            raise step
-        return step
-
-
-def ok(text: str = "rows", headers: Mapping[str, str] | None = None) -> HttpResponse:
-    return HttpResponse(200, headers or {}, text.encode("utf-8"))
-
-
-def status(code: int, headers: Mapping[str, str] | None = None) -> HttpResponse:
-    return HttpResponse(code, headers or {}, b"")
 
 
 def run(

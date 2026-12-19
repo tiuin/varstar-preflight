@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.unit.test_report_models import NOW, default_findings, report
+from tests.fakes import NOW, default_findings, report
 from varstar_preflight.models import ParameterValue, Source
 from varstar_preflight.provenance import (
     canonical_parameters,

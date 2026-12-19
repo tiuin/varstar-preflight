@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
 
+from tests.fakes import citations, default_findings, finding, record, report
 from varstar_preflight.models import (
     DISCLAIMER,
     SCHEMA_VERSION,
@@ -16,7 +17,6 @@ from varstar_preflight.models import (
     AuditReport,
     CacheStatus,
     CheckId,
-    Citation,
     Finding,
     InputSummary,
     Provenance,
@@ -30,106 +30,7 @@ from varstar_preflight.models import (
     worst,
 )
 
-NOW = datetime(2026, 12, 1, tzinfo=UTC)
-HASH = "a" * 64
 S = Severity
-
-
-def record(
-    source: Source = Source.VSX,
-    cache_status: CacheStatus = CacheStatus.HIT,
-    attempts: int = 0,
-) -> SourceRecord:
-    return SourceRecord(
-        source=source,
-        release_or_snapshot="synthetic-v1",
-        query_timestamp_utc=NOW,
-        cache_status=cache_status,
-        attempts=attempts,
-        parameters={"radius_arcsec": 30.0},
-    )
-
-
-def finding(
-    check_id: CheckId,
-    severity: Severity = S.PASS,
-    *,
-    reason: str | None = None,
-    reason_code: ReasonCode | None = None,
-    sources: tuple[SourceRecord, ...] = (),
-    metrics: dict[str, Any] | None = None,
-) -> Finding:
-    return Finding(
-        check_id=check_id,
-        severity=severity,
-        summary=f"{check_id} {severity}",
-        reason=reason,
-        reason_code=reason_code,
-        metrics=metrics if metrics is not None else {},
-        provenance=Provenance(thresholds={"x_arcsec": 1.0}, sources=sources),
-    )
-
-
-def default_findings() -> dict[CheckId, Finding]:
-    return {
-        CheckId.VSX_CROSSMATCH: finding(
-            CheckId.VSX_CROSSMATCH,
-            reason="no match in mirror release synthetic-v1",
-            sources=(record(Source.GAIA), record(Source.VSX)),
-            metrics={"sep_raw_arcsec": None, "high_pm": False},
-        ),
-        CheckId.PSF_CONTAMINATION: finding(
-            CheckId.PSF_CONTAMINATION, sources=(record(Source.GAIA),)
-        ),
-        CheckId.PERIOD_ALIAS: finding(
-            CheckId.PERIOD_ALIAS,
-            S.NOT_CHECKED,
-            reason="no period given",
-            reason_code=ReasonCode.INPUT_MISSING,
-        ),
-        CheckId.SSO_SKYBOT: finding(
-            CheckId.SSO_SKYBOT,
-            S.NOT_CHECKED,
-            reason="no peak epoch given",
-            reason_code=ReasonCode.INPUT_MISSING,
-        ),
-        CheckId.SURVEY_MAG_LIMITS: finding(
-            CheckId.SURVEY_MAG_LIMITS,
-            reason="g 14-15 is within ZTF g/r 13-21 mag",
-            metrics={"survey": "ZTF", "too_bright": False, "too_faint": False},
-        ),
-        CheckId.COMPLETENESS: finding(
-            CheckId.COMPLETENESS,
-            S.WARN,
-            reason="missing fields",
-            metrics={"missing_fields": ("magnitude_range", "variability_type")},
-        ),
-    }
-
-
-def citations(*sources: Source) -> tuple[Citation, ...]:
-    return tuple(
-        Citation(source=s, acknowledgment=f"thanks {s}", terms=f"terms of {s}")
-        for s in sources
-    )
-
-
-def report(**changes: Any) -> AuditReport:
-    audit_input = AuditInput.from_user(ra=123.456, dec=-45.678, survey="ZTF")
-    fields: dict[str, Any] = {
-        "tool_version": "0.1.0.dev0",
-        "config_hash": HASH,
-        "generated_at_utc": NOW,
-        "offline_mode": True,
-        "overall_severity": S.WARN,
-        "input_summary": InputSummary.of(
-            audit_input, TargetSummary(status=TargetStatus.RESOLVED, source_id=42)
-        ),
-        "findings": tuple(default_findings().values()),
-        "citations": citations(Source.GAIA, Source.VSX),
-    }
-    fields.update(changes)
-    return AuditReport(**fields)
 
 
 # --- severity order and helpers -------------------------------------------

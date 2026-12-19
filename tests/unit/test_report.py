@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.unit.test_report_models import report
+from tests.fakes import report
 from varstar_preflight.models import DISCLAIMER, CheckId
 from varstar_preflight.report import WIDTH, format_summary
 

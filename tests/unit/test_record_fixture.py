@@ -8,49 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
+from tests.fakes import BUNDLE, FILES, NOTE, BundleTransport
 from tests.tools import record_fixture
-from varstar_preflight.adapters.http_client import HttpRequest, HttpResponse
 from varstar_preflight.models import Severity
 
 ROOT = Path(__file__).resolve().parents[2]
-BUNDLE = ROOT / "tests" / "fixtures" / "clean_all"
-FILES = {"gaia": "gaia.csv", "vsx": "vsx.tsv", "skybot": "skybot.txt"}
-
-NOTE: dict[str, Any] = {
-    "id": "real_clean_001",
-    "description": "Clean negative (recorder test)",
-    "object": "TEST J220300.00-623000.0",
-    "input": {
-        "ra": 330.75,
-        "dec": -62.5,
-        "peak_epoch_mjd_utc": 61000.25,
-        "radius_arcsec": 30.0,
-    },
-    "expected_overall": "PASS",
-}
-
-
-class BundleTransport:
-    """Answers each service with the bundle's recorded body."""
-
-    def __init__(self) -> None:
-        self.requests: list[HttpRequest] = []
-
-    def __call__(
-        self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
-    ) -> HttpResponse:
-        self.requests.append(request)
-        host = request.url.split("/")[2]
-        source = record_fixture.HOST_SOURCE[host].value
-        body = (BUNDLE / FILES[source]).read_bytes()
-        return HttpResponse(200 if body else 204, {}, body)
 
 
 def write_note(directory: Path, **changes: Any) -> Path:

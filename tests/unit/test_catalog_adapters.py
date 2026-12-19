@@ -8,47 +8,41 @@ fake clock; no socket is opened.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypeVar
 from urllib.parse import urlsplit
 
 import pytest
 
-from tests.unit.test_http_client import FakeClock, ScriptedTransport, Step
+from tests.fakes import (
+    CONFIG,
+    OFFLINE,
+    ONLINE,
+    client,
+    ok,
+    rows,
+    unavailable,
+)
 from varstar_preflight.adapters import gaia as gaia_module
 from varstar_preflight.adapters.cache import DiskCache, ResponseError
 from varstar_preflight.adapters.gaia import GaiaAdapter, parse_gaia_csv
 from varstar_preflight.adapters.http_client import (
     HttpResponse,
-    PoliteClient,
-    RetrySettings,
 )
 from varstar_preflight.adapters.vsx import VsxAdapter, parse_vsx_tsv
 from varstar_preflight.config import load_config
 from varstar_preflight.models import (
     CacheStatus,
-    CatalogResult,
     GaiaRelease,
     GaiaSource,
-    QueryContext,
     ReasonCode,
     Source,
-    Unavailable,
     VsxEntry,
 )
-
-CONFIG = load_config(None)
 
 
 def host_of(url: str) -> str | None:
     return urlsplit(url).hostname
 
-
-NOW = datetime(2026, 12, 1, tzinfo=UTC)
-RowT = TypeVar("RowT")
-ONLINE = QueryContext(now=NOW, offline=False)
-OFFLINE = QueryContext(now=NOW, offline=True)
 
 VSX_HEAD = (
     "#\n#   VizieR Astronomical Server (synthetic)\n#\n"
@@ -75,35 +69,6 @@ ROW_FLAGGED = (
     "      12\tMOCK_OBJ_001\t1\t123.45000\t+12.58000\tUGSS:\t(\t 30.000000000000\t)"
 )
 ROW_NO_PERIOD = "      13\tMOCK_OBJ_002\t2\t359.99999\t-89.99990\t\t \t \t "
-
-
-def ok(text: str) -> HttpResponse:
-    return HttpResponse(200, {}, text.encode("utf-8"))
-
-
-def client(source: Source, steps: list[Step]) -> tuple[PoliteClient, ScriptedTransport]:
-    clock = FakeClock()
-    transport = ScriptedTransport(clock, steps)
-    polite = PoliteClient(
-        source,
-        RetrySettings.for_source(CONFIG, source),
-        transport,
-        clock=clock,
-        sleep=clock.sleep,
-        guard=None,
-        version="0.0.0",
-    )
-    return polite, transport
-
-
-def rows(outcome: CatalogResult[RowT] | Unavailable) -> CatalogResult[RowT]:
-    assert isinstance(outcome, CatalogResult), outcome
-    return outcome
-
-
-def unavailable(outcome: object) -> Unavailable:
-    assert isinstance(outcome, Unavailable), outcome
-    return outcome
 
 
 # --- VSX parsing -------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.golden.test_golden import case_input, load_case
+from tests.golden.runner import case_input, load_case
 from tests.tools import write_examples
 
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from tests.golden.test_golden import case_input, load_case, services_for
+from tests.golden.runner import case_input, load_case, services_for
 from varstar_preflight import audit
 from varstar_preflight.provenance import tool_version
 from varstar_preflight.report import format_summary

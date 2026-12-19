@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.unit.test_report_models import default_findings, finding, report
+from tests.fakes import default_findings, finding, report
 from varstar_preflight import cli as cli_module
 from varstar_preflight.api import data_terms
 from varstar_preflight.cli import (

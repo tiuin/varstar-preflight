@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from tests.unit.test_report_models import NOW
+from tests.fakes import NOW
 from varstar_preflight.checks.completeness import (
     check_completeness,
     missing_fields,

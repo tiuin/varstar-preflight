@@ -14,10 +14,10 @@ from typing import Any
 import pytest
 import yaml
 
-from tests.golden.test_golden import assert_report
-from tests.real.test_real import load_note, replay
+from tests.fakes import NOTE, BundleTransport
+from tests.golden.runner import assert_report
+from tests.real.runner import load_note, replay
 from tests.tools import record_fixture
-from tests.unit.test_record_fixture import NOTE, BundleTransport
 
 EXPECTED: dict[str, Any] = {
     "VSX_CROSSMATCH": {"severity": "PASS", "metrics": {"n_vsx_entries": 0}},

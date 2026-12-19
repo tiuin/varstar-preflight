@@ -11,17 +11,18 @@ from pathlib import Path
 
 import pytest
 
-from tests.unit.test_catalog_adapters import (
+from tests.fakes import (
     CONFIG,
     NOW,
     OFFLINE,
     ONLINE,
+    Sent,
+    Step,
     client,
     ok,
     rows,
     unavailable,
 )
-from tests.unit.test_http_client import Sent, Step
 from varstar_preflight.adapters.cache import DiskCache, ResponseError
 from varstar_preflight.adapters.http_client import HttpResponse, TransportTimeout
 from varstar_preflight.adapters.skybot import SkybotAdapter, parse_skybot_text

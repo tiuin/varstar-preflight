@@ -8,8 +8,7 @@ from typing import Any
 
 import pytest
 
-from tests.fakes import EmptyOfflineCache
-from tests.unit.test_report_models import NOW
+from tests.fakes import NOW, EmptyOfflineCache
 from varstar_preflight import audit
 from varstar_preflight.checks.target import mjd_to_jyear, target_cone
 from varstar_preflight.config import load_config

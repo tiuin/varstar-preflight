@@ -212,6 +212,17 @@ vsx = 600.0
 gaia = 600.0
 skybot = 600.0
 
+# Hosts to query, in order (TP-56): well-known official mirrors first, the
+# service's main server last, to spare the main server. A query tries each
+# host once while others remain (the last gets the full retry policy); a
+# host that fails is rested for its cool-down while the others are used.
+# Only hosts varstar-preflight knows are allowed (SPEC 5); reorder or drop
+# them freely, e.g. to put the mirror nearest you first.
+[mirrors]
+vsx = ["vizier.cfa.harvard.edu", "vizier.cds.unistra.fr"]
+gaia = ["gea.esac.esa.int"]
+skybot = ["ssp.imcce.fr"]
+
 # Requests per service per UTC day, across all varstar-preflight processes of
 # this user; cached answers do not count. Checking one candidate takes at
 # most two. Maximum 500.

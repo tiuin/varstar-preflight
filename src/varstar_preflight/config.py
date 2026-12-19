@@ -37,6 +37,20 @@ MIN_COOLDOWN_AFTER_ERROR_S = 300.0
 MAX_DAILY_REQUEST_BUDGET = 500
 MAX_QUERY_RADIUS_ARCSEC = 600.0
 
+# Hosts each service may be queried at (TP-55, TP-56): the service's own
+# server and its well-known official mirrors, HTTPS only, each verified to
+# serve the same data in the same format. ``mirrors.<source>`` orders a
+# subset of these; nothing else is ever contacted. Adding a host is a SPEC
+# change, after checking it answers like the others.
+KNOWN_HOSTS: dict[str, tuple[str, ...]] = {
+    # VizieR mirrors listed by VizieR itself; CfA verified 2026-12-19. The
+    # HTTPS mirrors at IUCAA and INASAN did not answer that day, and the
+    # Beijing, IDIA and Tokyo mirrors are listed as plain HTTP.
+    "vsx": ("vizier.cfa.harvard.edu", "vizier.cds.unistra.fr"),
+    "gaia": ("gea.esac.esa.int",),  # the ESA Gaia archive has no mirror
+    "skybot": ("ssp.imcce.fr",),  # no SkyBoT mirror is known
+}
+
 
 class FrozenConfigModel(BaseModel):
     """Immutable, no type coercion, no unknown keys, no NaN or infinity."""
@@ -150,6 +164,7 @@ class Config(FrozenConfigModel):
     cooldown_after_rate_limit_s: PerSource[Positive]
     cooldown_after_error_s: PerSource[Positive]
     daily_request_budget: PerSource[PositiveInt]
+    mirrors: PerSource[Annotated[tuple[str, ...], Field(min_length=1)]]
     allow_stale_offline: bool
     cache_coord_precision_deg: Positive
 
@@ -235,6 +250,16 @@ class Config(FrozenConfigModel):
             )
         for key, radius in radii.items():
             at_most(key, radius, MAX_QUERY_RADIUS_ARCSEC, '"')
+        for source in PerSource.model_fields:
+            hosts = self.mirrors.get(source)
+            unknown = [host for host in hosts if host not in KNOWN_HOSTS[source]]
+            if unknown:
+                problems.append(
+                    f"mirrors.{source} has unknown host(s) {', '.join(unknown)}; "
+                    f"known: {', '.join(KNOWN_HOSTS[source])}"
+                )
+            if len(set(hosts)) != len(hosts):
+                problems.append(f"mirrors.{source} lists a host twice")
         if problems:
             raise ValueError(
                 "configuration outside the service limits varstar-preflight "

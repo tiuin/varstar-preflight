@@ -18,7 +18,8 @@ raises for network trouble. Policy:
   every query that fails for good starts a cool-down for its service: a 429
   ``cooldown_after_rate_limit_s`` (or ``Retry-After`` if longer), anything
   else (other 4xx, 5xx, timeouts, unreachable, undecodable or, through
-  ``report_unusable``, unparseable answers) ``cooldown_after_error_s``;
+  ``fetch_first``, unparseable answers) ``cooldown_after_error_s``; cool-downs
+  are per host, so a service's other mirrors are still tried (TP-56);
 - every request carries the generic ``USER_AGENT`` and nothing about the
   user or machine.
 
@@ -47,14 +48,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import IO, Literal, Protocol
 
-from varstar_preflight.adapters.cache import Fetched, FetchFailed
+from varstar_preflight.adapters.cache import Fetched, FetchFailed, ResponseError
 from varstar_preflight.adapters.service_guard import ServiceGuard
-from varstar_preflight.config import Config
+from varstar_preflight.config import KNOWN_HOSTS, Config
 from varstar_preflight.models import ReasonCode, Source
 from varstar_preflight.provenance import tool_version
 
@@ -62,10 +63,14 @@ logger = logging.getLogger(__name__)
 
 PROJECT_URL = "https://github.com/tiuin/varstar-preflight"
 
-# The read-only query services, and nothing else (SPEC 1 "Read-only", SPEC 5
-# Sources): Gaia TAP at ESA, VizieR at CDS (for VSX), SkyBoT at IMCCE/LTE.
-# Adding a host here is a SPEC change; never add a submission service.
-ALLOWED_HOSTS = frozenset({"gea.esac.esa.int", "vizier.cds.unistra.fr", "ssp.imcce.fr"})
+# The read-only query services and their known mirrors, and nothing else
+# (SPEC 1 "Read-only", SPEC 5 Sources): ``config.KNOWN_HOSTS``. Adding a host
+# is a SPEC change; never add a submission service.
+ALLOWED_HOSTS = frozenset(host for hosts in KNOWN_HOSTS.values() for host in hosts)
+ISSUES_URL = f"{PROJECT_URL}/issues"
+# Every host of a query failed, and one has failed for at least this long
+# without answering: ask the user to report it (a mirror may have moved).
+REPORT_FAILING_HOST_AFTER = timedelta(days=1)
 
 
 def check_allowed_url(url: str) -> None:
@@ -264,32 +269,119 @@ class PoliteClient:
         }
         self._last_request_at: float | None = None
 
-    def fetch(self, request: HttpRequest) -> Fetched | FetchFailed:
+    def fetch_first(
+        self, requests: Sequence[HttpRequest], validate: Callable[[str], object]
+    ) -> Fetched | FetchFailed:
+        """The first usable answer from ``requests``, one per host (TP-56).
+
+        Hosts are tried in order, within one ``total_budget_s``. While others
+        remain a host gets one attempt; the last gets the full retry policy.
+        A host that fails, or whose answer ``validate`` rejects with
+        ``ResponseError``, is rested for its cool-down. If every host fails,
+        the reason lists each one, and asks the user to report a host that
+        has failed for over a day.
+        """
+        start = self._clock()
+        attempts = 0
+        failures: list[tuple[str, FetchFailed]] = []
+        for index, request in enumerate(requests):
+            host = _host(request.url)
+            remaining = self.settings.total_budget_s - (self._clock() - start)
+            if remaining <= 0:
+                break
+            last_host = index == len(requests) - 1
+            outcome = self.fetch(
+                request, max_attempts=None if last_host else 1, budget_s=remaining
+            )
+            attempts += outcome.attempts
+            if isinstance(outcome, Fetched):
+                try:
+                    validate(outcome.payload)
+                except ResponseError as exc:
+                    reason = f"{self.source.value} answer could not be read: {exc}"
+                    logger.error("%s: %s", host, reason)
+                    outcome = FetchFailed(ReasonCode.BAD_RESPONSE, reason, 0)
+                    self._cool_down(host, outcome, None)
+                else:
+                    return Fetched(outcome.payload, attempts)
+            failures.append((host, outcome))
+        if not failures:
+            return FetchFailed(
+                ReasonCode.TIMEOUT, "no time left in the query budget", attempts
+            )
+        reason = (
+            failures[0][1].reason
+            if len(failures) == 1
+            else "; ".join(f"{host}: {failure.reason}" for host, failure in failures)
+        )
+        return FetchFailed(
+            failures[-1][1].reason_code,
+            reason + self._report_hint([host for host, _ in failures]),
+            attempts,
+        )
+
+    def _report_hint(self, hosts: Sequence[str]) -> str:
+        guard = self._guard
+        if guard is None:
+            return ""
+        now = None
+        for host in hosts:
+            since = guard.failing_since(host)
+            if since is None:
+                continue
+            if now is None:
+                now = guard.now_utc()
+            if now - since >= REPORT_FAILING_HOST_AFTER:
+                return (
+                    f"; {host} has failed since {since:%Y-%m-%d %H:%M} UTC: if "
+                    "this persists it may have moved or closed; please report "
+                    f"it at {ISSUES_URL}"
+                )
+        return ""
+
+    def fetch(
+        self,
+        request: HttpRequest,
+        *,
+        max_attempts: int | None = None,
+        budget_s: float | None = None,
+    ) -> Fetched | FetchFailed:
+        """One host's answer under the retry policy; ``max_attempts`` and
+        ``budget_s`` can only tighten the configured limits."""
         settings = self.settings
+        limit = (
+            settings.max_attempts
+            if max_attempts is None
+            else min(max_attempts, settings.max_attempts)
+        )
+        budget = (
+            settings.total_budget_s
+            if budget_s is None
+            else min(budget_s, settings.total_budget_s)
+        )
         name = self.source.value
+        host = _host(request.url)
         start = self._clock()
         attempts = 0
         last = FetchFailed(ReasonCode.TIMEOUT, "no attempt was made", 0)
         retry_after: float | None = None
         while True:
             self._space_requests()
-            remaining = settings.total_budget_s - (self._clock() - start)
-            if attempts > 0 and remaining <= 0:
+            remaining = budget - (self._clock() - start)
+            if remaining <= 0:
                 logger.warning("%s: retry budget used up after %d", name, attempts)
                 break
             if self._guard is not None:
-                refusal = self._guard.admit(max_wait_s=remaining)
+                refusal = self._guard.admit(host, max_wait_s=remaining)
                 if refusal is not None:
                     logger.warning("%s: %s", name, refusal)
                     if attempts == 0:
                         return FetchFailed(ReasonCode.RATE_LIMITED, refusal, 0)
                     break
-                remaining = settings.total_budget_s - (self._clock() - start)
-                if attempts > 0 and remaining <= 0:
+                remaining = budget - (self._clock() - start)
+                if remaining <= 0:
                     break
-            timeout = (
-                min(settings.timeout_s, remaining) if attempts else settings.timeout_s
-            )
+            timeout = min(settings.timeout_s, remaining)
             attempts += 1
             self._last_request_at = self._clock()
             logger.debug(
@@ -309,7 +401,10 @@ class PoliteClient:
             else:
                 status = response.status
                 if 200 <= status < 300:
-                    return self._decoded(response, attempts)
+                    decoded = self._decoded(host, response, attempts)
+                    if isinstance(decoded, Fetched) and self._guard is not None:
+                        self._guard.record_success(host)
+                    return decoded
                 if status == 429:
                     last = FetchFailed(
                         ReasonCode.RATE_LIMITED,
@@ -328,42 +423,44 @@ class PoliteClient:
                         f"{name} answered HTTP {status}",
                         attempts,
                     )
-                    self._cool_down(failed, None)
+                    self._cool_down(host, failed, None)
                     return failed
             logger.info("%s: attempt %d failed: %s", name, attempts, last.reason)
-            if attempts >= settings.max_attempts:
+            if attempts >= limit:
                 break
             delay = settings.backoff_base_s * 2 ** (attempts - 1)
             if retry_after is not None:
                 delay = max(delay, retry_after)
-            left = settings.total_budget_s - (self._clock() - start)
+            left = budget - (self._clock() - start)
             if delay >= left:
                 logger.warning(
                     "%s: next attempt in %.1f s would exceed the %.1f s budget",
                     name,
                     delay,
-                    settings.total_budget_s,
+                    budget,
                 )
                 break
             self._sleep(delay)
-        self._cool_down(last, retry_after)
+        if attempts == 0:
+            return FetchFailed(
+                ReasonCode.TIMEOUT, "no time left in the query budget", 0
+            )
+        self._cool_down(host, last, retry_after)
         return FetchFailed(last.reason_code, last.reason, attempts)
 
-    def _cool_down(self, failure: FetchFailed, retry_after: float | None) -> None:
-        """After a query that failed for good, rest the service (TP-52)."""
+    def _cool_down(
+        self, host: str, failure: FetchFailed, retry_after: float | None
+    ) -> None:
+        """After a query that failed for good, rest that host (TP-52, TP-56)."""
         guard = self._guard
         if guard is None:
             return
         limits = guard.limits
         if failure.reason_code is ReasonCode.RATE_LIMITED:
             seconds = max(limits.cooldown_after_rate_limit_s, retry_after or 0.0)
-            guard.cool_down(seconds, "it answered HTTP 429, too many requests")
+            guard.cool_down(host, seconds, "it answered HTTP 429, too many requests")
         else:
-            guard.cool_down(limits.cooldown_after_error_s, failure.reason)
-
-    def report_unusable(self, reason: str) -> None:
-        """A fetched answer could not be used (unparseable): rest the service."""
-        self._cool_down(FetchFailed(ReasonCode.BAD_RESPONSE, reason, 0), None)
+            guard.cool_down(host, limits.cooldown_after_error_s, failure.reason)
 
     def _space_requests(self) -> None:
         if self._last_request_at is None:
@@ -374,7 +471,9 @@ class PoliteClient:
         if wait > 0:
             self._sleep(wait)
 
-    def _decoded(self, response: HttpResponse, attempts: int) -> Fetched | FetchFailed:
+    def _decoded(
+        self, host: str, response: HttpResponse, attempts: int
+    ) -> Fetched | FetchFailed:
         message = email.message.Message()
         message["content-type"] = response.headers.get("content-type", "")
         charset = message.get_content_charset() or "utf-8"
@@ -388,8 +487,12 @@ class PoliteClient:
                 f"{name} response is not valid {charset} text",
                 attempts,
             )
-            self._cool_down(failed, None)
+            self._cool_down(host, failed, None)
             return failed
+
+
+def _host(url: str) -> str:
+    return urllib.parse.urlsplit(url).hostname or ""
 
 
 def _retry_after_s(headers: Mapping[str, str]) -> float | None:

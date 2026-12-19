@@ -21,6 +21,8 @@ Used for astrometry, proper motions, and neighbor fluxes. Checked 2026-12-18.
 
 Access service for the VSX catalogue (`B/vsx/vsx`). Checked 2026-12-18.
 
+- **Mirrors (TP-56):** queries go first to the official VizieR mirror at the Center for Astrophysics | Harvard & Smithsonian (`vizier.cfa.harvard.edu`, HTTPS; verified 2026-12-19 to serve `B/vsx/vsx` in the same format), then to CDS (`vizier.cds.unistra.fr`). The mirrors are listed on VizieR's own mirror page; the IUCAA and INASAN HTTPS mirrors did not answer on 2026-12-19, and the others are plain HTTP, so they are not used. The same CDS terms apply to data served by a mirror.
+
 - **Terms** ([CDS legal notice](https://cds.unistra.fr/legals/)): users must comply with the licence specific to each dataset, shown on that dataset's page; public-information datasets are under an open licence, ODbL, or CC-BY. Commercial use of CDS content other than the datasets requires CDS's written consent.
 - **Acknowledgment:** minimum credit "CDS/VizieR", plus the dataset's DOI if available (same page). The full recommended sentence and DOI: **to be confirmed** (the linked acknowledgment page returned 404).
 

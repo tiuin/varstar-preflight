@@ -30,7 +30,7 @@ from varstar_preflight.adapters.tabular import (
     required_float,
     required_int,
 )
-from varstar_preflight.config import Config
+from varstar_preflight.config import KNOWN_HOSTS, Config
 from varstar_preflight.models import (
     CatalogResult,
     QueryContext,
@@ -43,7 +43,13 @@ logger = logging.getLogger(__name__)
 
 VSX_CATALOG = "vizier:B/vsx/vsx"
 VIZIER_TABLE = "B/vsx/vsx"
-VIZIER_ASU_TSV_URL = "https://vizier.cds.unistra.fr/viz-bin/asu-tsv"
+VIZIER_ASU_TSV_PATH = "/viz-bin/asu-tsv"
+
+
+def endpoint(host: str) -> str:
+    """The service URL on ``host``, one of ``config.mirrors`` (TP-56)."""
+    return f"https://{host}{VIZIER_ASU_TSV_PATH}"
+
 
 COLUMNS = (
     "OID",
@@ -62,13 +68,23 @@ TABLE_MARKER = "#Table\tB_vsx_vsx:"
 VERSION_PATTERN = re.compile(r"^#Title: .*\bVersion (\d{4}-\d{2}-\d{2})\b", re.M)
 
 
-def vsx_release(text: str) -> str:
-    """``vizier:B/vsx/vsx@<table version>``, or the bare name if none is given.
+# The header names the answering server, e.g. "VizieR Astronomical Server
+# vizier.cfa.harvard.edu"; only hosts in KNOWN_HOSTS are echoed.
+SERVER_PATTERN = re.compile(r"^#\s*VizieR Astronomical Server\s+(\S+)", re.M)
 
-    VizieR may lag live VSX, so reports name the mirror release they used.
+
+def vsx_release(text: str) -> str:
+    """``vizier:B/vsx/vsx@<table version> (<mirror>)``, parts as given.
+
+    VizieR mirrors may lag live VSX and each other, so reports name the
+    mirror release they used and, when the answer says so, the mirror.
     """
     match = VERSION_PATTERN.search(text)
-    return VSX_CATALOG if match is None else f"{VSX_CATALOG}@{match.group(1)}"
+    release = VSX_CATALOG if match is None else f"{VSX_CATALOG}@{match.group(1)}"
+    server = SERVER_PATTERN.search(text)
+    if server is not None and server.group(1) in KNOWN_HOSTS["vsx"]:
+        release += f" ({server.group(1)})"
+    return release
 
 
 class VsxAdapter:
@@ -79,8 +95,6 @@ class VsxAdapter:
         cache: DiskCache,
         client: PoliteClient,
         config: Config,
-        *,
-        url: str = VIZIER_ASU_TSV_URL,
     ) -> None:
         if client.source is not Source.VSX:
             raise ValueError("the VSX adapter needs the VSX client")
@@ -88,7 +102,7 @@ class VsxAdapter:
         self._client = client
         self._policy = CachePolicy.for_source(config, Source.VSX)
         self._coord_decimals = config.cache_coord_decimals
-        self._url = url
+        self._urls = tuple(endpoint(host) for host in config.mirrors.vsx)
 
     def cone(
         self,
@@ -105,26 +119,28 @@ class VsxAdapter:
             self._coord_decimals,
         )
         params = key.parameters
-        request = HttpRequest(
-            "GET",
-            self._url,
-            (
-                ("-source", VIZIER_TABLE),
-                ("-c", f"{params['ra_deg']!r} {params['dec_deg']:+}"),
-                ("-c.rs", repr(params["radius_arcsec"])),
-                ("-out", ",".join(COLUMNS)),
-                ("-out.max", "unlimited"),
-            ),
+        requests = tuple(
+            HttpRequest(
+                "GET",
+                url,
+                (
+                    ("-source", VIZIER_TABLE),
+                    ("-c", f"{params['ra_deg']!r} {params['dec_deg']:+}"),
+                    ("-c.rs", repr(params["radius_arcsec"])),
+                    ("-out", ",".join(COLUMNS)),
+                    ("-out.max", "unlimited"),
+                ),
+            )
+            for url in self._urls
         )
         return cached_query(
             self._cache,
             context,
             key,
             self._policy,
-            lambda: self._client.fetch(request),
+            lambda: self._client.fetch_first(requests, parse_vsx_tsv),
             parse_vsx_tsv,
             vsx_release,
-            on_unusable=self._client.report_unusable,
         )
 
 

@@ -6,10 +6,13 @@ that protect the services live on disk instead: one small JSON state file per
 service under ``<cache dir>/services/``, read and updated under an exclusive
 file lock. Before each request ``ServiceGuard.admit`` checks:
 
-- a cool-down set after the service rate-limited us or failed every attempt;
-- the ``daily_request_budget`` for the current UTC day;
+- a cool-down of the host about to be asked, set after it rate-limited us or
+  a query to it failed (per host: one mirror being down does not stop the
+  others of the same service, TP-56);
+- the ``daily_request_budget`` for the current UTC day, and
 - the next free request slot (``min_request_interval_s`` after the previous
-  one, whichever process sent it), reserving it and sleeping until it.
+  one, whichever process sent it), reserving it and sleeping until it; both
+  are per service, shared by all its hosts (the stricter choice).
 
 A refused request is reported, never sent; the caller maps it to
 ``NOT_CHECKED`` (``RATE_LIMITED``). If the state cannot be read or written
@@ -25,9 +28,9 @@ import logging
 import os
 import sys
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -37,7 +40,7 @@ from varstar_preflight.models import Source
 logger = logging.getLogger(__name__)
 
 STATE_DIR = "services"
-STATE_FORMAT = 1
+STATE_FORMAT = 2  # 2: cool-downs per host (TP-56)
 
 
 @dataclass(frozen=True)
@@ -61,23 +64,39 @@ class GuardLimits:
 
 
 @dataclass(frozen=True)
+class _CoolDown:
+    """A host's rest period, and when it started failing (kept until it
+    answers again, so persistent failures can be reported)."""
+
+    until_utc: datetime
+    reason: str
+    failing_since_utc: datetime
+
+
+@dataclass(frozen=True)
 class _State:
     next_request_utc: datetime | None = None
-    cooldown_until_utc: datetime | None = None
-    cooldown_reason: str | None = None
+    cooldowns: Mapping[str, _CoolDown] = field(default_factory=dict)  # by host
     day: str | None = None
     requests: int = 0
 
     def to_json(self) -> str:
-        def stamp(value: datetime | None) -> str | None:
-            return None if value is None else value.isoformat()
-
         return json.dumps(
             {
                 "format": STATE_FORMAT,
-                "next_request_utc": stamp(self.next_request_utc),
-                "cooldown_until_utc": stamp(self.cooldown_until_utc),
-                "cooldown_reason": self.cooldown_reason,
+                "next_request_utc": (
+                    None
+                    if self.next_request_utc is None
+                    else self.next_request_utc.isoformat()
+                ),
+                "cooldowns": {
+                    host: {
+                        "until_utc": c.until_utc.isoformat(),
+                        "reason": c.reason,
+                        "failing_since_utc": c.failing_since_utc.isoformat(),
+                    }
+                    for host, c in self.cooldowns.items()
+                },
                 "day": self.day,
                 "requests": self.requests,
             },
@@ -91,24 +110,33 @@ class _State:
         if not isinstance(data, dict) or data.get("format") != STATE_FORMAT:
             raise ValueError("unknown state format")
 
-        def stamp(key: str) -> datetime | None:
-            value = data.get(key)
-            if value is None:
-                return None
+        def stamp(value: object) -> datetime:
+            if not isinstance(value, str):
+                raise ValueError(f"not a timestamp: {value!r}")
             parsed = datetime.fromisoformat(value)
             if parsed.tzinfo is None:
-                raise ValueError(f"{key} has no time zone")
+                raise ValueError(f"{value} has no time zone")
             return parsed
 
         requests = data.get("requests", 0)
         if not isinstance(requests, int) or requests < 0:
             raise ValueError("requests must be a non-negative integer")
-        reason = data.get("cooldown_reason")
+        raw = data.get("cooldowns", {})
+        if not isinstance(raw, dict):
+            raise ValueError("cooldowns must be an object")
+        cooldowns = {
+            str(host): _CoolDown(
+                stamp(entry["until_utc"]),
+                str(entry["reason"]),
+                stamp(entry["failing_since_utc"]),
+            )
+            for host, entry in raw.items()
+        }
         day = data.get("day")
+        next_request = data.get("next_request_utc")
         return cls(
-            next_request_utc=stamp("next_request_utc"),
-            cooldown_until_utc=stamp("cooldown_until_utc"),
-            cooldown_reason=reason if isinstance(reason, str) else None,
+            next_request_utc=None if next_request is None else stamp(next_request),
+            cooldowns=cooldowns,
             day=day if isinstance(day, str) else None,
             requests=requests,
         )
@@ -133,24 +161,25 @@ class ServiceGuard:
         self._now = now
         self._sleep = sleep
 
-    def admit(self, *, max_wait_s: float) -> str | None:
-        """Reserve the next request slot and wait for it; ``None`` means send.
+    def admit(self, host: str, *, max_wait_s: float) -> str | None:
+        """Reserve the next request slot for ``host`` and wait for it;
+        ``None`` means send.
 
-        Otherwise returns why the request must not be sent: a cool-down, the
-        daily budget, a slot later than ``max_wait_s`` from now, or a state
-        file that cannot be used.
+        Otherwise returns why the request must not be sent: a cool-down of
+        ``host``, the daily budget, a slot later than ``max_wait_s`` from now,
+        or a state file that cannot be used.
         """
         name = self.source.value
         try:
             with self._locked():
-                now = self._utc_now()
+                now = self.now_utc()
                 state = self._read()
-                if state.cooldown_until_utc and state.cooldown_until_utc > now:
-                    until = state.cooldown_until_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+                cooling = state.cooldowns.get(host)
+                if cooling is not None and cooling.until_utc > now:
+                    until = cooling.until_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
                     return (
-                        f"{name} is cooling down until {until} "
-                        f"({state.cooldown_reason or 'earlier failures'}); "
-                        "no request sent"
+                        f"{name} ({host}) is cooling down until {until} "
+                        f"({cooling.reason}); no request sent"
                     )
                 today = now.date().isoformat()
                 used = state.requests if state.day == today else 0
@@ -189,25 +218,51 @@ class ServiceGuard:
             self._sleep(wait_s)
         return None
 
-    def cool_down(self, seconds: float, reason: str) -> None:
-        """Send this service nothing for ``seconds`` (extends, never shortens)."""
+    def cool_down(self, host: str, seconds: float, reason: str) -> None:
+        """Send ``host`` nothing for ``seconds`` (extends, never shortens)."""
         name = self.source.value
         try:
             with self._locked():
-                now = self._utc_now()
+                now = self.now_utc()
                 state = self._read()
                 until = now + timedelta(seconds=seconds)
-                if state.cooldown_until_utc and state.cooldown_until_utc >= until:
+                current = state.cooldowns.get(host)
+                if current is not None and current.until_utc >= until:
                     return
-                self._write(
-                    replace(state, cooldown_until_utc=until, cooldown_reason=reason)
-                )
+                since = now if current is None else current.failing_since_utc
+                cooldowns = dict(state.cooldowns)
+                cooldowns[host] = _CoolDown(until, reason, since)
+                self._write(replace(state, cooldowns=cooldowns))
         except OSError as exc:
             logger.error("%s: could not record cool-down: %s", name, exc)
             return
-        logger.warning("%s: no requests for %.0f s (%s)", name, seconds, reason)
+        logger.warning(
+            "%s: no requests to %s for %.0f s (%s)", name, host, seconds, reason
+        )
 
-    def _utc_now(self) -> datetime:
+    def record_success(self, host: str) -> None:
+        """``host`` answered: forget its failures (no write if it had none)."""
+        try:
+            with self._locked():
+                state = self._read()
+                if host not in state.cooldowns:
+                    return
+                cooldowns = {h: c for h, c in state.cooldowns.items() if h != host}
+                self._write(replace(state, cooldowns=cooldowns))
+        except OSError as exc:
+            logger.error("%s: could not record success: %s", self.source.value, exc)
+
+    def failing_since(self, host: str) -> datetime | None:
+        """When ``host`` started failing, if it has not answered since."""
+        try:
+            with self._locked():
+                current = self._read().cooldowns.get(host)
+        except OSError:
+            return None
+        return None if current is None else current.failing_since_utc
+
+    def now_utc(self) -> datetime:
+        """The injected wall clock, as an aware UTC datetime."""
         now = self._now()
         if now.tzinfo is None:
             raise ValueError("now() must return an aware UTC datetime")
@@ -220,7 +275,7 @@ class ServiceGuard:
             return _State()
         try:
             return _State.from_json(text)
-        except ValueError as exc:  # json.JSONDecodeError is a ValueError
+        except (ValueError, KeyError, TypeError) as exc:  # JSONDecodeError too
             logger.warning("ignoring unreadable %s: %s", self._state_path, exc)
             return _State()
 

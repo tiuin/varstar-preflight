@@ -38,7 +38,14 @@ from varstar_preflight.models import (
 )
 
 SKYBOT_SERVICE = "skybot"
-SKYBOT_CONESEARCH_URL = "https://ssp.imcce.fr/webservices/skybot/api/conesearch.php"
+SKYBOT_CONESEARCH_PATH = "/webservices/skybot/api/conesearch.php"
+
+
+def endpoint(host: str) -> str:
+    """The service URL on ``host``, one of ``config.mirrors`` (TP-56)."""
+    return f"https://{host}{SKYBOT_CONESEARCH_PATH}"
+
+
 MJD_TO_JD = 2400000.5
 GEOCENTRE = "500"
 # Bit mask of object kinds to return: asteroids, planets, comets.
@@ -65,8 +72,6 @@ class SkybotAdapter:
         cache: DiskCache,
         client: PoliteClient,
         config: Config,
-        *,
-        url: str = SKYBOT_CONESEARCH_URL,
     ) -> None:
         if client.source is not Source.SKYBOT:
             raise ValueError("the SkyBoT adapter needs the SkyBoT client")
@@ -74,7 +79,7 @@ class SkybotAdapter:
         self._client = client
         self._policy = CachePolicy.for_source(config, Source.SKYBOT)
         self._coord_decimals = config.cache_coord_decimals
-        self._url = url
+        self._urls = tuple(endpoint(host) for host in config.mirrors.skybot)
 
     def cone(
         self,
@@ -99,31 +104,33 @@ class SkybotAdapter:
         params = key.parameters
         assert isinstance(params["radius_arcsec"], float)
         assert isinstance(params["epoch_mjd_utc"], float)
-        request = HttpRequest(
-            "GET",
-            self._url,
-            (
-                ("-ep", repr(params["epoch_mjd_utc"] + MJD_TO_JD)),
-                ("-ra", repr(params["ra_deg"])),
-                ("-dec", repr(params["dec_deg"])),
-                ("-rd", repr(params["radius_arcsec"] / 3600.0)),
-                ("-mime", "text"),
-                ("-output", "object"),
-                ("-loc", GEOCENTRE),
-                ("-filter", "0"),
-                ("-objFilter", ALL_OBJECT_KINDS),
-                ("-refsys", "EQJ2000"),
-                ("-from", "varstar-preflight"),
-            ),
+        requests = tuple(
+            HttpRequest(
+                "GET",
+                url,
+                (
+                    ("-ep", repr(params["epoch_mjd_utc"] + MJD_TO_JD)),
+                    ("-ra", repr(params["ra_deg"])),
+                    ("-dec", repr(params["dec_deg"])),
+                    ("-rd", repr(params["radius_arcsec"] / 3600.0)),
+                    ("-mime", "text"),
+                    ("-output", "object"),
+                    ("-loc", GEOCENTRE),
+                    ("-filter", "0"),
+                    ("-objFilter", ALL_OBJECT_KINDS),
+                    ("-refsys", "EQJ2000"),
+                    ("-from", "varstar-preflight"),
+                ),
+            )
+            for url in self._urls
         )
         return cached_query(
             self._cache,
             context,
             key,
             self._policy,
-            lambda: self._client.fetch(request),
+            lambda: self._client.fetch_first(requests, parse_skybot_text),
             parse_skybot_text,
-            on_unusable=self._client.report_unusable,
         )
 
 

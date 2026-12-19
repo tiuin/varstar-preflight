@@ -10,12 +10,17 @@ from typing import Any
 
 import pytest
 
-from varstar_preflight.config import DEFAULT_CONFIG_RESOURCE, Config, load_config
+from varstar_preflight.config import (
+    DEFAULT_CONFIG_RESOURCE,
+    KNOWN_HOSTS,
+    Config,
+    load_config,
+)
 from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "34cbb8ff321c9d6dbb8df47f924ebedf449609ffc5e60a6a8d38aa55b575038c"
+PINNED_DEFAULT_HASH = "bfedb873bafa4337b5449ffa260c2c850ca5d2f8ca2d0c72776c99a93a704251"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -241,6 +246,33 @@ def test_service_limits_themselves_are_accepted(tmp_path: Path) -> None:
     config = load_config(override)
     assert config.min_request_interval_s.gaia == 5.0
     assert config.daily_request_budget.gaia == 500
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '[mirrors]\nvsx = ["vizier.example.invalid"]',
+        '[mirrors]\ngaia = ["vizier.cds.unistra.fr"]',  # another service's host
+        '[mirrors]\nvsx = ["vizier.cds.unistra.fr", "vizier.cds.unistra.fr"]',
+    ],
+)
+def test_only_known_mirrors_are_accepted(tmp_path: Path, text: str) -> None:
+    """TP-56: nothing outside KNOWN_HOSTS is ever contacted."""
+    with pytest.raises(ValueError, match="mirrors"):
+        load_config(write(tmp_path, text))
+
+
+def test_a_service_needs_a_mirror(tmp_path: Path) -> None:
+    with pytest.raises(ValueError):
+        load_config(write(tmp_path, "[mirrors]\nskybot = []"))
+
+
+def test_default_mirrors_put_the_main_server_last() -> None:
+    """Be a good citizen: a well-known mirror first, CDS VizieR as fallback."""
+    config = load_config()
+    assert config.mirrors.vsx == ("vizier.cfa.harvard.edu", "vizier.cds.unistra.fr")
+    for source, hosts in KNOWN_HOSTS.items():
+        assert set(config.mirrors.get(source)) == set(hosts)
 
 
 def test_defaults_are_stricter_than_the_limits() -> None:

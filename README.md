@@ -112,11 +112,13 @@ Every report records the catalog releases, query times, thresholds, and configur
 
 ### Network use
 
-varstar-preflight queries free public services (Gaia at ESA, VizieR at CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 s apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
+varstar-preflight queries free public services (Gaia at ESA, VizieR at CfA and CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 s apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
+
+Where a service has a well-known official mirror, it is asked first, to spare the main server: VSX goes to the VizieR mirror at CfA (Harvard), and to CDS only if CfA fails. A failing host is rested and the next one is tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues), since it may have moved or closed. You can reorder the known mirrors with the `mirrors` setting, but not add others.
 
 ### Known limits
 
-- **VSX data can lag.** VSX is read from its VizieR mirror, which may be a few days behind the live index. "No match" means no match in the mirror release named in the report.
+- **VSX data can lag.** VSX is read from VizieR, which may be a few days behind the live index. "No match" means no match in the VizieR release (and mirror) named in the report.
 - **Literature beyond VSX is not checked**, nor are plots or the variability type against the VSX type list. Every completeness result lists these as `unchecked_requirements`.
 - **Old VSX positions.** VSX does not record the epoch of each position, so the duplicate check follows the star's proper-motion track from 1990 to the Gaia epoch. Entries whose positions come from older plate catalogs can fall outside that range; widen it with the `vsx_track_epoch_range_jyear` setting.
 

@@ -39,7 +39,14 @@ from varstar_preflight.models import (
     Unavailable,
 )
 
-GAIA_TAP_SYNC_URL = "https://gea.esac.esa.int/tap-server/tap/sync"
+GAIA_TAP_SYNC_PATH = "/tap-server/tap/sync"
+
+
+def endpoint(host: str) -> str:
+    """The service URL on ``host``, one of ``config.mirrors`` (TP-56)."""
+    return f"https://{host}{GAIA_TAP_SYNC_PATH}"
+
+
 TABLES = {GaiaRelease.DR3: "gaiadr3.gaia_source"}
 COLUMNS = (
     "source_id",
@@ -78,8 +85,6 @@ class GaiaAdapter:
         cache: DiskCache,
         client: PoliteClient,
         config: Config,
-        *,
-        url: str = GAIA_TAP_SYNC_URL,
     ) -> None:
         if client.source is not Source.GAIA:
             raise ValueError("the Gaia adapter needs the Gaia client")
@@ -87,7 +92,7 @@ class GaiaAdapter:
         self._client = client
         self._policy = CachePolicy.for_source(config, Source.GAIA)
         self._coord_decimals = config.cache_coord_decimals
-        self._url = url
+        self._urls = tuple(endpoint(host) for host in config.mirrors.gaia)
 
     def cone(
         self,
@@ -114,24 +119,26 @@ class GaiaAdapter:
             _number(params["dec_deg"]),
             _number(params["radius_arcsec"]) / 3600.0,
         )
-        request = HttpRequest(
-            "POST",
-            self._url,
-            (
-                ("REQUEST", "doQuery"),
-                ("LANG", "ADQL"),
-                ("FORMAT", "csv"),
-                ("QUERY", query),
-            ),
+        requests = tuple(
+            HttpRequest(
+                "POST",
+                url,
+                (
+                    ("REQUEST", "doQuery"),
+                    ("LANG", "ADQL"),
+                    ("FORMAT", "csv"),
+                    ("QUERY", query),
+                ),
+            )
+            for url in self._urls
         )
         return cached_query(
             self._cache,
             context,
             key,
             self._policy,
-            lambda: self._client.fetch(request),
+            lambda: self._client.fetch_first(requests, parse_gaia_csv),
             parse_gaia_csv,
-            on_unusable=self._client.report_unusable,
         )
 
 

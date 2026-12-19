@@ -467,15 +467,17 @@ def test_transport_refuses_anything_but_the_query_services(url: str) -> None:
 
 
 def test_every_adapter_endpoint_is_allowed() -> None:
-    from varstar_preflight.adapters.gaia import GAIA_TAP_SYNC_URL
+    from varstar_preflight.adapters import gaia, skybot, vsx
     from varstar_preflight.adapters.http_client import ALLOWED_HOSTS, check_allowed_url
-    from varstar_preflight.adapters.skybot import SKYBOT_CONESEARCH_URL
-    from varstar_preflight.adapters.vsx import VIZIER_ASU_TSV_URL
+    from varstar_preflight.config import KNOWN_HOSTS
 
-    endpoints = (GAIA_TAP_SYNC_URL, VIZIER_ASU_TSV_URL, SKYBOT_CONESEARCH_URL)
-    for url in endpoints:
-        check_allowed_url(url)
-    assert len(ALLOWED_HOSTS) == len(endpoints)  # no host without a use
+    endpoints = {"vsx": vsx.endpoint, "gaia": gaia.endpoint, "skybot": skybot.endpoint}
+    assert set(endpoints) == set(KNOWN_HOSTS)
+    for source, hosts in KNOWN_HOSTS.items():
+        for host in hosts:
+            check_allowed_url(endpoints[source](host))
+    # no allowed host without a use
+    assert ALLOWED_HOSTS == {h for hosts in KNOWN_HOSTS.values() for h in hosts}
 
 
 class Redirecting(urllib.request.BaseHandler):

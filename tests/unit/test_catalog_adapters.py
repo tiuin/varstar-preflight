@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypeVar
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -38,6 +39,12 @@ from varstar_preflight.models import (
 )
 
 CONFIG = load_config(None)
+
+
+def host_of(url: str) -> str | None:
+    return urlsplit(url).hostname
+
+
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
 RowT = TypeVar("RowT")
 ONLINE = QueryContext(now=NOW, offline=False)
@@ -203,7 +210,8 @@ def test_vsx_request_and_record(tmp_path: Path) -> None:
     sent = dict(transport.sent[0].request.params)
     assert transport.sent[0].request.method == "GET"
     assert (
-        transport.sent[0].request.url == "https://vizier.cds.unistra.fr/viz-bin/asu-tsv"
+        transport.sent[0].request.url
+        == f"https://{CONFIG.mirrors.vsx[0]}/viz-bin/asu-tsv"
     )
     assert sent == {
         "-source": "B/vsx/vsx",
@@ -264,14 +272,61 @@ def test_vsx_offline_miss_sends_nothing(tmp_path: Path) -> None:
 
 def test_vsx_error_page_is_bad_response(tmp_path: Path) -> None:
     page = HttpResponse(404, {"content-type": "text/html"}, b"<html>unavailable</html>")
-    polite, _ = client(Source.VSX, [page])
+    polite, transport = client(Source.VSX, [page, page])
     outcome = unavailable(
         VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
             ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
         )
     )
     assert outcome.reason_code is ReasonCode.BAD_RESPONSE
-    assert outcome.record.attempts == 1
+    assert outcome.record.attempts == 2  # one per mirror
+    for host in CONFIG.mirrors.vsx:
+        assert f"{host}: vsx answered HTTP 404" in outcome.reason
+    assert [host_of(sent.request.url) for sent in transport.sent] == list(
+        CONFIG.mirrors.vsx
+    )
+
+
+def test_vsx_falls_back_to_the_next_mirror(tmp_path: Path) -> None:
+    """TP-56: an unusable answer from one mirror moves on to the next."""
+    page = ok("<html>maintenance</html>")
+    polite, transport = client(Source.VSX, [page, ok(vsx_body(ROW_PERIODIC))])
+    result = rows(
+        VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+            ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
+        )
+    )
+    assert [entry.oid for entry in result.rows] == [11]
+    assert result.record.attempts == 2
+    assert [host_of(sent.request.url) for sent in transport.sent] == list(
+        CONFIG.mirrors.vsx
+    )
+
+
+def test_vsx_release_names_a_known_mirror() -> None:
+    from varstar_preflight.adapters.vsx import vsx_release
+
+    server = "#   VizieR Astronomical Server vizier.cfa.harvard.edu\n"
+    assert vsx_release(server + vsx_body()) == (
+        "vizier:B/vsx/vsx@2099-01-01 (vizier.cfa.harvard.edu)"
+    )
+    unknown = "#   VizieR Astronomical Server vizier.example.invalid\n"
+    assert vsx_release(unknown + vsx_body()) == "vizier:B/vsx/vsx@2099-01-01"
+
+
+def test_vsx_asks_the_mirrors_in_configured_order(tmp_path: Path) -> None:
+    override = tmp_path / "order.toml"
+    override.write_text(
+        '[mirrors]\nvsx = ["vizier.cds.unistra.fr", "vizier.cfa.harvard.edu"]\n',
+        encoding="utf-8",
+    )
+    polite, transport = client(Source.VSX, [ok(vsx_body(ROW_PERIODIC))])
+    VsxAdapter(DiskCache(tmp_path / "cache"), polite, load_config(override)).cone(
+        ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
+    )
+    assert [host_of(sent.request.url) for sent in transport.sent] == [
+        "vizier.cds.unistra.fr"
+    ]
 
 
 def test_vsx_needs_the_vsx_client(tmp_path: Path) -> None:

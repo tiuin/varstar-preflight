@@ -12,6 +12,8 @@ import json
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -26,6 +28,7 @@ from tests.unit.test_http_client import (
 )
 from varstar_preflight.adapters.cache import DiskCache, Fetched, FetchFailed
 from varstar_preflight.adapters.http_client import (
+    HttpRequest,
     HttpResponse,
     PoliteClient,
     RetrySettings,
@@ -36,6 +39,7 @@ from varstar_preflight.adapters.vsx import VsxAdapter
 from varstar_preflight.models import CatalogResult, ReasonCode, Source, Unavailable
 
 START = datetime(2026, 12, 19, 23, 50, tzinfo=UTC)
+HOST = "tap.example.invalid"  # the host of REQUEST
 LIMITS = GuardLimits(
     min_request_interval_s=15.0,
     daily_request_budget=3,
@@ -71,11 +75,16 @@ def guard(
     return ServiceGuard(root, source, limits, now=Wall(clock), sleep=clock.sleep)
 
 
-def state(root: Path, source: str = "vsx") -> dict[str, object]:
-    loaded: dict[str, object] = json.loads(
+def state(root: Path, source: str = "vsx") -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads(
         (root / "services" / f"{source}.json").read_text(encoding="utf-8")
     )
     return loaded
+
+
+def cooldown(root: Path, host: str = HOST) -> dict[str, str]:
+    entry: dict[str, str] = state(root)["cooldowns"][host]
+    return entry
 
 
 # --- Spacing -----------------------------------------------------------------
@@ -84,17 +93,17 @@ def state(root: Path, source: str = "vsx") -> dict[str, object]:
 def test_requests_from_two_processes_are_spaced(tmp_path: Path) -> None:
     clock = FakeClock()
     first, second = guard(tmp_path, clock), guard(tmp_path, clock)
-    assert first.admit(max_wait_s=100.0) is None
+    assert first.admit(HOST, max_wait_s=100.0) is None
     assert clock.sleeps == []
-    assert second.admit(max_wait_s=100.0) is None
+    assert second.admit(HOST, max_wait_s=100.0) is None
     assert clock.sleeps == [15.0]
 
 
 def test_a_slot_beyond_the_budget_is_refused_and_not_reserved(tmp_path: Path) -> None:
     clock = FakeClock()
     first, second = guard(tmp_path, clock), guard(tmp_path, clock)
-    first.admit(max_wait_s=100.0)
-    refusal = second.admit(max_wait_s=10.0)
+    first.admit(HOST, max_wait_s=100.0)
+    refusal = second.admit(HOST, max_wait_s=10.0)
     assert refusal is not None and "slot is 15 s away" in refusal
     assert clock.sleeps == []
     assert state(tmp_path)["requests"] == 1
@@ -102,8 +111,8 @@ def test_a_slot_beyond_the_budget_is_refused_and_not_reserved(tmp_path: Path) ->
 
 def test_sources_are_independent(tmp_path: Path) -> None:
     clock = FakeClock()
-    guard(tmp_path, clock, Source.VSX).admit(max_wait_s=100.0)
-    assert guard(tmp_path, clock, Source.GAIA).admit(max_wait_s=100.0) is None
+    guard(tmp_path, clock, Source.VSX).admit(HOST, max_wait_s=100.0)
+    assert guard(tmp_path, clock, Source.GAIA).admit(HOST, max_wait_s=100.0) is None
     assert clock.sleeps == []
 
 
@@ -120,7 +129,7 @@ def test_concurrent_callers_never_lose_an_update(tmp_path: Path) -> None:
     def worker() -> None:
         ServiceGuard(
             tmp_path, Source.GAIA, limits, now=lambda: START, sleep=record
-        ).admit(max_wait_s=1000.0)
+        ).admit(HOST, max_wait_s=1000.0)
 
     threads = [threading.Thread(target=worker) for _ in range(12)]
     for thread in threads:
@@ -138,12 +147,12 @@ def test_daily_budget_refuses_then_resets_at_utc_midnight(tmp_path: Path) -> Non
     clock = FakeClock()
     limits = GuardLimits(15.0, 2, 1800.0, 600.0)
     vsx = guard(tmp_path, clock, limits=limits)
-    assert vsx.admit(max_wait_s=100.0) is None
-    assert vsx.admit(max_wait_s=100.0) is None
-    refusal = vsx.admit(max_wait_s=100.0)
+    assert vsx.admit(HOST, max_wait_s=100.0) is None
+    assert vsx.admit(HOST, max_wait_s=100.0) is None
+    refusal = vsx.admit(HOST, max_wait_s=100.0)
     assert refusal is not None and "daily budget of 2" in refusal
     clock.sleep(600.0)  # 23:50 + 10 min -> next UTC day
-    assert vsx.admit(max_wait_s=100.0) is None
+    assert vsx.admit(HOST, max_wait_s=100.0) is None
     assert state(tmp_path)["day"] == "2026-12-20"
 
 
@@ -153,22 +162,22 @@ def test_daily_budget_refuses_then_resets_at_utc_midnight(tmp_path: Path) -> Non
 def test_cool_down_refuses_until_it_ends(tmp_path: Path) -> None:
     clock = FakeClock()
     vsx = guard(tmp_path, clock)
-    vsx.cool_down(600.0, "it answered HTTP 503")
-    refusal = guard(tmp_path, clock).admit(max_wait_s=100.0)
+    vsx.cool_down(HOST, 600.0, "it answered HTTP 503")
+    refusal = guard(tmp_path, clock).admit(HOST, max_wait_s=100.0)
     assert refusal is not None
     assert "cooling down until 2026-12-20T00:00:00Z (it answered HTTP 503)" in refusal
     clock.sleep(600.0)
-    assert vsx.admit(max_wait_s=100.0) is None
+    assert vsx.admit(HOST, max_wait_s=100.0) is None
 
 
 def test_cool_down_is_extended_never_shortened(tmp_path: Path) -> None:
     clock = FakeClock()
     vsx = guard(tmp_path, clock)
-    vsx.cool_down(1800.0, "long")
-    vsx.cool_down(300.0, "short")
-    assert state(tmp_path)["cooldown_reason"] == "long"
-    vsx.cool_down(3600.0, "longer")
-    assert state(tmp_path)["cooldown_reason"] == "longer"
+    vsx.cool_down(HOST, 1800.0, "long")
+    vsx.cool_down(HOST, 300.0, "short")
+    assert cooldown(tmp_path)["reason"] == "long"
+    vsx.cool_down(HOST, 3600.0, "longer")
+    assert cooldown(tmp_path)["reason"] == "longer"
 
 
 # --- Robustness --------------------------------------------------------------
@@ -177,13 +186,13 @@ def test_cool_down_is_extended_never_shortened(tmp_path: Path) -> None:
 def test_unreadable_state_starts_afresh(tmp_path: Path) -> None:
     (tmp_path / "services").mkdir()
     (tmp_path / "services" / "vsx.json").write_text("{not json", encoding="utf-8")
-    assert guard(tmp_path, FakeClock()).admit(max_wait_s=100.0) is None
+    assert guard(tmp_path, FakeClock()).admit(HOST, max_wait_s=100.0) is None
     assert state(tmp_path)["requests"] == 1
 
 
 def test_unusable_state_directory_fails_closed(tmp_path: Path) -> None:
     (tmp_path / "services").write_text("a file, not a directory", encoding="utf-8")
-    refusal = guard(tmp_path, FakeClock()).admit(max_wait_s=100.0)
+    refusal = guard(tmp_path, FakeClock()).admit(HOST, max_wait_s=100.0)
     assert refusal is not None and "could not be read or updated" in refusal
 
 
@@ -192,7 +201,7 @@ def test_naive_wall_clock_is_rejected(tmp_path: Path) -> None:
         tmp_path, Source.VSX, LIMITS, now=lambda: datetime(2026, 1, 1), sleep=print
     )
     with pytest.raises(ValueError, match="aware"):
-        naive.admit(max_wait_s=1.0)
+        naive.admit(HOST, max_wait_s=1.0)
 
 
 def test_limits_come_from_config() -> None:
@@ -227,13 +236,13 @@ def failed(outcome: Fetched | FetchFailed) -> FetchFailed:
 
 
 def cooldown_s(root: Path) -> float:
-    until = datetime.fromisoformat(str(state(root)["cooldown_until_utc"]))
+    until = datetime.fromisoformat(cooldown(root)["until_utc"])
     return (until - START).total_seconds()
 
 
 def test_refused_request_is_rate_limited_and_not_sent(tmp_path: Path) -> None:
     client, transport, _ = guarded(tmp_path, [ok()])
-    guard(tmp_path, FakeClock()).cool_down(600.0, "earlier failures")
+    guard(tmp_path, FakeClock()).cool_down(HOST, 600.0, "earlier failures")
     outcome = failed(client.fetch(REQUEST))
     assert outcome.reason_code is ReasonCode.RATE_LIMITED
     assert outcome.attempts == 0
@@ -280,16 +289,73 @@ def test_any_other_failure_starts_the_error_cool_down(
 
 
 def test_unparseable_answer_starts_the_error_cool_down(tmp_path: Path) -> None:
-    client, transport, _ = guarded(tmp_path, [ok("<html>maintenance</html>")])
+    page = ok("<html>maintenance</html>")
+    client, transport, _ = guarded(tmp_path, [page, page])
     adapter = VsxAdapter(DiskCache(tmp_path / "cache"), client, CONFIG)
     outcome = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
     assert isinstance(outcome, Unavailable)
     assert outcome.reason_code is ReasonCode.BAD_RESPONSE
-    assert state(tmp_path)["cooldown_until_utc"] is not None
+    assert set(state(tmp_path)["cooldowns"]) == set(CONFIG.mirrors.vsx)
     again = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
     assert not isinstance(again, CatalogResult)
     assert again.reason_code is ReasonCode.RATE_LIMITED
-    assert len(transport.sent) == 1
+    assert len(transport.sent) == len(CONFIG.mirrors.vsx)
+
+
+# --- Mirrors (TP-56) ---------------------------------------------------------
+
+MIRROR = HttpRequest("GET", "https://mirror.example.invalid/sync", (("q", "1"),))
+
+
+def accept(text: str) -> None:
+    """A validator that accepts any answer."""
+
+
+def hosts_sent(transport: ScriptedTransport) -> list[str | None]:
+    return [urlsplit(sent.request.url).hostname for sent in transport.sent]
+
+
+def test_a_cooling_host_is_skipped_without_a_request(tmp_path: Path) -> None:
+    client, transport, clock = guarded(tmp_path, [ok()])
+    guard(tmp_path, clock).cool_down(HOST, 600.0, "it answered HTTP 503")
+    outcome = client.fetch_first([REQUEST, MIRROR], accept)
+    assert isinstance(outcome, Fetched)
+    assert hosts_sent(transport) == ["mirror.example.invalid"]
+
+
+def test_a_failed_host_hands_over_to_the_next(tmp_path: Path) -> None:
+    client, transport, _ = guarded(tmp_path, [status(503), ok()])
+    outcome = client.fetch_first([REQUEST, MIRROR], accept)
+    assert isinstance(outcome, Fetched) and outcome.attempts == 2
+    assert hosts_sent(transport) == [HOST, "mirror.example.invalid"]
+    assert set(state(tmp_path)["cooldowns"]) == {HOST}  # only the failed host
+
+
+def test_an_answer_clears_the_hosts_failures(tmp_path: Path) -> None:
+    client, _, clock = guarded(tmp_path, [ok()])
+    guard(tmp_path, clock).cool_down(HOST, 600.0, "it answered HTTP 503")
+    clock.sleep(600.0)
+    assert isinstance(client.fetch_first([REQUEST], accept), Fetched)
+    assert state(tmp_path)["cooldowns"] == {}
+
+
+def test_a_host_failing_for_a_day_is_reported(tmp_path: Path) -> None:
+    client, _, clock = guarded(tmp_path, [status(404), status(404), status(404)])
+    first = failed(client.fetch_first([REQUEST], accept))
+    assert "report" not in first.reason
+    clock.sleep(12 * 3600.0)
+    assert "report" not in failed(client.fetch_first([REQUEST], accept)).reason
+    clock.sleep(12 * 3600.0)
+    reason = failed(client.fetch_first([REQUEST], accept)).reason
+    assert f"{HOST} has failed since 2026-12-19 23:50 UTC" in reason
+    assert "https://github.com/tiuin/varstar-preflight/issues" in reason
+
+
+def test_every_host_failing_names_each_one(tmp_path: Path) -> None:
+    client, _, _ = guarded(tmp_path, [status(404), status(404)])
+    reason = failed(client.fetch_first([REQUEST, MIRROR], accept)).reason
+    assert f"{HOST}: vsx answered HTTP 404" in reason
+    assert "mirror.example.invalid: vsx answered HTTP 404" in reason
 
 
 def test_guard_must_match_the_source(tmp_path: Path) -> None:

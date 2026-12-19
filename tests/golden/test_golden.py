@@ -23,9 +23,10 @@ import functools
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any, Literal, Self
+from typing import Annotated, Any, Literal, Protocol, Self
 
 import pytest
 import yaml
@@ -283,7 +284,20 @@ def assert_metric(name: str, actual: Any, expected: Approx | ExactMetric) -> Non
         assert actual == expected and type(actual) is type(expected), name
 
 
-def assert_report(case: GoldenCase, report: AuditReport) -> None:
+class Expected(Protocol):
+    """What ``assert_report`` reads: a golden case or a real-object note."""
+
+    @property
+    def id(self) -> str: ...
+    @property
+    def expected(self) -> Mapping[CheckId, Severity | Expectation] | None: ...
+    @property
+    def expected_overall(self) -> Severity | None: ...
+    @property
+    def pinned_snapshots(self) -> Mapping[Source, str]: ...
+
+
+def assert_report(case: Expected, report: AuditReport) -> None:
     assert case.expected is not None
     for finding in report.findings:
         expected = case.expected[finding.check_id]

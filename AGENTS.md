@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Source of truth for behavior: `SPEC.md`, `TESTING.md`, `BACKLOG.md`.
-Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > `project-proposal.md` (historical). If code, tests, and SPEC disagree, stop and report the conflict; do not pick silently.
+Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md`, `docs/guide.md` > `project-proposal.md` (historical). If code, tests, and SPEC disagree, stop and report the conflict; do not pick silently.
 
 ## Module Boundaries (Forbidden Imports)
 - `varstar_preflight.cli`: may import `varstar_preflight.api`, `varstar_preflight.report`, `varstar_preflight.models`. Forbidden: `varstar_preflight.adapters.*`, `astroquery`, `requests`, `urllib`.

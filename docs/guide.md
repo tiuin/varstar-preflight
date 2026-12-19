@@ -1,0 +1,141 @@
+# varstar-preflight user guide
+
+This guide explains what varstar-preflight does and how to read its results. It sits between the [README](../README.md) (install and quick start) and the [specification](../SPEC.md) (the exact rules). Where this guide and the SPEC differ, the SPEC is right. Numbers quoted here are defaults; every one can be changed in a config file (see [Configuration](#configuration)).
+
+## Concepts
+
+varstar-preflight checks one candidate variable star before you submit it to [VSX](https://vsx.aavso.org), the AAVSO's International Variable Star Index. It reads public catalogs; it never submits anything.
+
+- **Audit:** one check of one candidate. Running the `varstar-preflight` command once, or calling `audit()` in Python once, is one audit.
+- **Input:** what you tell the tool about the candidate. Only the sky position is required. Everything else is optional, but most checks need some of it (see [What to give](#what-to-give)). Invalid input, such as a declination of 95° or a minimum brighter than the maximum, stops the audit with an error before anything is queried.
+- **Target:** the Gaia star the tool decides your position refers to. Gaia is the European Space Agency's star catalog, with precise positions, proper motions (how fast a star moves across the sky) and brightnesses. Several checks start from the target.
+- **Check:** one question the audit answers. There are six, described [below](#the-six-checks).
+- **Finding:** the answer to one check. It has:
+  - a **severity** (the verdict below);
+  - a one-line summary and a reason in plain words;
+  - the measured values (`metrics`);
+  - its **provenance**: which catalog data it used and which thresholds applied.
+- **Report:** the result of one audit: one finding per check, an overall verdict, a copy of your input, and the credits the data providers ask for (`citations`). The terminal shows a summary; `--json report.json` saves the full report.
+- **Requirements profile:** the list of fields a VSX submission must include. The `COMPLETENESS` check compares your input with it. VSX publishes no versioned list, so the profile is this project's own reading of the VSX guidelines, named by date (for example `requirements-2026-12-19-draft`).
+- **Cache:** every answer from a catalog is saved on your machine. Runs are offline unless you pass `--online`, and offline runs use only the cache (see the README's [Offline use and the cache](../README.md#offline-use-and-the-cache)).
+
+### Verdicts
+
+| Severity | Meaning | Typical action |
+| --- | --- | --- |
+| `PASS` | Nothing found. | None, but a pass is not proof: see the reason. |
+| `WARN` | Something worth a look. | Read the reason and decide. |
+| `FAIL` | A likely problem. | Resolve it before submitting. |
+| `MANUAL_REVIEW` | The tool cannot tell. | Look yourself, using the metrics and reason. |
+| `NOT_CHECKED` | The check could not run. | Read the reason code (below) and fix the cause if you can. |
+
+The overall verdict is the worst of the six, in the order `FAIL`, `MANUAL_REVIEW`, `WARN`, `NOT_CHECKED`, `PASS`. A report with any unchecked item is never overall `PASS`.
+
+A `NOT_CHECKED` finding always gives a reason code:
+
+| Reason code | Cause | What to do |
+| --- | --- | --- |
+| `INPUT_MISSING` | You did not give an input this check needs. | Give it, if you have it. |
+| `OFFLINE_MISS` | Offline, and the answer is not in the cache. | Run once with `--online`. |
+| `TIMEOUT`, `SERVER_ERROR`, `RATE_LIMITED` | The service did not answer, failed, or asked the tool to slow down. | Try again later; the tool rests a failing service for 10 to 30 minutes. |
+| `BAD_RESPONSE` | The service answered something the tool could not read. | Try later; if it persists, [open an issue](https://github.com/tiuin/varstar-preflight/issues). |
+| `STALE_DISALLOWED` | Offline, the cached answer has expired, and your config forbids using it. | Run with `--online`. |
+
+A finding built on an expired cached answer is never `PASS`: it is capped at `WARN` and says so.
+
+## The six checks
+
+The report lists them in this order. The first three share one step, finding the target.
+
+**Finding the target.** The tool queries Gaia around your position and picks the nearest star within 2″, after moving every Gaia star along its proper motion to your position's epoch (`--coord-epoch-mjd-utc`, default J2000). The outcome is shown as `Gaia target:` in the summary:
+
+- `RESOLVED`: one clear match.
+- `NONE`: no star within 2″.
+- `AMBIGUOUS`: a second star also within 1″ of your position.
+- `PM_UNKNOWN`: the match has no proper motion in Gaia.
+- `UNAVAILABLE`: Gaia could not be queried.
+
+Anything but `RESOLVED` means the first two checks cannot pass: check your position.
+
+### 1. `VSX_CROSSMATCH`: is it already in VSX?
+
+Searches VSX around your position. Stars move, and VSX does not record the epoch of each position, so for a resolved target the tool also follows the star's track from 1990 to the Gaia epoch and measures each VSX entry's distance to the nearest point on it.
+
+- `FAIL`: a VSX entry within 2″. Very likely the same star: compare with that entry before submitting.
+- `WARN`: an entry within 16″. Possibly the same star; check the entry.
+- `PASS`: no entry within 16″, and the target was resolved.
+- `MANUAL_REVIEW` or `WARN`: no match, but the target was not resolved, so a moving star's old VSX position may have been missed.
+
+Metric `matched_only_after_propagation` is true when the match was found only by following the star's motion. VSX is read through VizieR, which can lag the live index by a few days.
+
+### 2. `PSF_CONTAMINATION`: is a neighbour blending in?
+
+Survey pixels are large, so the light of nearby stars mixes with your target's. This check adds up the Gaia brightness of every neighbour within the survey's blending radius (ASAS-SN 30″, ATLAS 8″, ZTF 4″, TESS 120″), or within `--radius-arcsec` for your own data, as a ratio of the target's brightness (`flux_ratio_total`).
+
+- `FAIL`: the neighbours together are at least as bright as the target (ratio ≥ 1).
+- `WARN`: they add at least 10% (ratio ≥ 0.1), or the brightest neighbour could produce your amplitude by varying by 50% or less.
+- `MANUAL_REVIEW`: a brightness is missing in Gaia, or the target is not resolved.
+- `NOT_CHECKED` (`INPUT_MISSING`): neither `--survey` nor `--radius-arcsec` given.
+
+Blending also dilutes the amplitude you measure, so the true amplitude may be larger.
+
+### 3. `PERIOD_ALIAS`: is the period an artifact?
+
+Needs `--period-days`. Two tests, each within 0.5% of the period:
+
+- **Trap values (`WARN`):** half, once or twice a sidereal day (0.997 d) or a lunar month (29.53 d). Observing once a night or once a month makes these periods appear in data that does not have them.
+- **Against the VSX period (`MANUAL_REVIEW`):** if `VSX_CROSSMATCH` matched an entry with a period, is yours half or double it, or a daily or monthly alias of it? One of the two periods may be wrong.
+
+The metric `alias_candidates` lists the periods your signal could really have if it is an alias.
+
+### 4. `SSO_SKYBOT`: was it an asteroid?
+
+Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known solar-system objects within 30″ of your position at that moment.
+
+- `WARN`: at least one known object was there; the metric `objects` lists them with distance and magnitude.
+- `PASS`: none known. An unknown object is still possible.
+
+Use it for transients and flares; it does not apply to a regular variable.
+
+### 5. `SURVEY_MAG_LIMITS`: is the star within the survey's useful range?
+
+Needs `--survey` and a magnitude range in one of the survey's bands. Very bright stars saturate a survey's detectors; very faint ones are too noisy. Default useful ranges, from the VSX guidelines:
+
+| Survey | Bands | Range (mag) |
+| --- | --- | --- |
+| ASAS-SN | V | 10 to 16.5 |
+| ATLAS | c, o | 11 to 18 |
+| ZTF | g, r | 13 to 21 |
+| TESS | TESS | 2 to 15 |
+
+`WARN` if any part of your magnitude range falls outside. No conversion between bands is attempted: magnitudes in another band give `NOT_CHECKED`.
+
+### 6. `COMPLETENESS`: does the submission have what VSX asks for?
+
+Compares your input with the requirements profile:
+
+- Always: `--variability-type`, a magnitude range, and `--variability-kind`.
+- For a periodic star: `--period-days` and `--ephemeris-epoch-hjd-utc`.
+- For survey data: `--survey-id`, `--references`, and among the references the papers the survey asks to be cited (for example Masci et al. 2019 or Bellm et al. 2019 for ZTF).
+
+With `--lightcurve-csv`, it also checks that the light curve has at least 30 data points. `WARN` lists what is missing in `missing_fields`; this check never fails. Every finding also lists what the tool cannot check (`unchecked_requirements`): light-curve plots, the literature beyond VSX, and your variability type against the VSX type list.
+
+## What to give
+
+| Input | Flag | Used by |
+| --- | --- | --- |
+| Position (required) | `--ra`, `--dec` | all |
+| Position epoch | `--coord-epoch-mjd-utc` | finding the target |
+| Survey, or your own blending radius | `--survey`, or `--radius-arcsec` | 2, 5, 6 |
+| Magnitude range (one form) | `--max-mag --min-mag --range-band`, or `--mean-mag --mean-band --amplitude-mag --amplitude-band` | 2 (amplitude), 5, 6 |
+| Period and epoch | `--period-days`, `--ephemeris-epoch-hjd-utc` | 3, 6 |
+| Time of a single bright event | `--peak-epoch-mjd-utc` | 4 |
+| Type and kind | `--variability-type`, `--variability-kind` | 6 |
+| Survey ID and references | `--survey-id`, `--references` | 6 |
+| Light curve | `--lightcurve-csv` | 6 |
+
+Times have fixed scales so that nothing is converted silently: `--coord-epoch-mjd-utc` and `--peak-epoch-mjd-utc` are Modified Julian Dates (UTC); `--ephemeris-epoch-hjd-utc` is a full Heliocentric Julian Date (UTC), as VSX expects. `varstar-preflight --help` lists every flag.
+
+## Configuration
+
+Every threshold above is a setting. Put the ones you want to change in a TOML file and pass it with `--config my.toml` (`audit(config=...)` in Python). [`default_config.toml`](../src/varstar_preflight/default_config.toml) lists every key with its default and the reason for it. Each report records the configuration it used (`config_hash`) and the thresholds each finding applied, so results stay explainable.

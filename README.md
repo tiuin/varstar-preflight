@@ -15,7 +15,7 @@ Spotting a new variable in survey data is often the easy part. Confirming that i
 
 These are among the most common avoidable reasons a submission is sent back. varstar-preflight runs these checks against public catalogs (Gaia, VSX through VizieR, IMCCE SkyBoT) and produces a report to keep while you prepare the submission.
 
-The [project proposal](project-proposal.md) gives the background and the original plan; the [specification](SPEC.md) is the authoritative description of what the tool does.
+The [user guide](docs/guide.md) explains the concepts, each check and how to read a report. The [specification](SPEC.md) is the authoritative description of what the tool does; the [project proposal](project-proposal.md) gives the background and the original plan.
 
 ## Who it is for
 
@@ -147,6 +147,14 @@ The code is free to use under Apache-2.0, but the data it fetches is not covered
 | SkyBoT | IMCCE (LTE, Paris Observatory) | Required | Needs IMCCE's authorization |
 
 Each report lists, in `citations`, the sources whose data it used, with their credit lines and these terms; the terminal summary shows them too. This repository contains no catalog data: tests use synthetic data, and real-star test data is kept outside the repository.
+
+## Documentation
+
+- [`docs/`](docs/): the [user guide](docs/guide.md): concepts, the six checks, verdicts and what to do about them, which inputs matter.
+- [SPEC.md](SPEC.md): the authoritative rules. [EXAMPLES.md](EXAMPLES.md): a complete example report.
+- [DATA_SOURCES.md](DATA_SOURCES.md): each data provider's terms, credits and the pages read.
+- [CONTRIBUTING.md](CONTRIBUTING.md): the code's architecture and how to contribute; [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) hold the engineering rules.
+- [`schemas/`](schemas/): JSON Schemas for the input, report and requirements-profile formats.
 
 ## Contributing
 

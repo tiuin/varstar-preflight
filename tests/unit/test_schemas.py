@@ -50,9 +50,17 @@ PINNED_SHA256 = {
 def committed() -> list[str]:
     return sorted(
         path.relative_to(SCHEMAS_DIR).as_posix()
+        for path in SCHEMAS_DIR.rglob("*.schema.json")
+    )
+
+
+def test_only_schemas_and_the_readme_live_under_schemas() -> None:
+    files = {
+        path.relative_to(SCHEMAS_DIR).as_posix()
         for path in SCHEMAS_DIR.rglob("*")
         if path.is_file()
-    )
+    }
+    assert files == {*committed(), "README.md"}
 
 
 def load(relative: str) -> dict[str, object]:

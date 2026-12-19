@@ -156,7 +156,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This hobbyist project stands on the shoulders of the many people and organizations who made the study of variable stars a science, and on the ongoing work of the public services listed in [DATA_SOURCES.md](DATA_SOURCES.md).
 
-In particular:
+As an 'aside':
 
 - **[Friedrich Wilhelm Argelander](https://en.wikipedia.org/wiki/Friedrich_Wilhelm_Argelander)** (1799-1875), who compiled the Bonner Durchmusterung, devised the step method for estimating a variable star's brightness by eye, and began the letter scheme (R, S, T, ...) still used to name variable stars.
 - **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Reading about her careful work was part of the inspiration for this project.

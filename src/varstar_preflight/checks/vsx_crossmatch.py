@@ -174,7 +174,10 @@ def check_vsx_crossmatch(
     reasons: list[str] = []
     if matched is not None:
         s = matched.nearest_arcsec
-        severity = Severity.FAIL if s <= fail_r else Severity.WARN
+        if s <= fail_r:
+            severity, summary = Severity.FAIL, "likely already in VSX"
+        else:
+            severity, summary = Severity.WARN, "possibly already in VSX"
         entry = matched.entry
         reasons.append(
             f'VSX entry {entry.name} (OID {entry.oid}) lies {s:.2f}" from the '
@@ -191,16 +194,17 @@ def check_vsx_crossmatch(
                 "mean cycle), so it is not used as a catalog period"
             )
     elif target_status is TargetStatus.RESOLVED:
-        severity = Severity.PASS
+        severity, summary = Severity.PASS, "no VSX match"
         reasons.append(f'no VSX entry within {warn_r}" in mirror release {release}')
     elif target_status is TargetStatus.PM_UNKNOWN:
-        severity = Severity.WARN
+        severity, summary = Severity.WARN, "no VSX match, target motion unknown"
         reasons.append(
             f'no VSX entry within {warn_r}" of the input or the Gaia position, '
             "but without a proper motion older VSX positions may lie elsewhere"
         )
     else:
         severity = Severity.MANUAL_REVIEW
+        summary = "no VSX match, target not identified"
         reasons.append(
             f'no VSX entry within {warn_r}" of the input, but the target star '
             "could not be identified in Gaia, so its motion was not followed"
@@ -220,18 +224,6 @@ def check_vsx_crossmatch(
         if query.target is not None and query.track is not None
         else None
     )
-    if matched is not None:
-        summary = (
-            "likely already in VSX"
-            if severity is Severity.FAIL
-            else "possibly already in VSX"
-        )
-    elif severity is Severity.PASS:
-        summary = "no VSX match"
-    elif target_status is TargetStatus.PM_UNKNOWN:
-        summary = "no VSX match, target motion unknown"
-    else:
-        summary = "no VSX match, target not identified"
     return Finding(
         check_id=CheckId.VSX_CROSSMATCH,
         severity=capped,

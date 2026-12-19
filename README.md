@@ -22,7 +22,7 @@ Anyone preparing a VSX submission who wants a second opinion first: amateur and 
 
 ## What it is not
 
-varstar-preflight assists; it does not decide. It never submits anything to VSX and never declares a discovery, and a clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
+varstar-preflight assists; it does not decide. It is a checker only: it never submits anything to VSX (or anywhere else), never logs in on your behalf, and never declares a discovery. It only reads public catalogs, and submitting is always something you do yourself on the VSX site. A clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
 
 ## Before you submit
 

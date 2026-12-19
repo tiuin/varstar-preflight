@@ -25,6 +25,7 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 - Units/frames: store angles/separations/epochs as `astropy.units.Quantity` / `astropy.time.Time`, or suffix every bare float with its unit (`*_deg`, `*_arcsec`, `*_mas_yr`, `*_mjd_utc`, `*_bjd_tdb`, `*_days`, `*_mag`; dimensionless `*_ratio`). Never mix raw floats across frames.
 - Thresholds: read from loaded config only; no hardcoded PSF radii, alias windows, or contamination cutoffs in `checks/`.
 - Scraping: zero `aavso.org` HTML scraping/parsing.
+- Read-only (SPEC §1, permanent): never add code that submits, uploads, logs in, or sends anything but catalog queries. The network allowlist is `adapters.http_client.ALLOWED_HOSTS`: query services only, HTTPS only, enforced in `UrllibTransport` (redirects included). Do not widen it without a SPEC change.
 
 ## Numeric Invariants
 - Build every `astropy.time.Time` with an explicit `scale`. Gaia `ref_epoch` is a Julian year (TCB) read per row, never hardcoded (do not assume DR3's 2016.0 holds for other releases); convert through `Time`, never subtract float years from MJD-UTC.

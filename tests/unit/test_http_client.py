@@ -359,15 +359,17 @@ def test_settings_from_config() -> None:
 # --- UrllibTransport (no sockets: a fake handler answers) --------------------
 
 
-class FakeHandler(urllib.request.HTTPHandler):
-    """Replaces urllib's HTTP handler; records requests, plays back one step."""
+class FakeHandler(urllib.request.BaseHandler):
+    """Replaces urllib's HTTPS handler; records requests, plays back one step."""
 
     def __init__(self, step: tuple[int, bytes, dict[str, str]] | Exception) -> None:
         super().__init__()
         self.step = step
         self.requests: list[urllib.request.Request] = []
 
-    def http_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
+    handler_order = 100  # ahead of urllib's real HTTPS handler
+
+    def https_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
         self.requests.append(req)
         if isinstance(self.step, Exception):
             raise self.step
@@ -394,11 +396,11 @@ HEADERS = {"User-Agent": EXPECTED_UA}
 
 def test_urllib_get_sends_query_and_user_agent() -> None:
     transport, handler = transport_with((200, b"body", {"Content-Type": "text/plain"}))
-    request = HttpRequest("GET", "http://svc.example.invalid/cone", (("RA", "1.5"),))
+    request = HttpRequest("GET", "https://vizier.cds.unistra.fr/cone", (("RA", "1.5"),))
     response = transport(request, HEADERS, 5.0)
     assert response == HttpResponse(200, {"content-type": "text/plain"}, b"body")
     sent = handler.requests[0]
-    assert sent.full_url == "http://svc.example.invalid/cone?RA=1.5"
+    assert sent.full_url == "https://vizier.cds.unistra.fr/cone?RA=1.5"
     assert sent.get_method() == "GET"
     assert sent.get_header("User-agent") == EXPECTED_UA
     assert sent.timeout == 5.0
@@ -407,7 +409,7 @@ def test_urllib_get_sends_query_and_user_agent() -> None:
 def test_urllib_post_sends_form_body() -> None:
     transport, handler = transport_with((200, b"", {}))
     request = HttpRequest(
-        "POST", "http://svc.example.invalid/sync", (("QUERY", "SELECT 1"),)
+        "POST", "https://vizier.cds.unistra.fr/sync", (("QUERY", "SELECT 1"),)
     )
     transport(request, HEADERS, 5.0)
     sent = handler.requests[0]
@@ -417,7 +419,9 @@ def test_urllib_post_sends_form_body() -> None:
 
 def test_urllib_error_status_is_a_response() -> None:
     transport, _ = transport_with((503, b"busy", {"Retry-After": "9"}))
-    response = transport(HttpRequest("GET", "http://svc.example.invalid/"), HEADERS, 5)
+    response = transport(
+        HttpRequest("GET", "https://vizier.cds.unistra.fr/"), HEADERS, 5
+    )
     assert response.status == 503
     assert response.headers["retry-after"] == "9"
     assert response.body == b"busy"
@@ -439,4 +443,84 @@ def test_urllib_failures_map_to_transport_errors(
 ) -> None:
     transport, _ = transport_with(error)
     with pytest.raises(expected):
-        transport(HttpRequest("GET", "http://svc.example.invalid/"), HEADERS, 5.0)
+        transport(HttpRequest("GET", "https://vizier.cds.unistra.fr/"), HEADERS, 5.0)
+
+
+# --- Read-only: allowed hosts only (TP-55, SPEC 1) ----------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://vsx.aavso.org/index.php?view=submit",
+        "https://www.aavso.org/",
+        "http://vizier.cds.unistra.fr/viz-bin/asu-tsv",
+        "https://vizier.cds.unistra.fr.example.invalid/",
+        "ftp://ssp.imcce.fr/",
+    ],
+)
+def test_transport_refuses_anything_but_the_query_services(url: str) -> None:
+    transport, handler = transport_with((200, b"", {}))
+    with pytest.raises(ValueError, match="only queries"):
+        transport(HttpRequest("POST", url, (("x", "1"),)), HEADERS, 5.0)
+    assert handler.requests == []
+
+
+def test_every_adapter_endpoint_is_allowed() -> None:
+    from varstar_preflight.adapters.gaia import GAIA_TAP_SYNC_URL
+    from varstar_preflight.adapters.http_client import ALLOWED_HOSTS, check_allowed_url
+    from varstar_preflight.adapters.skybot import SKYBOT_CONESEARCH_URL
+    from varstar_preflight.adapters.vsx import VIZIER_ASU_TSV_URL
+
+    endpoints = (GAIA_TAP_SYNC_URL, VIZIER_ASU_TSV_URL, SKYBOT_CONESEARCH_URL)
+    for url in endpoints:
+        check_allowed_url(url)
+    assert len(ALLOWED_HOSTS) == len(endpoints)  # no host without a use
+
+
+class Redirecting(urllib.request.BaseHandler):
+    """Answers the first request with a redirect to ``target``, then 200."""
+
+    handler_order = 100
+
+    def __init__(self, target: str) -> None:
+        self.target = target
+        self.urls: list[str] = []
+
+    def https_open(self, req: urllib.request.Request) -> urllib.response.addinfourl:
+        self.urls.append(req.full_url)
+        message = http.client.HTTPMessage()
+        code = 302 if len(self.urls) == 1 else 200
+        if code == 302:
+            message["Location"] = self.target
+        response = urllib.response.addinfourl(
+            io.BytesIO(b"ok"), message, req.full_url, code
+        )
+        response.msg = http.client.responses[code]
+        return response
+
+
+def redirected(target: str) -> tuple[HttpResponse, Redirecting]:
+    from varstar_preflight.adapters.http_client import _AllowedRedirects
+
+    handler = Redirecting(target)
+    transport = UrllibTransport(
+        urllib.request.build_opener(handler, _AllowedRedirects())
+    )
+    request = HttpRequest("GET", "https://vizier.cds.unistra.fr/viz-bin/asu-tsv")
+    return transport(request, HEADERS, 5.0), handler
+
+
+def test_redirect_within_the_services_is_followed() -> None:
+    response, handler = redirected("https://vizier.cds.unistra.fr/other")
+    assert response.status == 200
+    assert handler.urls[-1] == "https://vizier.cds.unistra.fr/other"
+
+
+@pytest.mark.parametrize(
+    "target", ["https://vsx.aavso.org/submit", "http://vizier.cds.unistra.fr/x"]
+)
+def test_redirect_elsewhere_is_not_followed(target: str) -> None:
+    response, handler = redirected(target)
+    assert response.status == 302
+    assert len(handler.urls) == 1

@@ -30,7 +30,10 @@ Time is injected: ``clock`` (monotonic seconds) and ``sleep``.
 this package reads a monotonic clock or sleeps. Durations go to the logs only.
 
 ``UrllibTransport`` is the stdlib implementation of ``Transport``; tests
-inject fakes instead. Its timeout applies to each blocking socket operation
+inject fakes instead. It is the only code that reaches the network, and it
+talks only to ``ALLOWED_HOSTS`` over HTTPS, redirects included (TP-55,
+SPEC 1 "Read-only"): varstar-preflight reads catalogs and never submits
+anything anywhere. Its timeout applies to each blocking socket operation
 (connect, each read), as urllib does, not to the whole response.
 """
 
@@ -47,7 +50,7 @@ import urllib.request
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal, Protocol
+from typing import IO, Literal, Protocol
 
 from varstar_preflight.adapters.cache import Fetched, FetchFailed
 from varstar_preflight.adapters.service_guard import ServiceGuard
@@ -58,6 +61,21 @@ from varstar_preflight.provenance import tool_version
 logger = logging.getLogger(__name__)
 
 PROJECT_URL = "https://github.com/tiuin/varstar-preflight"
+
+# The read-only query services, and nothing else (SPEC 1 "Read-only", SPEC 5
+# Sources): Gaia TAP at ESA, VizieR at CDS (for VSX), SkyBoT at IMCCE/LTE.
+# Adding a host here is a SPEC change; never add a submission service.
+ALLOWED_HOSTS = frozenset({"gea.esac.esa.int", "vizier.cds.unistra.fr", "ssp.imcce.fr"})
+
+
+def check_allowed_url(url: str) -> None:
+    """``ValueError`` unless ``url`` is HTTPS to one of ``ALLOWED_HOSTS``."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in ALLOWED_HOSTS:
+        raise ValueError(
+            f"refusing {url!r}: varstar-preflight only queries "
+            f"{', '.join(sorted(ALLOWED_HOSTS))} over HTTPS"
+        )
 
 
 def user_agent(version: str) -> str:
@@ -112,15 +130,45 @@ class Transport(Protocol):
         ...
 
 
+class _AllowedRedirects(urllib.request.HTTPRedirectHandler):
+    """Follows a redirect only to ``ALLOWED_HOSTS`` over HTTPS.
+
+    Any other target is not followed: the 3xx comes back as the response,
+    which the client reports as ``BAD_RESPONSE``.
+    """
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: IO[bytes],
+        code: int,
+        msg: str,
+        headers: http.client.HTTPMessage,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        try:
+            check_allowed_url(newurl)
+        except ValueError as exc:
+            logger.error("not following redirect: %s", exc)
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class UrllibTransport:
-    """``Transport`` over ``urllib.request``; redirects are followed."""
+    """``Transport`` over ``urllib.request``; redirects within ``ALLOWED_HOSTS``
+    are followed. A request to any other URL raises ``ValueError``."""
 
     def __init__(self, opener: urllib.request.OpenerDirector | None = None) -> None:
-        self._opener = urllib.request.build_opener() if opener is None else opener
+        self._opener = (
+            urllib.request.build_opener(_AllowedRedirects())
+            if opener is None
+            else opener
+        )
 
     def __call__(
         self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
     ) -> HttpResponse:
+        check_allowed_url(request.url)
         encoded = urllib.parse.urlencode(request.params)
         if request.method == "GET":
             url = f"{request.url}?{encoded}" if encoded else request.url

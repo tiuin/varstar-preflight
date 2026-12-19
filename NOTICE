@@ -11,9 +11,3 @@ remains subject to each provider's own terms, and if the terms of those data pro
 See DATA_SOURCES.md. varstar-preflight is independent and not affiliated with or
 endorsed by any of those data providers. Users who fetch data with this product are
 responsible for following the terms of those sources.
-
-  Source          Credit     Commercial use
-  Gaia (ESA)      required   not covered by CC BY-NC 3.0 IGO; ESA ESDC terms apply
-  VSX (AAVSO),    required   AAVSO: personal, non-commercial use only
-   via CDS VizieR
-  SkyBoT (IMCCE)  required   needs IMCCE's authorization

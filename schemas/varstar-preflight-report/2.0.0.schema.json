@@ -266,6 +266,7 @@
         "PSF_CONTAMINATION",
         "PERIOD_ALIAS",
         "SSO_SKYBOT",
+        "SURVEY_MAG_LIMITS",
         "COMPLETENESS"
       ],
       "title": "CheckId",

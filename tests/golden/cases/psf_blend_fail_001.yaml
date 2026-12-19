@@ -32,6 +32,7 @@ expected:
       delta_mag_brightest: {value: -0.4, abs_tol: 1.0e-9}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: PASS
   COMPLETENESS: PASS
 expected_overall: FAIL
 expected_exit_code: 1

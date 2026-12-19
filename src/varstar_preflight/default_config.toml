@@ -158,6 +158,32 @@ ZTF = 4.0
 ATLAS = 8.0
 TESS = 120.0
 
+# Useful magnitude range of each survey's data (SURVEY_MAG_LIMITS), from VSX
+# guidelines V.e (https://vsx.aavso.org/index.php?view=about.notice, checked
+# 2026-12-19): "Always use data from surveys within their useful magnitude
+# limits: too bright data will be saturated and too faint data will be too
+# scattery." Its table gives: ASAS-SN V = 10-16.5 mag; ATLAS c/o = 11-18 mag;
+# ZTF g/r = 13-21 mag; TESS TESS = var (2-15) mag, "faint selected objects
+# down to 19th mag" (the check uses 2-15 and says so). Only magnitudes in one
+# of a survey's bands are compared (band names as VSX writes them).
+[survey_bands]
+ASAS-SN = ["V"]
+ZTF = ["g", "r"]
+ATLAS = ["c", "o"]
+TESS = ["TESS"]
+
+[survey_bright_mag]
+ASAS-SN = 10.0
+ZTF = 13.0
+ATLAS = 11.0
+TESS = 2.0
+
+[survey_faint_mag]
+ASAS-SN = 16.5
+ZTF = 21.0
+ATLAS = 18.0
+TESS = 15.0
+
 # Cache lifetime per source (days). VizieR's VSX mirror is refreshed often;
 # a Gaia release never changes; SkyBoT orbits improve slowly.
 [ttl_days]

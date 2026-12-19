@@ -30,6 +30,7 @@ expected:
     reason_code: OFFLINE_MISS
     metrics: {catalog_test: NOT_CHECKED, period_days: {value: 0.4321, abs_tol: 1.0e-12}}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   COMPLETENESS: {severity: PASS, metrics: {missing_fields: []}}
 expected_overall: NOT_CHECKED
 expected_exit_code: 0

@@ -23,5 +23,6 @@ expected:
     severity: PASS
     metrics: {catalog_test: NO_CATALOG_PERIOD, vsx_relation: null}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   COMPLETENESS: PASS
 expected_overall: NOT_CHECKED

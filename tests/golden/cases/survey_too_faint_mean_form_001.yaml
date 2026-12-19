@@ -1,0 +1,37 @@
+id: survey_too_faint_mean_form_001
+tp_id: TP-46
+description: >
+  Category 11 (TP-46). Mean form in one band: ATLAS o mean 17.6 with a 1.0
+  mag amplitude spans 17.1-18.1, fainter than ATLAS's useful c/o 11-18 (VSX
+  guidelines V.e): WARN, overall WARN.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 330.75
+  dec: -62.5
+  mean_mag: 17.6
+  mean_band: o
+  amplitude_mag: 1.0
+  amplitude_band: o
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.3817
+  ephemeris_epoch_hjd_utc: 2460500.2345
+  peak_epoch_mjd_utc: 61000.25
+  survey: ATLAS
+  survey_id: TEST J220300.00-623000.0
+  references: [TEST-REF-0004]
+  offline: true
+fixture_bundle: tests/fixtures/clean_all
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
+  SSO_SKYBOT: {severity: PASS, metrics: {objects: []}}
+  SURVEY_MAG_LIMITS: {severity: WARN, metrics: {magnitude_form: mean, faintest_mag: {value: 18.1, abs_tol: 1.0e-9}, too_bright: false, too_faint: true}}
+  COMPLETENESS: PASS
+expected_overall: WARN
+expected_exit_code: 0

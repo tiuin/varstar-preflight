@@ -1,0 +1,36 @@
+id: survey_band_mismatch_001
+tp_id: TP-46
+description: >
+  Category 11 (TP-46). A ZTF candidate with its range given in V: ZTF's
+  useful range is for g/r, so it is not compared: NOT_CHECKED with
+  INPUT_MISSING, never a guessed PASS; overall NOT_CHECKED.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 330.75
+  dec: -62.5
+  max_mag: 14.0
+  min_mag: 14.5
+  range_band: V
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.3817
+  ephemeris_epoch_hjd_utc: 2460500.2345
+  peak_epoch_mjd_utc: 61000.25
+  survey: ZTF
+  survey_id: TEST J220300.00-623000.0
+  references: [TEST-REF-0004]
+  offline: true
+fixture_bundle: tests/fixtures/clean_all
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
+  SSO_SKYBOT: {severity: PASS, metrics: {objects: []}}
+  SURVEY_MAG_LIMITS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: NOT_CHECKED
+expected_exit_code: 0

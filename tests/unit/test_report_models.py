@@ -93,6 +93,11 @@ def default_findings() -> dict[CheckId, Finding]:
             reason="no peak epoch given",
             reason_code=ReasonCode.INPUT_MISSING,
         ),
+        CheckId.SURVEY_MAG_LIMITS: finding(
+            CheckId.SURVEY_MAG_LIMITS,
+            reason="g 14-15 is within ZTF g/r 13-21 mag",
+            metrics={"survey": "ZTF", "too_bright": False, "too_faint": False},
+        ),
         CheckId.COMPLETENESS: finding(
             CheckId.COMPLETENESS,
             S.WARN,

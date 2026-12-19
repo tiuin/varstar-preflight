@@ -31,13 +31,14 @@ PINNED_SHA256 = {
         "441afcf9a6282edb95774209aa574c6e3e064ef229b845b84061a04a077632d3"
     ),
     # 2.0.0: radius_arcsec at most 300 arcsec (TP-52); offline by default (TP-53);
-    # $id (TP-51, as for profile 1.0.0); citation references. Input/report
-    # 1.0.0 were superseded before any release and keep no $id.
+    # $id (TP-51, as for profile 1.0.0); citation references; check
+    # SURVEY_MAG_LIMITS (TP-46). Input/report 1.0.0 were superseded before any
+    # release and keep no $id.
     "varstar-preflight-input/2.0.0.schema.json": (
         "6cea6901af04c2c104bcf67599af3571fee1b65c9bd0673ef76a6da367f665fe"
     ),
     "varstar-preflight-report/2.0.0.schema.json": (
-        "12fce44003a8c448456a7f31f41ff45558785502e77ee85e582a6d6e125419c6"
+        "6d7f4df0e2af7c8cb90f375e2f880702c20a623607ba3ede31bc52a61948fb78"
     ),
 }
 

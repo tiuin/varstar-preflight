@@ -10,6 +10,7 @@ Spotting a new variable in survey data is often the easy part. Making sure it re
 - Is the signal really coming from a brighter neighbor that falls in the same survey aperture? This is common with ASAS-SN's 8″ pixels and TESS's 21″ pixels.
 - Is the period an alias of the true one: half or double, or an artifact of observing once a night or once a month?
 - Was a single bright night just an asteroid passing through?
+- Is the star within the survey's useful magnitude range, or is the data likely saturated or too noisy?
 - Is the submission missing something a moderator will ask for?
 
 These are some of the most common avoidable reasons a submission gets sent back. varstar-preflight runs those checks against public catalogs (Gaia, VSX through VizieR, and IMCCE SkyBoT) and produces a report you can read and keep while you prepare the submission yourself.
@@ -36,7 +37,7 @@ varstar-preflight covers only part of what VSX asks for. Read the [VSX submissio
 
 ## Status
 
-Early development. The specification is settled and the core library is being built. All five checks work. The command and library are offline by default: they use only data already in the local cache, so on a fresh install the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library). Nothing is published on PyPI or conda-forge.
+Early development. The specification is settled and the core library is being built. All six checks work. The command and library are offline by default: they use only data already in the local cache, so on a fresh install the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library). Nothing is published on PyPI or conda-forge.
 
 ## Install from source
 

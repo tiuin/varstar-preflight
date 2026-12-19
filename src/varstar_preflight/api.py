@@ -28,6 +28,7 @@ from varstar_preflight.checks import (
 )
 from varstar_preflight.checks.completeness import check_completeness
 from varstar_preflight.checks.period_alias import check_period_alias
+from varstar_preflight.checks.survey_mag_limits import check_survey_mag_limits
 from varstar_preflight.config import Config, load_config, load_requirements_profile
 from varstar_preflight.models import (
     AuditInput,
@@ -323,6 +324,7 @@ def _run(
         psf_finding,
         check_period_alias(audit_input, config, vsx_finding),
         sso_finding,
+        check_survey_mag_limits(audit_input, config),
         check_completeness(
             audit_input, config, lightcurve_rows, load_requirements_profile()
         ),

@@ -126,7 +126,7 @@ class GoldenCase(Strict):
                 raise ValueError("an error case needs expected_exit_code: 2")
             return self
         if self.expected is None or set(self.expected) != set(CheckId):
-            raise ValueError("expected must list all five check IDs")
+            raise ValueError("expected must list every check ID")
         if self.expected_overall is None:
             raise ValueError("a report case needs expected_overall")
         if self.now_utc is None or self.fixture_bundle is None:
@@ -420,7 +420,7 @@ def test_runner_rejects_incomplete_expectations() -> None:
         "expected_overall": "PASS",
         "expected": {"COMPLETENESS": "PASS"},
     }
-    with pytest.raises(ValueError, match="all five"):
+    with pytest.raises(ValueError, match="every check ID"):
         GoldenCase.model_validate(partial)
 
 

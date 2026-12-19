@@ -32,6 +32,7 @@ expected:
   PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
   PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
   SSO_SKYBOT: {severity: PASS, metrics: {objects: []}}
+  SURVEY_MAG_LIMITS: {severity: PASS, metrics: {too_bright: false, too_faint: false}}
   COMPLETENESS: PASS
 expected_overall: PASS
 expected_exit_code: 0

@@ -30,6 +30,7 @@ expected:
       flux_ratio_brightest: null
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   COMPLETENESS: PASS
 expected_overall: NOT_CHECKED
 expected_exit_code: 0

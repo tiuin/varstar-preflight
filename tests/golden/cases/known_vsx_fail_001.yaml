@@ -33,6 +33,7 @@ expected:
     severity: MANUAL_REVIEW
     metrics: {catalog_test: RUN, vsx_relation: DOUBLE}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   COMPLETENESS: PASS
 expected_overall: FAIL
 expected_exit_code: 1

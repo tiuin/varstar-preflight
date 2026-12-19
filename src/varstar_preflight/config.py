@@ -24,6 +24,7 @@ DEFAULT_CONFIG_RESOURCE = "default_config.toml"
 
 Positive = Annotated[float, Field(gt=0.0)]
 PositiveInt = Annotated[int, Field(gt=0)]
+NonBlank = Annotated[str, Field(pattern=r"\S")]
 T = TypeVar("T")
 
 # Service limits (SPEC 5, TP-52): bounds no configuration may pass, so that
@@ -77,19 +78,19 @@ class PerSource(FrozenConfigModel, Generic[T]):
         return value
 
 
-class PerSurvey(FrozenConfigModel):
-    """One PSF radius per named survey; keys are the survey names (SPEC 2.1)."""
+class PerSurvey(FrozenConfigModel, Generic[T]):
+    """One value per named survey; keys are the survey names (SPEC 2.1)."""
 
-    asas_sn: Positive = Field(alias="ASAS-SN")
-    ztf: Positive = Field(alias="ZTF")
-    atlas: Positive = Field(alias="ATLAS")
-    tess: Positive = Field(alias="TESS")
+    asas_sn: T = Field(alias="ASAS-SN")
+    ztf: T = Field(alias="ZTF")
+    atlas: T = Field(alias="ATLAS")
+    tess: T = Field(alias="TESS")
 
-    def get(self, survey: str) -> float:
-        """Radius for a survey name such as ``"ASAS-SN"`` or ``Survey.ZTF``."""
+    def get(self, survey: str) -> T:
+        """Value for a survey name such as ``"ASAS-SN"`` or ``Survey.ZTF``."""
         for name, info in type(self).model_fields.items():
             if info.alias == survey:
-                value: float = getattr(self, name)
+                value: T = getattr(self, name)
                 return value
         raise KeyError(survey)
 
@@ -140,7 +141,11 @@ class Config(FrozenConfigModel):
     vsx_warn_arcsec: Positive
     vsx_fail_arcsec: Positive
     # PSF_CONTAMINATION
-    psf_radius_arcsec: PerSurvey
+    psf_radius_arcsec: PerSurvey[Positive]
+    # Survey magnitude limits (VSX guidelines V.e)
+    survey_bands: PerSurvey[Annotated[tuple[NonBlank, ...], Field(min_length=1)]]
+    survey_bright_mag: PerSurvey[float]
+    survey_faint_mag: PerSurvey[float]
     flux_ratio_warn: Positive
     flux_ratio_fail: Positive
     max_plausible_fractional_variation: Annotated[float, Field(gt=0.0, le=1.0)]
@@ -266,6 +271,19 @@ class Config(FrozenConfigModel):
             )
         return self
 
+    @model_validator(mode="after")
+    def _survey_ranges_ordered(self) -> Self:
+        for survey, info in PerSurvey.model_fields.items():
+            name = info.alias or survey
+            bright = self.survey_bright_mag.get(name)
+            faint = self.survey_faint_mag.get(name)
+            if not bright < faint:
+                raise ValueError(
+                    f"survey_bright_mag.{name} ({bright}) must be brighter, i.e. "
+                    f"smaller, than survey_faint_mag.{name} ({faint})"
+                )
+        return self
+
     @field_validator("cache_coord_precision_deg")
     @classmethod
     def _power_of_ten(cls, precision: float) -> float:
@@ -365,7 +383,6 @@ DEFAULT_REQUIREMENTS_PROFILE = "requirements-2026-12-19-draft"
 # is schemas/varstar-preflight-profile/<version>.schema.json (TP-50).
 PROFILE_FORMAT_VERSION = "1.0.0"
 DateText = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
-NonBlank = Annotated[str, Field(pattern=r"\S")]
 
 
 class ProfileSource(FrozenConfigModel):

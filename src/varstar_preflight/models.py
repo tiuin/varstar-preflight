@@ -63,12 +63,22 @@ def _not_blank(text: str) -> str:
     return text
 
 
+# Rules enforced by a validator with a friendlier message than pydantic's are
+# also declared for the generated JSON Schema (``schemas/``, TP-50) through
+# ``json_schema_extra``, from the same constants, so the two cannot drift.
+NOT_BLANK_PATTERN = r"\S"
+
 # Free text the user supplies (passbands, names, references): never blank.
-Label = Annotated[str, AfterValidator(_not_blank)]
+Label = Annotated[
+    str,
+    AfterValidator(_not_blank),
+    Field(json_schema_extra={"pattern": NOT_BLANK_PATTERN}),
+]
 
 # Earliest plausible full HJD: MJD 0 (1858-11-17). A smaller value is almost
 # always a reduced date (HJD - 2400000), which VSX does not accept.
 MIN_FULL_JD = 2400000.5
+FullJd = Annotated[float, Field(json_schema_extra={"minimum": MIN_FULL_JD})]
 
 # The two ways VSX accepts a magnitude range (VSX guidelines IV.c): maximum and
 # minimum in one passband, or a catalogue (mean) magnitude plus the amplitude
@@ -166,13 +176,19 @@ class AuditInput(FrozenModel):
     variability_type: Label | None = None
     variability_kind: Annotated[VariabilityKind | None, Field(strict=False)] = None
     period_days: PositiveFloat | None = None
-    ephemeris_epoch_hjd_utc: float | None = None
+    ephemeris_epoch_hjd_utc: FullJd | None = None
     peak_epoch_mjd_utc: float | None = None
     # Where the candidate was found
     survey: Annotated[Survey | None, Field(strict=False)] = None
     radius_arcsec: PositiveFloat | None = None
     survey_id: Label | None = None
-    references: tuple[Label, ...] | None = Field(default=None, strict=False)
+    references: (
+        Annotated[
+            tuple[Label, ...],
+            Field(json_schema_extra={"minItems": 1, "uniqueItems": True}),
+        ]
+        | None
+    ) = Field(default=None, strict=False)
     lightcurve_csv: Annotated[Path | None, Field(strict=False)] = None
     gaia_release: Annotated[GaiaRelease, Field(strict=False)] = GaiaRelease.DR3
     offline: bool = False

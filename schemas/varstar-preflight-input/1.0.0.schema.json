@@ -1,0 +1,309 @@
+{
+  "$defs": {
+    "GaiaRelease": {
+      "enum": [
+        "DR3",
+        "DR4"
+      ],
+      "title": "GaiaRelease",
+      "type": "string"
+    },
+    "SkyPosition": {
+      "additionalProperties": false,
+      "description": "An ICRS position as the user gave it and as parsed to degrees.\n\nRaw and parsed values are separate fields and neither is ever overwritten.",
+      "properties": {
+        "dec_deg": {
+          "maximum": 90.0,
+          "minimum": -90.0,
+          "title": "Dec Deg",
+          "type": "number"
+        },
+        "dec_input": {
+          "title": "Dec Input",
+          "type": "string"
+        },
+        "ra_deg": {
+          "exclusiveMaximum": 360.0,
+          "minimum": 0.0,
+          "title": "Ra Deg",
+          "type": "number"
+        },
+        "ra_input": {
+          "title": "Ra Input",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ra_input",
+        "dec_input",
+        "ra_deg",
+        "dec_deg"
+      ],
+      "title": "SkyPosition",
+      "type": "object"
+    },
+    "Survey": {
+      "enum": [
+        "ASAS-SN",
+        "ZTF",
+        "ATLAS",
+        "TESS"
+      ],
+      "title": "Survey",
+      "type": "string"
+    },
+    "VariabilityKind": {
+      "enum": [
+        "periodic",
+        "aperiodic"
+      ],
+      "title": "VariabilityKind",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A validated varstar-preflight audit input, as recorded in input_summary.input of every report. Generated from varstar_preflight.models.AuditInput; do not edit. Per-field types, ranges and enums are complete here. Field meanings, sexagesimal parsing, and rules across fields (one magnitude-range form, max_mag < min_mag, survey xor radius_arcsec, enabled Gaia releases) are in SPEC.md section 2.",
+  "properties": {
+    "amplitude_band": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amplitude Band"
+    },
+    "amplitude_mag": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Amplitude Mag"
+    },
+    "coord_epoch_mjd_utc": {
+      "default": 51544.5,
+      "title": "Coord Epoch Mjd Utc",
+      "type": "number"
+    },
+    "ephemeris_epoch_hjd_utc": {
+      "anyOf": [
+        {
+          "minimum": 2400000.5,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ephemeris Epoch Hjd Utc"
+    },
+    "gaia_release": {
+      "$ref": "#/$defs/GaiaRelease",
+      "default": "DR3"
+    },
+    "lightcurve_csv": {
+      "anyOf": [
+        {
+          "format": "path",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lightcurve Csv"
+    },
+    "max_mag": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Mag"
+    },
+    "mean_band": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mean Band"
+    },
+    "mean_mag": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Mean Mag"
+    },
+    "min_mag": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Min Mag"
+    },
+    "offline": {
+      "default": false,
+      "title": "Offline",
+      "type": "boolean"
+    },
+    "peak_epoch_mjd_utc": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Peak Epoch Mjd Utc"
+    },
+    "period_days": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Period Days"
+    },
+    "position": {
+      "$ref": "#/$defs/SkyPosition"
+    },
+    "radius_arcsec": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Radius Arcsec"
+    },
+    "range_band": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Range Band"
+    },
+    "references": {
+      "anyOf": [
+        {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "References"
+    },
+    "survey": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Survey"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "survey_id": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Survey Id"
+    },
+    "variability_kind": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VariabilityKind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "variability_type": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Variability Type"
+    }
+  },
+  "required": [
+    "position"
+  ],
+  "title": "varstar-preflight-input 1.0.0",
+  "type": "object"
+}

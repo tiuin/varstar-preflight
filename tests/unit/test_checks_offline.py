@@ -10,13 +10,15 @@ import pytest
 
 from tests.unit.test_report_models import NOW
 from varstar_preflight.checks.completeness import (
-    REQUIREMENTS_PROFILE,
-    UNCHECKED_REQUIREMENTS,
     check_completeness,
     missing_fields,
 )
 from varstar_preflight.checks.period_alias import check_period_alias, window_aliases
-from varstar_preflight.config import load_config
+from varstar_preflight.config import (
+    DEFAULT_REQUIREMENTS_PROFILE,
+    load_config,
+    load_requirements_profile,
+)
 from varstar_preflight.models import (
     AuditInput,
     CacheStatus,
@@ -30,6 +32,13 @@ from varstar_preflight.models import (
 )
 
 CONFIG = load_config()
+PROFILE = load_requirements_profile()
+# Written out, not read from the profile: these tests pin the profile's content.
+UNCHECKED_REQUIREMENTS = (
+    "light_curve_plot",
+    "literature_check",
+    "variability_type_in_vsx_list",
+)
 SIDEREAL_DAY = 0.99726957
 SYNODIC_MONTH = 29.530589
 PERIOD_TOL = 1e-6
@@ -113,8 +122,8 @@ NO_RANGE = {"max_mag": None, "min_mag": None, "range_band": None}
 )
 def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> None:
     audit_input = make(**{k: v for k, v in fields.items() if v is not None})
-    finding = check_completeness(audit_input, CONFIG, lightcurve_rows=None)
-    assert missing_fields(audit_input) == missing
+    finding = check_completeness(audit_input, CONFIG, None, PROFILE)
+    assert missing_fields(audit_input, PROFILE) == missing
     assert finding.metrics["missing_fields"] == missing
     assert finding.metrics["unchecked_requirements"] == UNCHECKED_REQUIREMENTS
     assert finding.severity is (Severity.WARN if missing else Severity.PASS)
@@ -122,18 +131,18 @@ def test_missing_fields(fields: dict[str, Any], missing: tuple[str, ...]) -> Non
     assert finding.provenance.sources == ()
     assert finding.provenance.thresholds == {
         "min_lightcurve_points": 30,
-        "vsx_requirements_profile": REQUIREMENTS_PROFILE,
+        "requirements_profile": DEFAULT_REQUIREMENTS_PROFILE,
     }
 
 
 def test_survey_and_radius_are_not_submission_fields() -> None:
     """Neither is a VSX field; they only set the blending radius (PSF check)."""
     fields = {k: v for k, v in COMPLETE_PERIODIC.items() if k != "radius_arcsec"}
-    assert missing_fields(make(**fields)) == ()
+    assert missing_fields(make(**fields), PROFILE) == ()
 
 
 def test_pass_still_names_what_was_not_checked() -> None:
-    finding = check_completeness(make(**COMPLETE_PERIODIC), CONFIG, None)
+    finding = check_completeness(make(**COMPLETE_PERIODIC), CONFIG, None, PROFILE)
     assert finding.severity is Severity.PASS
     assert finding.reason is not None
     assert all(item in finding.reason for item in UNCHECKED_REQUIREMENTS)
@@ -144,7 +153,7 @@ def test_pass_still_names_what_was_not_checked() -> None:
 )
 def test_lightcurve_row_minimum(rows: int, severity: Severity) -> None:
     audit_input = make(**COMPLETE_PERIODIC, lightcurve_csv="lc.csv")
-    finding = check_completeness(audit_input, CONFIG, lightcurve_rows=rows)
+    finding = check_completeness(audit_input, CONFIG, rows, PROFILE)
     assert finding.severity is severity
     assert finding.metrics["lightcurve_rows"] == rows
 
@@ -155,14 +164,14 @@ def test_lightcurve_row_minimum(rows: int, severity: Severity) -> None:
 def test_lightcurve_rows_contract(csv: str | None, rows: int | None) -> None:
     fields = {**COMPLETE_PERIODIC, **({"lightcurve_csv": csv} if csv else {})}
     with pytest.raises(ValueError):
-        check_completeness(make(**fields), CONFIG, lightcurve_rows=rows)
+        check_completeness(make(**fields), CONFIG, rows, PROFILE)
 
 
 def test_requirements_profile_matches_spec() -> None:
     """The profile ID in code and SPEC must agree; changing the list changes it."""
     spec = (Path(__file__).resolve().parents[2] / "SPEC.md").read_text(encoding="utf-8")
-    profiles = set(re.findall(r"VSX requirements profile `([^`]+)`", spec))
-    assert profiles == {REQUIREMENTS_PROFILE}
+    profiles = set(re.findall(r"requirements profile `([^`]+)`", spec))
+    assert profiles == {DEFAULT_REQUIREMENTS_PROFILE}
 
 
 # --- window aliases (shared helper) ----------------------------------------

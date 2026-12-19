@@ -21,7 +21,7 @@ from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
 from varstar_preflight.checks import target
 from varstar_preflight.checks.completeness import check_completeness
 from varstar_preflight.checks.period_alias import check_period_alias
-from varstar_preflight.config import Config, load_config
+from varstar_preflight.config import Config, load_config, load_requirements_profile
 from varstar_preflight.models import (
     AuditInput,
     AuditReport,
@@ -247,7 +247,9 @@ def _run(
         psf_finding,
         check_period_alias(audit_input, config, vsx_finding),
         sso_finding,
-        check_completeness(audit_input, config, lightcurve_rows),
+        check_completeness(
+            audit_input, config, lightcurve_rows, load_requirements_profile()
+        ),
     )
     return AuditReport(
         tool_version=tool_version(),

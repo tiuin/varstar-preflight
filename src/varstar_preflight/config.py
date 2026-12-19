@@ -16,7 +16,7 @@ import tomllib
 from collections.abc import Iterable
 from importlib import resources
 from pathlib import Path
-from typing import Annotated, Any, Generic, Self, TypeVar
+from typing import Annotated, Any, Generic, Literal, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -254,3 +254,83 @@ def load_config(override: Path | None = None) -> Config:
             raise ValueError(f"cannot read config file {override}: {exc}") from exc
         data = _layer(data, _parse_toml(text, str(override)))
     return Config.from_mapping(data)
+
+
+# --- Requirements profiles (SPEC 3.2 #5, TP-50) ----------------------------
+
+PROFILES_PACKAGE_DIR = "profiles"
+DEFAULT_REQUIREMENTS_PROFILE = "requirements-2026-12-19-draft"
+# Version of the profile file *format* (semver; SPEC 4 rules). Its JSON Schema
+# is schemas/varstar-preflight-profile/<version>.schema.json (TP-50).
+PROFILE_FORMAT_VERSION = "1.0.0"
+DateText = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+NonBlank = Annotated[str, Field(pattern=r"\S")]
+
+
+class ProfileSource(FrozenConfigModel):
+    name: NonBlank
+    url: Annotated[str, Field(pattern=r"^https://")]
+    checked: DateText
+
+
+class Requirement(FrozenConfigModel):
+    """Fields required together, optionally only under one condition."""
+
+    fields: Annotated[tuple[NonBlank, ...], Field(min_length=1)]
+    ref: NonBlank
+    when_variability_kind: Literal["periodic", "aperiodic"] | None = None
+    when_given: NonBlank | None = None
+
+    @model_validator(mode="after")
+    def _one_condition(self) -> Self:
+        if self.when_variability_kind is not None and self.when_given is not None:
+            raise ValueError("a requirement has at most one condition")
+        return self
+
+
+class UncheckedRequirement(FrozenConfigModel):
+    id: NonBlank
+    ref: NonBlank
+    note: NonBlank
+
+
+class RequirementsProfile(FrozenConfigModel):
+    """varstar-preflight's versioned reading of what a VSX submission needs.
+
+    ``format_version`` versions this file format; ``id`` (dated) versions the
+    content. Field names are checked against the audit inputs where they are used
+    (``checks.completeness``); this leaf module does not know them.
+    """
+
+    format_version: Literal["1.0.0"]
+    id: Annotated[str, Field(pattern=r"^[a-z0-9.-]+$")]
+    status: Literal["draft", "reviewed"]
+    sources: Annotated[tuple[ProfileSource, ...], Field(min_length=1)]
+    requires: Annotated[tuple[Requirement, ...], Field(min_length=1)]
+    unchecked: tuple[UncheckedRequirement, ...]
+
+    @model_validator(mode="after")
+    def _draft_ids(self) -> Self:
+        if self.id.endswith("-draft") != (self.status == "draft"):
+            raise ValueError("a profile id ends in -draft exactly when it is a draft")
+        return self
+
+
+def load_requirements_profile(
+    profile_id: str = DEFAULT_REQUIREMENTS_PROFILE,
+) -> RequirementsProfile:
+    """The packaged profile ``<profile_id>.toml``; its ``id`` must match."""
+    resource = (
+        resources.files("varstar_preflight")
+        .joinpath(PROFILES_PACKAGE_DIR)
+        .joinpath(f"{profile_id}.toml")
+    )
+    try:
+        text = resource.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise ValueError(f"no packaged requirements profile {profile_id}") from exc
+    data = _parse_toml(text, f"VSX profile {profile_id}")
+    profile = RequirementsProfile.model_validate_json(json.dumps(data))
+    if profile.id != profile_id:
+        raise ValueError(f"profile file {profile_id}.toml declares id {profile.id}")
+    return profile

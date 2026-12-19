@@ -1,0 +1,81 @@
+# varstar-preflight requirements profile (SPEC 3.2 #5; BACKLOG TP-50).
+#
+# varstar-preflight's own reading of which fields a VSX submission needs.
+# VSX publishes no versioned submission schema, so the reading is versioned
+# here: the file name is the profile id, and every COMPLETENESS finding records
+# it. Nothing below is copied from the guidelines; `ref` points at the section.
+#
+# Field names are audit() input names. `magnitude_range` means one complete
+# magnitude-range form (range form or mean form, SPEC 2.1); when a form was
+# begun, its missing fields are reported instead.
+#
+# Rules: a rule with `when_variability_kind` applies only to that declared
+# kind (the kind is never guessed); a rule with `when_given` applies only when
+# that input was given. `survey`, `radius_arcsec` and `peak_epoch_mjd_utc` are
+# not VSX fields and are never required.
+#
+# Released profiles are never edited: a new reading is a new file with a new
+# id. While `status = "draft"` (id ends in `-draft`) it may change in place;
+# the maintainer reviews it against the pages under TP-03.
+
+# File format version (schemas/varstar-preflight-profile/<version>.schema.json).
+format_version = "1.0.0"
+id = "requirements-2026-12-19-draft"
+status = "draft"
+
+[[sources]]
+name = "VSX submission guidelines"
+url = "https://vsx.aavso.org/index.php?view=about.notice"
+checked = "2026-12-19"
+
+[[sources]]
+name = "VSX FAQ"
+url = "https://vsx.aavso.org/index.php?view=about.faq"
+checked = "2026-12-19"
+
+[[sources]]
+name = "VSX manual"
+url = "https://vsx.aavso.org/_images/Manual.pdf"
+checked = "2026-12-19"
+
+[[requires]]
+fields = ["variability_type"]
+ref = "guidelines V"
+
+[[requires]]
+fields = ["magnitude_range"]
+ref = "guidelines IV.c"
+
+# varstar-preflight's own declaration, needed to decide the periodic rule.
+[[requires]]
+fields = ["variability_kind"]
+ref = "varstar-preflight (SPEC 2.1)"
+
+[[requires]]
+when_variability_kind = "periodic"
+fields = ["period_days", "ephemeris_epoch_hjd_utc"]
+ref = "guidelines V; epoch convention V.d and manual"
+
+# The VSX blog post of 2026-11-24 reports references missing in every recent
+# survey-based submission.
+[[requires]]
+when_given = "survey"
+fields = ["survey_id", "references"]
+ref = "guidelines V.a (survey ID), IX (references)"
+
+# Required by VSX but not checkable from varstar-preflight's inputs (yet);
+# listed in every finding so a PASS never reads as "everything checked".
+[[unchecked]]
+id = "light_curve_plot"
+ref = "guidelines IV.d; FAQ"
+note = "a time plot always, a phase plot for periodic stars (TP-49)"
+
+[[unchecked]]
+id = "literature_check"
+ref = "guidelines I, III.c"
+note = "VizieR and SIMBAD, not only VSX (TP-45)"
+
+[[unchecked]]
+id = "variability_type_in_vsx_list"
+ref = "VSX Variability Types page"
+note = "type checked against the VSX list (TP-47)"

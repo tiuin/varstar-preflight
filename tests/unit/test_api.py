@@ -281,11 +281,30 @@ class VsxRows(EmptyOfflineCache):
 
 
 @pytest.mark.parametrize(
-    ("services", "task"), [(GaiaRows(), "TP-13"), (VsxRows(), "TP-14")]
+    ("services", "fields", "task"),
+    [(GaiaRows(), {"survey": "ZTF"}, "TP-15"), (VsxRows(), {}, "TP-14")],
 )
-def test_data_paths_are_not_implemented_yet(services: Any, task: str) -> None:
+def test_data_paths_are_not_implemented_yet(
+    services: Any, fields: dict[str, Any], task: str
+) -> None:
     with pytest.raises(NotImplementedError, match=task):
-        run(services=services)
+        run(services=services, **fields)
+
+
+def test_target_is_resolved_from_gaia_rows() -> None:
+    report = run(services=GaiaRows())
+    target = report.input_summary.target
+    assert target.status is TargetStatus.PM_UNKNOWN  # the row has no proper motion
+    assert target.source_id == 1
+    vsx = by_id(report)[CheckId.VSX_CROSSMATCH]
+    assert vsx.reason_code is ReasonCode.OFFLINE_MISS
+    assert [r.source for r in vsx.provenance.sources] == [Source.GAIA, Source.VSX]
+
+
+def test_capped_query_radius_is_explained() -> None:
+    report = run(coord_epoch_mjd_utc=20000.0)  # 1913: the cap binds
+    vsx = by_id(report)[CheckId.VSX_CROSSMATCH]
+    assert "could be missed" in vsx.reason
 
 
 def test_unavailable_rejects_input_missing() -> None:

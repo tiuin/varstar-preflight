@@ -1,15 +1,30 @@
-"""Target resolution (SPEC 3.2): the Gaia query cone.
+"""Target resolution (SPEC 3.2): the Gaia query cone and the target choice.
 
-Slice 1 computes only the query radius. Choosing the target from Gaia rows
-(propagation, ambiguity) lands with TP-13.
+The cone radius is computed before any rows exist; ``resolve_target`` then
+compares every returned source with the input position at the input epoch
+(sources with proper motion are propagated there; 2-parameter sources are
+compared at their catalog position) and decides the target status.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
+from varstar_preflight.checks.astrometry import (
+    has_proper_motion,
+    input_epoch,
+    propagate_all,
+    separation_arcsec,
+)
 from varstar_preflight.config import Config
-from varstar_preflight.models import J2000_MJD_UTC, GaiaRelease
+from varstar_preflight.models import (
+    J2000_MJD_UTC,
+    GaiaRelease,
+    GaiaSource,
+    TargetStatus,
+    TargetSummary,
+)
 
 THRESHOLD_KEYS = (
     "max_pm_mas_yr",
@@ -26,7 +41,7 @@ def mjd_to_jyear(mjd: float) -> float:
 
     Good to about a minute (TT-UTC and TCB-TT offsets are ignored), far below
     what the query radius needs: 10.5 arcsec/yr moves 0.00002 arcsec per minute.
-    TP-13 converts time scales properly for propagation.
+    Propagation converts time scales properly (``checks.astrometry``).
     """
     return 2000.0 + (mjd - J2000_MJD_UTC) / DAYS_PER_JULIAN_YEAR
 
@@ -64,3 +79,97 @@ def target_cone(
 
 def threshold_keys(release: GaiaRelease) -> tuple[str, ...]:
     return tuple(sorted((*THRESHOLD_KEYS, f"gaia_ref_epoch_jyear.{release.value}")))
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A Gaia source compared with the input at the input epoch."""
+
+    source: GaiaSource
+    ra_deg: float
+    dec_deg: float
+    sep_arcsec: float
+    propagated: bool
+
+
+@dataclass(frozen=True)
+class TargetResolution:
+    """Outcome of target resolution (SPEC 3.2).
+
+    ``target`` is the chosen candidate for ``RESOLVED`` and ``PM_UNKNOWN``
+    and ``None`` otherwise. ``candidates`` are all sources within
+    ``target_match_radius_arcsec``, nearest first.
+    """
+
+    status: TargetStatus
+    target: Candidate | None
+    candidates: tuple[Candidate, ...]
+
+    @property
+    def summary(self) -> TargetSummary:
+        source_id = None if self.target is None else self.target.source.source_id
+        return TargetSummary(status=self.status, source_id=source_id)
+
+    def note(self, config: Config) -> str:
+        """One clause for finding reasons."""
+        match = config.target_match_radius_arcsec
+        if self.status is TargetStatus.RESOLVED:
+            assert self.target is not None
+            return (
+                f"target Gaia {self.target.source.source_id}, "
+                f'{self.target.sep_arcsec:.2f}" from the input'
+            )
+        if self.status is TargetStatus.PM_UNKNOWN:
+            assert self.target is not None
+            return (
+                f"target PM_UNKNOWN: nearest Gaia source "
+                f"{self.target.source.source_id} has no proper motion"
+            )
+        if self.status is TargetStatus.AMBIGUOUS:
+            ids = ", ".join(str(c.source.source_id) for c in self.candidates[:2])
+            return (
+                f"target AMBIGUOUS: Gaia {ids} both lie within "
+                f'{config.target_ambiguity_arcsec}" of the input'
+            )
+        return f'target NONE: no Gaia source within {match}" of the input'
+
+
+def resolve_target(
+    rows: Sequence[GaiaSource],
+    ra_deg: float,
+    dec_deg: float,
+    coord_epoch_mjd_utc: float,
+    config: Config,
+) -> TargetResolution:
+    """Choose the target among Gaia ``rows`` (SPEC 3.2).
+
+    Ambiguity is judged after propagation: only sources whose position at
+    the input epoch lies within ``target_ambiguity_arcsec`` of the input
+    count, however wide the query cone was. Ties are broken by source_id so
+    the result does not depend on row order.
+    """
+    moving = [source for source in rows if has_proper_motion(source)]
+    moved = dict(
+        zip(
+            (source.source_id for source in moving),
+            propagate_all(moving, input_epoch(coord_epoch_mjd_utc)),
+            strict=True,
+        )
+    )
+    candidates = []
+    for source in rows:
+        ra, dec = moved.get(source.source_id, (source.ra_deg, source.dec_deg))
+        sep = separation_arcsec(ra_deg, dec_deg, ra, dec)
+        if sep <= config.target_match_radius_arcsec:
+            propagated = source.source_id in moved
+            candidates.append(Candidate(source, ra, dec, sep, propagated))
+    candidates.sort(key=lambda c: (c.sep_arcsec, c.source.source_id))
+    found = tuple(candidates)
+    if not found:
+        return TargetResolution(TargetStatus.NONE, None, found)
+    if len(found) > 1 and found[1].sep_arcsec <= config.target_ambiguity_arcsec:
+        return TargetResolution(TargetStatus.AMBIGUOUS, None, found)
+    nearest = found[0]
+    if not nearest.propagated:
+        return TargetResolution(TargetStatus.PM_UNKNOWN, nearest, found)
+    return TargetResolution(TargetStatus.RESOLVED, nearest, found)

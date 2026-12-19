@@ -32,7 +32,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [x] **TP-40:** Packaged default config defining every threshold key named in SPEC §3/§5 (defaults + rationale comments) and a `config_hash` stability test
 
 ### 3. Core Checks
-- [ ] **TP-13:** Proper-motion epoch propagation (Gaia `ref_epoch` -> `coord_epoch_mjd_utc` using `astropy`), proper-motion track over `vsx_track_epoch_range_jyear` with tangent-plane minimum distance, and target resolution per SPEC §3.2 (computed query radius, ambiguity judged after propagation)
+- [x] **TP-13:** Proper-motion epoch propagation (Gaia `ref_epoch` -> `coord_epoch_mjd_utc` using `astropy`), proper-motion track over `vsx_track_epoch_range_jyear` with tangent-plane minimum distance, and target resolution per SPEC §3.2 (computed query radius, ambiguity judged after propagation); helpers in `varstar_preflight.checks.astrometry`, `resolve_target` in `checks.target`, wired into `audit()`. Using the track for the VSX cone and separations is TP-14
 - [ ] **TP-14:** `VSX_CROSSMATCH` check (raw + track separations, match definition, `matched_only_after_propagation`, high-PM flag)
 - [ ] **TP-15:** `PSF_CONTAMINATION` check (survey PSF radii + custom `radius_arcsec`, summed neighbor-to-target flux ratio for severity, brightest neighbor for the could-it-be-the-source test, no-neighbor and missing-`G` cases)
 - [x] **TP-16:** `PERIOD_ALIAS` check (trap values; $P/2$, $2P$ and window aliases of the VSX period via one frequency-space helper over `alias_window_periods_days`/`alias_orders_k`)

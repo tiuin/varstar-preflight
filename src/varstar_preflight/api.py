@@ -5,7 +5,8 @@ and maps adapter ``Unavailable`` results to ``NOT_CHECKED`` findings.
 Must not import ``varstar_preflight.cli``. See AGENTS.md (Module Boundaries).
 
 Slice 1 (BACKLOG): the default data services are an empty offline cache, so
-every catalog check is ``NOT_CHECKED``. Paths that need catalog rows raise
+every catalog check is ``NOT_CHECKED``. The target is resolved from Gaia rows
+(TP-13); checks that need catalog rows not yet handled raise
 ``NotImplementedError`` naming the task that implements them.
 """
 
@@ -148,10 +149,25 @@ def _run(
         radius_arcsec=cone.radius_arcsec,
     )
     if isinstance(gaia, CatalogResult):
-        raise NotImplementedError("target resolution from Gaia rows lands with TP-13")
-    target_summary = TargetSummary(status=TargetStatus.UNAVAILABLE)
+        resolution = target.resolve_target(
+            gaia.rows,
+            position.ra_deg,
+            position.dec_deg,
+            audit_input.coord_epoch_mjd_utc,
+            config,
+        )
+        target_summary = resolution.summary
+        target_note = resolution.note(config)
+    else:
+        target_summary = TargetSummary(status=TargetStatus.UNAVAILABLE)
+        target_note = f"target {target_summary.status}: {gaia.reason}"
+    if cone.missable_pm_mas_yr is not None:
+        target_note += (
+            f'; the Gaia query radius was capped at {cone.radius_arcsec}", so a '
+            f"target moving faster than {cone.missable_pm_mas_yr:.0f} mas/yr "
+            "could be missed"
+        )
     target_keys = target.threshold_keys(release)
-    target_note = f"target {target_summary.status}: {gaia.reason}"
 
     # VSX_CROSSMATCH: one cone at the raw input (no track without a target).
     vsx = data.vsx_cone(
@@ -182,6 +198,8 @@ def _run(
             "neither survey nor radius_arcsec was given, so there is no PSF radius",
             psf_thresholds,
         )
+    elif isinstance(gaia, CatalogResult):
+        raise NotImplementedError("PSF_CONTAMINATION on Gaia rows lands with TP-15")
     else:
         psf_finding = _not_checked(
             CheckId.PSF_CONTAMINATION,

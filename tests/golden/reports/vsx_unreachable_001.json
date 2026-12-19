@@ -6,7 +6,8 @@
         "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
         "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940"
       ],
-      "source": "gaia"
+      "source": "gaia",
+      "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
     }
   ],
   "config_hash": "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5",

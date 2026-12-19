@@ -119,6 +119,8 @@ varstar-preflight queries free public services (Gaia at ESA, VizieR at CfA, IDIA
 
 Where a service has a well-known official mirror, it is asked first, to spare the main server: VSX goes to the VizieR mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one is tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues), since it may have moved or closed. You can reorder the known mirrors with the `mirrors` setting, but not add others.
 
+`--online` is needed on every run that may query a service; the choice is never saved. Each `--online` run first prints a short summary of each provider's data terms (see [Data sources and credit](#data-sources-and-credit)) and that you are responsible for following them. The Python library is offline too unless you pass `offline=False` to `audit()`.
+
 ### Offline use and the cache
 
 Every answer from a service is cached on your machine, one small JSON file per query, in a folder per service. A run without `--online` reads the cache only and sends nothing, so the usual pattern is: check a candidate once with `--online`, then rerun offline as often as you like, for example after changing magnitudes or the period. A check whose data is not in the cache reports `NOT_CHECKED` (`OFFLINE_MISS`); it never passes.
@@ -137,7 +139,17 @@ Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(con
 
 ## Data sources and credit
 
-VSX, Gaia, and SkyBoT data remain under their providers' own terms and citation requirements, not under this project's license. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE). This repository contains no catalog data: tests use synthetic data, and checks against real stars are kept outside the repository.
+VSX, Gaia, and SkyBoT data remain under their providers' own terms and citation requirements, not under this project's license. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE).
+
+**Data terms in brief.** The code is free to use under Apache-2.0, but several of the data sources it queries limit commercial use. Every `--online` run shows these terms first, and you are responsible for following each provider's terms; this table is a summary, not legal advice, and the providers' own pages (linked in DATA_SOURCES.md) govern.
+
+| Source | Provider | Credit | Commercial use |
+| --- | --- | --- | --- |
+| Gaia | ESA / Gaia DPAC | Required (CC BY-NC 3.0 IGO) | Not covered by the licence; ESA's ESDC terms apply |
+| VSX via VizieR | AAVSO, read through CDS VizieR | Required: VSX and CDS/VizieR | AAVSO allows VSX material for personal, non-commercial use only |
+| SkyBoT | IMCCE (LTE, Paris Observatory) | Required | Needs IMCCE's authorization |
+
+Reports list the sources whose data they used, with the credit and these terms, in `citations`; the terminal summary shows them too. This repository contains no catalog data: tests use synthetic data, and checks against real stars are kept outside the repository.
 
 ## Contributing to this project
 See [CONTRIBUTING.md](CONTRIBUTING.md).

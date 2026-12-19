@@ -108,7 +108,10 @@ def default_findings() -> dict[CheckId, Finding]:
 
 
 def citations(*sources: Source) -> tuple[Citation, ...]:
-    return tuple(Citation(source=s, acknowledgment=f"thanks {s}") for s in sources)
+    return tuple(
+        Citation(source=s, acknowledgment=f"thanks {s}", terms=f"terms of {s}")
+        for s in sources
+    )
 
 
 def report(**changes: Any) -> AuditReport:

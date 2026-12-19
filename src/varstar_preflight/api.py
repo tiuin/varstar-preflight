@@ -125,6 +125,17 @@ def audit(
     return _run(audit_input, effective_config, data, context)
 
 
+def data_terms() -> dict[str, str]:
+    """Each source's terms of use for its data, summarised, by source name.
+
+    Shown by the CLI at the start of every ``--online`` run (SPEC 2.1, 4).
+    """
+    return {
+        source.value: entry.terms
+        for source, entry in sorted(load_acknowledgments().items())
+    }
+
+
 def _run(
     audit_input: AuditInput,
     config: Config,

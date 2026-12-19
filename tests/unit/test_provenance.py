@@ -83,6 +83,7 @@ def test_every_source_has_an_acknowledgment() -> None:
 def test_verified_acknowledgments_match_data_sources_doc() -> None:
     doc = " ".join((ROOT / "DATA_SOURCES.md").read_text(encoding="utf-8").split())
     for source, ack in load_acknowledgments().items():
+        assert ack.terms in doc, f"{source}: terms not in DATA_SOURCES.md"
         if ack.verified:
             assert ack.acknowledgment in doc, f"{source}: text not in DATA_SOURCES.md"
             for reference in ack.references:

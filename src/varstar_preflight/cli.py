@@ -11,11 +11,15 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import textwrap
 from collections.abc import Sequence
 from importlib import metadata
 from pathlib import Path
 
-from varstar_preflight.api import audit
+from varstar_preflight.api import (
+    audit,
+    data_terms,
+)
 from varstar_preflight.models import (
     AuditInput,
     AuditReport,
@@ -37,6 +41,11 @@ EXIT_INTERNAL_ERROR = 3
 EXIT_MANUAL_REVIEW = 4
 
 _LOG_HANDLER_NAME = "varstar_preflight.cli"
+
+DATA_SOURCES_URL = (
+    "https://github.com/tiuin/varstar-preflight/blob/main/DATA_SOURCES.md"
+)
+WIDTH = 88
 
 # Flags whose value may start with "-" (a southern sexagesimal Dec such as
 # -45:40:40.8), which argparse would otherwise read as an option.
@@ -159,7 +168,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="query Gaia, VizieR (VSX) and SkyBoT for data not in the cache, "
         "within the per-service limits (request spacing, daily budget); "
-        "without it only cached data is used",
+        "needed on every run that may query, and shows the data terms each "
+        "time; without it only cached data is used",
     )
     network.add_argument(
         "--offline",
@@ -198,6 +208,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         for name in AuditInput.model_fields
         if name != "position"
     }
+    if args.offline is False:
+        # Network access is opted into per run, never remembered (SPEC 2.1):
+        # the data terms are shown every time, before anything is sent.
+        sys.stdout.write(_terms_notice())
+        sys.stdout.flush()
     try:
         report = audit(args.ra, args.dec, config=args.config, **fields)
         if args.json_path is not None:
@@ -213,6 +228,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_INTERNAL_ERROR
     sys.stdout.write(format_summary(report))
     return exit_code(report)
+
+
+def _terms_notice() -> str:
+    """The providers' data terms, shown on every --online run (SPEC 2.1)."""
+    lines = [
+        "--online: data fetched from these services stays under each "
+        "provider's terms. In brief:",
+    ]
+    for name, terms in data_terms().items():
+        lines += textwrap.wrap(
+            f"{name}: {terms}", WIDTH, initial_indent="  ", subsequent_indent="    "
+        )
+    lines += textwrap.wrap(
+        "You are responsible for following these terms. Full terms and their "
+        f"sources: {DATA_SOURCES_URL}",
+        WIDTH,
+    )
+    return "\n".join(lines) + "\n\n"
 
 
 def _join_signed_values(argv: Sequence[str] | None) -> list[str]:

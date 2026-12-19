@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from tests.unit.test_report_models import default_findings, finding, report
+from varstar_preflight import cli as cli_module
+from varstar_preflight.api import data_terms
 from varstar_preflight.cli import (
     EXIT_FAIL,
     EXIT_INTERNAL_ERROR,
@@ -251,3 +253,68 @@ def test_python_dash_m_runs_the_cli() -> None:
     )
     assert result.returncode == EXIT_OK, result.stderr
     assert "overall" in result.stdout
+
+
+# --- Network opt-in per run ------------------------------------------------------
+
+POSITION = ["--ra", "123.456", "--dec", "-45.678"]
+
+
+class AuditSpy:
+    """Stands in for ``audit`` behind the CLI and records the ``offline`` it got."""
+
+    def __init__(self) -> None:
+        self.offline: list[object] = []
+
+    def __call__(self, ra: str, dec: str, **fields: object) -> AuditReport:
+        self.offline.append(fields["offline"])
+        offline = fields["offline"] is not False
+        return report(
+            offline_mode=offline,
+            input_summary=report().input_summary.model_copy(
+                update={
+                    "input": AuditInput.from_user(123.456, -45.678, offline=offline)
+                }
+            ),
+        )
+
+
+@pytest.fixture
+def spy(monkeypatch: pytest.MonkeyPatch) -> AuditSpy:
+    audit_spy = AuditSpy()
+    monkeypatch.setattr(cli_module, "audit", audit_spy)
+    return audit_spy
+
+
+@pytest.mark.parametrize(
+    ("flags", "offline", "shown"),
+    [(["--online"], False, True), (["--offline"], True, False), ([], None, False)],
+)
+def test_data_terms_are_shown_on_every_online_run(
+    flags: list[str],
+    offline: bool | None,
+    shown: bool,
+    spy: AuditSpy,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    for _ in range(2):  # every run, never remembered
+        main([*POSITION, *flags])
+        out = " ".join(capsys.readouterr().out.split())
+        for name, terms in data_terms().items():
+            assert (f"{name}: {terms}" in out) is shown
+        assert ("You are responsible for following these terms" in out) is shown
+    assert spy.offline == [offline, offline]
+
+
+def test_data_terms_come_before_the_run(
+    spy: AuditSpy, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main([*POSITION, "--online"])
+    out = capsys.readouterr().out
+    assert out.index("You are responsible") < out.index("overall")
+
+
+def test_online_is_not_remembered(spy: AuditSpy) -> None:
+    main([*POSITION, "--online"])
+    main(POSITION)
+    assert spy.offline == [False, None]  # None: audit()'s own default, offline

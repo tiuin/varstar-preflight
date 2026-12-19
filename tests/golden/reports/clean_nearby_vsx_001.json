@@ -6,14 +6,16 @@
         "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
         "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940"
       ],
-      "source": "gaia"
+      "source": "gaia",
+      "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
     },
     {
       "acknowledgment": "This research has made use of LTE SkyBoT VO tool",
       "references": [
         "Berthier, J., et al. 2006, \"SkyBoT, a new VO service to identify Solar System objects\", ASP Conf. Ser. 351, 367"
       ],
-      "source": "skybot"
+      "source": "skybot",
+      "terms": "IMCCE asks that its data be credited; its software is free for private or educational use, and commercial or professional use needs IMCCE's authorization."
     },
     {
       "acknowledgment": "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA.",
@@ -21,7 +23,8 @@
         "CDS/VizieR, catalogue B/vsx",
         "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)"
       ],
-      "source": "vsx"
+      "source": "vsx",
+      "terms": "VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only."
     }
   ],
   "config_hash": "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5",

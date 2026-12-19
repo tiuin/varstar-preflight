@@ -59,10 +59,14 @@ Data acknowledgments:
     cite: Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data
     Release 3. Summary of the content and survey properties", A&A 674, A1,
     doi:10.1051/0004-6361/202243940
+    terms: Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the
+    licence does not cover commercial use, which is governed by ESA's ESDC terms.
   vsx: This research has made use of the International Variable Star Index (VSX)
   database, operated at AAVSO, Cambridge, Massachusetts, USA.
     cite: CDS/VizieR, catalogue B/vsx
     cite: Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)
+    terms: VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO
+    allows its VSX material to be used for personal, non-commercial purposes only.
 
 varstar-preflight assists with checking a candidate; it does not decide. A clean report
 is not a discovery claim and does not mean a VSX submission will be accepted. Verify

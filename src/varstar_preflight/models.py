@@ -540,6 +540,8 @@ class Citation(FrozenModel):
     acknowledgment: NonEmptyStr
     # Papers and data-service credits the provider asks to be cited.
     references: tuple[NonEmptyStr, ...] = ()
+    # The provider's terms of use for its data, summarised (DATA_SOURCES.md).
+    terms: NonEmptyStr
 
 
 # A check that cannot trust its target position can never PASS (SPEC 3.2).

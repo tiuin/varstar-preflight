@@ -292,11 +292,17 @@
         },
         "source": {
           "$ref": "#/$defs/Source"
+        },
+        "terms": {
+          "minLength": 1,
+          "title": "Terms",
+          "type": "string"
         }
       },
       "required": [
         "source",
-        "acknowledgment"
+        "acknowledgment",
+        "terms"
       ],
       "title": "Citation",
       "type": "object"

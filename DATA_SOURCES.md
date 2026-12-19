@@ -4,12 +4,13 @@ varstar-preflight's code is licensed under Apache-2.0. The catalogs and services
 
 This repository contains no data from these sources. Tests use synthetic data; real-object test cases are stored outside the repository and referenced only by query URL and checksum (see `TESTING.md` §5).
 
-Entries are filled only from each provider's own pages, with the page linked and the date checked. Anything not confirmed that way is marked **to be confirmed** (TP-03). Reports include the acknowledgments in their `citations` field (`SPEC.md` §4).
+Entries are filled only from each provider's own pages, with the page linked and the date checked. Anything not confirmed that way is marked **to be confirmed** (TP-03). Reports include the acknowledgments in their `citations` field (`SPEC.md` §4). Each source below also has an **In brief** line: this project's one-sentence summary of the provider's terms, shown in the terminal summary and at the start of every `--online` run. It is a pointer, not legal advice: the provider's own pages govern.
 
 ## Gaia DR3 (DR4 once enabled) — ESA / Gaia DPAC
 
 Used for astrometry, proper motions, and neighbor fluxes. Checked 2026-12-18.
 
+- **In brief:** Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms.
 - **License:** CC BY-NC 3.0 IGO ([Gaia license page](https://www.cosmos.esa.int/web/gaia-users/license)). Note the **NonCommercial** term: commercial use of Gaia data is governed by the [ESDC terms and conditions](https://www.cosmos.esa.int/web/esdc/terms-and-conditions) (not yet reviewed). This applies to users' use of the data, not to varstar-preflight's code.
 - **Acknowledgment** ([DR3 credit and citation instructions](https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/)): "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement." Minimum credit: "ESA/Gaia/DPAC".
 - **Papers to cite** (same page: cite both):
@@ -30,6 +31,7 @@ Access service for the VSX catalogue (`B/vsx/vsx`). Checked 2026-12-18.
 
 Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`; its submission guidance defines the `COMPLETENESS` requirements. All pages below were checked 2026-12-19 (vsx.aavso.org and aavso.org answered automated requests that day).
 
+- **In brief** (VizieR and VSX terms together): VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only.
 - **Acknowledgment** ([VSX Acknowledgments page](https://vsx.aavso.org/index.php?view=about.acknowledgments), "VSX in Your Research"): "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."
 - **Reference:** VizieR's metadata for `B/vsx` (checked 2026-12-19) names the origin to cite, bibcode `2006SASS...25...47W`, creator "Watson C.": reports cite "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)".
 - **Copyright and trademarks** ([VSX Copyright page](https://vsx.aavso.org/index.php?view=about.copyright)): material on the VSX site is © AAVSO or the original creator; permission is granted to display, copy, and download it for personal, non-commercial use only, without modification, and it may not be mirrored on another server without AAVSO's permission. "The International Variable Star Index", "VSX" and the light curve logo are trademarks of AAVSO. varstar-preflight reads VSX through VizieR, never the VSX site, and keeps only a local per-user cache (TP-11). This project was renamed from VSXlint to varstar-preflight on 2026-12-19 so that its name does not use the VSX trademark.
@@ -46,6 +48,7 @@ Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`; its su
 
 Used to find known solar-system objects. IMCCE merged into the Laboratoire Temps Espace (LTE) on 2025-01-01. Checked 2026-12-18.
 
+- **In brief:** IMCCE asks that its data be credited; its software is free for private or educational use, and commercial or professional use needs IMCCE's authorization.
 - **Terms** ([IMCCE legal notice](https://www.imcce.fr/mentions-legales)): data may be used if the source is clearly identified; interactive software is free for private or educational use, and commercial or professional use requires IMCCE authorization. Whether that last clause covers the SkyBoT web service is **to be confirmed** (contact address on the SkyBoT page).
 - **Acknowledgment** ([SkyBoT page, "How to cite SkyBoT"](https://ssp.imcce.fr/webservices/skybot/)): "This research has made use of LTE SkyBoT VO tool", or cite the paper below.
 - **Paper:** Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367 ([2006ASPC..351..367B](https://ui.adsabs.harvard.edu/abs/2006ASPC..351..367B/abstract)).

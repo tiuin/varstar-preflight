@@ -4,9 +4,15 @@
 # date it was checked, and a test requires every verified text to appear there
 # verbatim, references included. Unverified entries say so openly and block
 # release (TP-03).
+#
+# `terms` summarises each provider's terms of use for its data in this
+# project's own words (SPEC section 4). It is shown in the terminal summary and
+# at the start of every --online run; the same text must appear verbatim in
+# DATA_SOURCES.md, next to the full terms and their pages.
 
 [gaia]
 verified = true
+terms = "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
 acknowledgment = "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement."
 references = [
     'Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272',
@@ -15,6 +21,7 @@ references = [
 
 [skybot]
 verified = true
+terms = "IMCCE asks that its data be credited; its software is free for private or educational use, and commercial or professional use needs IMCCE's authorization."
 acknowledgment = "This research has made use of LTE SkyBoT VO tool"
 references = [
     'Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367',
@@ -22,6 +29,7 @@ references = [
 
 [vsx]
 verified = true
+terms = "VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only."
 acknowledgment = "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."
 references = [
     "CDS/VizieR, catalogue B/vsx",

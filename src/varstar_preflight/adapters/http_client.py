@@ -1,0 +1,323 @@
+"""The shared polite HTTP client: retries, backoff, rate spacing (TP-42, SPEC 5).
+
+Every adapter sends its requests through ``PoliteClient.fetch``, which returns
+``Fetched`` or ``FetchFailed`` (the inputs of ``cache.cached_query``) and never
+raises for network trouble. Policy:
+
+- timeouts, connection failures, 429 and 5xx are retried, up to
+  ``max_attempts`` and within ``total_budget_s``, with exponential backoff
+  ``backoff_base_s * 2**(n-1)`` after attempt ``n``;
+- a 429 ``Retry-After`` is honoured when it fits the remaining budget, and
+  ends the retries when it does not;
+- any other status (non-429 4xx, unfollowed 3xx) and an undecodable body are
+  ``BAD_RESPONSE`` after one attempt;
+- consecutive requests through one client are at least
+  ``min_request_interval_s`` apart;
+- every request carries the generic ``USER_AGENT`` and nothing about the
+  user or machine.
+
+There is no ``CONNECTION`` reason code in SPEC 3.1: a service that cannot be
+reached is reported as ``SERVER_ERROR``.
+
+Time is injected: ``clock`` (monotonic seconds) and ``sleep``.
+``system_monotonic`` and ``system_sleep`` are the real ones, the only places
+this package reads a monotonic clock or sleeps. Durations go to the logs only.
+
+``UrllibTransport`` is the stdlib implementation of ``Transport``; tests
+inject fakes instead. Its timeout applies to each blocking socket operation
+(connect, each read), as urllib does, not to the whole response.
+"""
+
+from __future__ import annotations
+
+import email.message
+import email.utils
+import http.client
+import logging
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal, Protocol
+
+from varstar_preflight.adapters.cache import Fetched, FetchFailed
+from varstar_preflight.config import Config
+from varstar_preflight.models import ReasonCode, Source
+from varstar_preflight.provenance import tool_version
+
+logger = logging.getLogger(__name__)
+
+PROJECT_URL = "https://github.com/tiuin/varstar-preflight"
+
+
+def user_agent(version: str) -> str:
+    """The SPEC 5 ``User-Agent``: tool, version and project URL, nothing else."""
+    return f"varstar-preflight/{version} (+{PROJECT_URL})"
+
+
+def system_monotonic() -> float:
+    """Real monotonic clock (seconds): the seam behind ``PoliteClient.clock``."""
+    return time.monotonic()
+
+
+def system_sleep(seconds: float) -> None:
+    """Real sleep: the seam behind ``PoliteClient.sleep``."""
+    time.sleep(seconds)
+
+
+# --- Transport ---------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class HttpRequest:
+    """One request. ``params`` is the query string (GET) or form body (POST)."""
+
+    method: Literal["GET", "POST"]
+    url: str
+    params: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class HttpResponse:
+    """Any status, including errors. Header names are lower case."""
+
+    status: int
+    headers: Mapping[str, str]
+    body: bytes
+
+
+class TransportTimeout(Exception):
+    """The request timed out."""
+
+
+class TransportUnreachable(Exception):
+    """No HTTP response: DNS, refused or reset connection, truncated reply."""
+
+
+class Transport(Protocol):
+    def __call__(
+        self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
+    ) -> HttpResponse:
+        """Send ``request``; raise ``TransportTimeout``/``TransportUnreachable``."""
+        ...
+
+
+class UrllibTransport:
+    """``Transport`` over ``urllib.request``; redirects are followed."""
+
+    def __init__(self, opener: urllib.request.OpenerDirector | None = None) -> None:
+        self._opener = urllib.request.build_opener() if opener is None else opener
+
+    def __call__(
+        self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
+    ) -> HttpResponse:
+        encoded = urllib.parse.urlencode(request.params)
+        if request.method == "GET":
+            url = f"{request.url}?{encoded}" if encoded else request.url
+            data = None
+        else:
+            url, data = request.url, encoded.encode("ascii")
+        outgoing = urllib.request.Request(
+            url, data=data, headers=dict(headers), method=request.method
+        )
+        try:
+            with self._opener.open(outgoing, timeout=timeout_s) as response:
+                return HttpResponse(
+                    status=response.status,
+                    headers=_lower_headers(response.headers.items()),
+                    body=response.read(),
+                )
+        except urllib.error.HTTPError as exc:
+            with exc:
+                return HttpResponse(
+                    status=exc.code,
+                    headers=_lower_headers(exc.headers.items()),
+                    body=exc.read(),
+                )
+        except TimeoutError as exc:
+            raise TransportTimeout(str(exc) or "timed out") from exc
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise TransportTimeout(str(exc.reason) or "timed out") from exc
+            raise TransportUnreachable(str(exc.reason)) from exc
+        except (OSError, http.client.HTTPException) as exc:
+            raise TransportUnreachable(f"{type(exc).__name__}: {exc}") from exc
+
+
+def _lower_headers(items: Iterable[tuple[str, str]]) -> dict[str, str]:
+    return {name.lower(): value for name, value in items}
+
+
+# --- Retry policy ------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RetrySettings:
+    """Per-source limits from config (SPEC 5)."""
+
+    timeout_s: float
+    max_attempts: int
+    backoff_base_s: float
+    total_budget_s: float
+    min_request_interval_s: float
+
+    @classmethod
+    def for_source(cls, config: Config, source: Source) -> RetrySettings:
+        name = source.value
+        return cls(
+            timeout_s=config.timeout_s.get(name),
+            max_attempts=config.max_attempts.get(name),
+            backoff_base_s=config.backoff_base_s,
+            total_budget_s=config.total_budget_s.get(name),
+            min_request_interval_s=config.min_request_interval_s.get(name),
+        )
+
+
+class PoliteClient:
+    """Sends one source's requests under the SPEC 5 retry and spacing rules.
+
+    Keep one instance per source for the life of the process: the spacing
+    between requests is tracked per instance.
+    """
+
+    def __init__(
+        self,
+        source: Source,
+        settings: RetrySettings,
+        transport: Transport,
+        *,
+        clock: Callable[[], float],
+        sleep: Callable[[float], None],
+        version: str | None = None,
+    ) -> None:
+        self.source = source
+        self.settings = settings
+        self._transport = transport
+        self._clock = clock
+        self._sleep = sleep
+        self._headers = {
+            "User-Agent": user_agent(tool_version() if version is None else version)
+        }
+        self._last_request_at: float | None = None
+
+    def fetch(self, request: HttpRequest) -> Fetched | FetchFailed:
+        settings = self.settings
+        name = self.source.value
+        start = self._clock()
+        attempts = 0
+        last = FetchFailed(ReasonCode.TIMEOUT, "no attempt was made", 0)
+        while True:
+            self._space_requests()
+            remaining = settings.total_budget_s - (self._clock() - start)
+            if attempts > 0 and remaining <= 0:
+                logger.warning("%s: retry budget used up after %d", name, attempts)
+                break
+            timeout = (
+                min(settings.timeout_s, remaining) if attempts else settings.timeout_s
+            )
+            attempts += 1
+            self._last_request_at = self._clock()
+            logger.debug(
+                "%s: attempt %d %s %s", name, attempts, request.method, request.url
+            )
+            retry_after: float | None = None
+            try:
+                response = self._transport(request, self._headers, timeout)
+            except TransportTimeout as exc:
+                last = FetchFailed(
+                    ReasonCode.TIMEOUT, f"{name} timed out: {exc}", attempts
+                )
+            except TransportUnreachable as exc:
+                last = FetchFailed(
+                    ReasonCode.SERVER_ERROR, f"{name} unreachable: {exc}", attempts
+                )
+            else:
+                status = response.status
+                if 200 <= status < 300:
+                    return self._decoded(response, attempts)
+                if status == 429:
+                    last = FetchFailed(
+                        ReasonCode.RATE_LIMITED,
+                        f"{name} rate limit (HTTP 429)",
+                        attempts,
+                    )
+                    retry_after = _retry_after_s(response.headers)
+                elif 500 <= status < 600:
+                    last = FetchFailed(
+                        ReasonCode.SERVER_ERROR, f"{name} HTTP {status}", attempts
+                    )
+                else:
+                    logger.error("%s: HTTP %d, not retried", name, status)
+                    return FetchFailed(
+                        ReasonCode.BAD_RESPONSE,
+                        f"{name} answered HTTP {status}",
+                        attempts,
+                    )
+            logger.info("%s: attempt %d failed: %s", name, attempts, last.reason)
+            if attempts >= settings.max_attempts:
+                break
+            delay = settings.backoff_base_s * 2 ** (attempts - 1)
+            if retry_after is not None:
+                delay = max(delay, retry_after)
+            left = settings.total_budget_s - (self._clock() - start)
+            if delay >= left:
+                logger.warning(
+                    "%s: next attempt in %.1f s would exceed the %.1f s budget",
+                    name,
+                    delay,
+                    settings.total_budget_s,
+                )
+                break
+            self._sleep(delay)
+        return FetchFailed(last.reason_code, last.reason, attempts)
+
+    def _space_requests(self) -> None:
+        if self._last_request_at is None:
+            return
+        wait = self.settings.min_request_interval_s - (
+            self._clock() - self._last_request_at
+        )
+        if wait > 0:
+            self._sleep(wait)
+
+    def _decoded(self, response: HttpResponse, attempts: int) -> Fetched | FetchFailed:
+        message = email.message.Message()
+        message["content-type"] = response.headers.get("content-type", "")
+        charset = message.get_content_charset() or "utf-8"
+        try:
+            return Fetched(response.body.decode(charset), attempts)
+        except (LookupError, UnicodeDecodeError) as exc:
+            name = self.source.value
+            logger.error("%s: undecodable body (%s): %s", name, charset, exc)
+            return FetchFailed(
+                ReasonCode.BAD_RESPONSE,
+                f"{name} response is not valid {charset} text",
+                attempts,
+            )
+
+
+def _retry_after_s(headers: Mapping[str, str]) -> float | None:
+    """Seconds asked for by ``Retry-After``, or ``None`` if absent or unusable.
+
+    An HTTP-date is measured against the response's own ``Date`` header, so no
+    wall clock is read; without ``Date`` it is ignored.
+    """
+    value = headers.get("retry-after", "").strip()
+    if not value:
+        return None
+    if value.isdigit():
+        return float(value)
+    sent = headers.get("date")
+    if sent is None:
+        return None
+    try:
+        until: datetime = email.utils.parsedate_to_datetime(value)
+        now: datetime = email.utils.parsedate_to_datetime(sent)
+    except (TypeError, ValueError):
+        return None
+    if until.tzinfo is None or now.tzinfo is None:
+        return None
+    return max(0.0, (until - now).total_seconds())

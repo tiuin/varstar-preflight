@@ -129,6 +129,10 @@ CLOCK_CALLS = {
 }
 CLOCK_SEAMS: dict[str, frozenset[str]] = {
     "varstar_preflight.provenance": frozenset({"datetime.now"}),
+    # Real monotonic clock and sleep behind PoliteClient's injected seams.
+    "varstar_preflight.adapters.http_client": frozenset(
+        {"time.monotonic", "time.sleep"}
+    ),
 }
 
 

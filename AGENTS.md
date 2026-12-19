@@ -37,7 +37,7 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 
 ## Resilience & Observability
 - Only adapters retry, through one shared helper using the SPEC §5 policy (limits from config). Never retry non-429 4xx or unparseable/schema-changed responses; those return `Unavailable(BAD_RESPONSE)`, logged at ERROR, never a crash or `PASS`.
-- Inject clock, sleep, cache, and HTTP/catalog clients explicitly; no module-level singletons, and no `time.sleep`/`datetime.now()` outside the injected seam. Every retry and fallback branch has a deterministic test with a fake sleep.
+- Inject clock, sleep, cache, and HTTP/catalog clients explicitly; no module-level singletons, and no `time.sleep`/`time.monotonic()`/`datetime.now()` outside the injected seams (`provenance.system_now`; `adapters.http_client.system_monotonic`/`system_sleep`, used only as defaults passed into `PoliteClient`). Every retry and fallback branch has a deterministic test with a fake sleep.
 - Reports are deterministic: timings (`elapsed_ms`) and other volatile values go to logs only, never into `AuditReport`/provenance. Use the SPEC §4 field names (`release_or_snapshot`, `parameters`), not synonyms.
 - Logging: stdlib `logging` with module loggers and explicit levels. The library never configures handlers or prints; only `cli` configures logging, to stderr. No secrets/headers in logs or fixtures.
 

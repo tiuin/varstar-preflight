@@ -4,9 +4,9 @@ Resolves the target, passes typed adapter results into checks and plotting,
 and maps adapter ``Unavailable`` results to ``NOT_CHECKED`` findings.
 Must not import ``varstar_preflight.cli``. See AGENTS.md (Module Boundaries).
 
-Slice 1 (BACKLOG): the default data services are an empty offline cache, so
-every catalog check is ``NOT_CHECKED``. The target is resolved from Gaia rows
-(TP-13); checks that need catalog rows not yet handled raise
+The default data services are still an empty offline cache, so without
+injected ``services`` every catalog check is ``NOT_CHECKED``. Checks that
+need catalog rows not yet handled (SkyBoT, TP-17) raise
 ``NotImplementedError`` naming the task that implements them.
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
-from varstar_preflight.checks import target, vsx_crossmatch
+from varstar_preflight.checks import psf_contamination, target, vsx_crossmatch
 from varstar_preflight.checks.completeness import check_completeness
 from varstar_preflight.checks.period_alias import check_period_alias
 from varstar_preflight.config import Config, load_config, load_requirements_profile
@@ -29,6 +29,7 @@ from varstar_preflight.models import (
     CheckId,
     DataServices,
     Finding,
+    GaiaSource,
     InputSummary,
     Provenance,
     QueryContext,
@@ -45,12 +46,6 @@ from varstar_preflight.provenance import (
     load_acknowledgments,
     resolve_now,
     tool_version,
-)
-
-PSF_THRESHOLD_KEYS = (
-    "flux_ratio_fail",
-    "flux_ratio_warn",
-    "max_plausible_fractional_variation",
 )
 
 
@@ -196,7 +191,7 @@ def _run(
         )
 
     # PSF_CONTAMINATION: needs a radius, then the target's Gaia G.
-    psf_keys = (*target_keys, *PSF_THRESHOLD_KEYS)
+    psf_keys = (*target_keys, *psf_contamination.THRESHOLD_KEYS)
     if audit_input.survey is not None:
         psf_keys = (*psf_keys, f"psf_radius_arcsec.{audit_input.survey.value}")
     psf_thresholds = config.values_for(psf_keys)
@@ -206,9 +201,20 @@ def _run(
             "neither survey nor radius_arcsec was given, so there is no PSF radius",
             psf_thresholds,
         )
-    elif isinstance(gaia, CatalogResult):
-        raise NotImplementedError("PSF_CONTAMINATION on Gaia rows lands with TP-15")
+    elif isinstance(gaia, CatalogResult) and resolution is not None:
+        psf_finding = _psf_finding(
+            audit_input,
+            config,
+            data,
+            context,
+            gaia=gaia,
+            cone_radius_arcsec=cone.radius_arcsec,
+            resolution=resolution,
+            target_note=target_note,
+            thresholds=psf_thresholds,
+        )
     else:
+        assert not isinstance(gaia, CatalogResult)
         psf_finding = _not_checked(
             CheckId.PSF_CONTAMINATION,
             gaia,
@@ -268,6 +274,63 @@ def _run(
         input_summary=InputSummary.of(audit_input, target_summary),
         findings=findings,
         citations=citations_for(findings, load_acknowledgments()),
+    )
+
+
+def _psf_finding(
+    audit_input: AuditInput,
+    config: Config,
+    data: DataServices,
+    context: QueryContext,
+    *,
+    gaia: CatalogResult[GaiaSource],
+    cone_radius_arcsec: float,
+    resolution: target.TargetResolution,
+    target_note: str,
+    thresholds: dict[str, Any],
+) -> Finding:
+    """PSF_CONTAMINATION once the target query answered (SPEC 3.2 #2).
+
+    The target query's rows are reused when its cone covers the neighbor
+    circle; otherwise one more Gaia cone is queried around the circle.
+    """
+    position = audit_input.position
+    if audit_input.survey is not None:
+        radius = config.psf_radius_arcsec.get(audit_input.survey.value)
+    else:
+        assert audit_input.radius_arcsec is not None
+        radius = audit_input.radius_arcsec
+    query = psf_contamination.plan_psf_query(
+        resolution, position.ra_deg, position.dec_deg, radius
+    )
+    measured: CatalogResult[GaiaSource] | Unavailable = gaia
+    if not query.within(position.ra_deg, position.dec_deg, cone_radius_arcsec):
+        measured = data.gaia_cone(
+            context,
+            release=audit_input.gaia_release,
+            ra_deg=query.ra_deg,
+            dec_deg=query.dec_deg,
+            radius_arcsec=query.radius_arcsec,
+        )
+    if not isinstance(measured, CatalogResult):
+        return _not_checked(
+            CheckId.PSF_CONTAMINATION,
+            measured,
+            records=(measured.record,),
+            thresholds=thresholds,
+            summary="blending could not be checked",
+            reason=f"Gaia neighbor query: {measured.reason}; {target_note}",
+        )
+    return psf_contamination.check_psf_contamination(
+        query=query,
+        rows=measured.rows,
+        target_status=resolution.status,
+        target_note=target_note,
+        amplitude=audit_input.amplitude,
+        record=measured.record,
+        target_record=gaia.record,
+        thresholds=thresholds,
+        config=config,
     )
 
 

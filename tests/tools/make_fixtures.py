@@ -258,6 +258,38 @@ SCENES = (
         gaia=(Star(1071, 0.0, 0.0, g_mag=14.4, pm=(-7.0, 3.0)),),
         fetched={"gaia": RECENT},
     ),
+    Scene(
+        name="psf_blend_fail",
+        description=(
+            "A brighter Gaia neighbor 2.5 arcsec from the target, inside the "
+            "ZTF blending radius (category 3, FAIL)."
+        ),
+        ra=122.375,
+        dec=-12.875,
+        gaia=(
+            Star(1081, 0.0, 0.0, g_mag=15.0, pm=(5.0, -3.0)),
+            Star(1082, 2.5, 0.0, g_mag=14.6, pm=(-1.0, 2.0)),
+        ),
+        vsx=(),
+        fetched={"gaia": RECENT, "vsx": RECENT},
+    ),
+    Scene(
+        name="psf_neighbor_source",
+        description=(
+            "A faint Gaia neighbor 20 arcsec away (inside the ASAS-SN radius) "
+            "that could produce a small amplitude; a bright star 45 arcsec "
+            "away lies outside it (category 3, WARN)."
+        ),
+        ra=255.625,
+        dec=48.125,
+        gaia=(
+            Star(1091, 0.0, 0.0, g_mag=12.0, pm=(-3.0, -9.0)),
+            Star(1092, 0.0, 20.0, g_mag=15.0, pm=(1.5, 0.5)),
+            Star(1093, -45.0, 0.0, g_mag=10.0, pm=(0.5, 1.0)),
+        ),
+        vsx=(),
+        fetched={"gaia": RECENT, "vsx": RECENT},
+    ),
 )
 
 

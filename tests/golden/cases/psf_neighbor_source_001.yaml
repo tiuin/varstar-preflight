@@ -1,0 +1,38 @@
+id: psf_neighbor_source_001
+tp_id: TP-15
+description: >
+  Category 3. An ASAS-SN candidate with a 0.03 mag amplitude. A Gaia
+  neighbor 20 arcsec away (inside the 30 arcsec radius) is 3 mag fainter, so
+  the summed flux ratio (0.063) is below WARN, but it would need to vary by
+  only ~46% of its own flux to produce the amplitude: it could be the
+  variable (WARN). A G = 10 star 45 arcsec away lies outside the radius.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 255.625
+  dec: 48.125
+  max_mag: 12.30
+  min_mag: 12.33
+  range_band: V
+  variability_type: L
+  variability_kind: aperiodic
+  survey: ASAS-SN
+  survey_id: TEST J170230.00+480730.0
+  references: [TEST-REF-0003]
+  offline: true
+fixture_bundle: tests/fixtures/psf_neighbor_source
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION:
+    severity: WARN
+    metrics:
+      n_neighbors: 1
+      flux_ratio_total: {value: 0.0631, abs_tol: 1.0e-4}
+      required_neighbor_fractional_variation: {value: 0.4590, abs_tol: 1.0e-3}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: WARN
+expected_exit_code: 0

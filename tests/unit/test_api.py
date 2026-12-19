@@ -280,9 +280,12 @@ class VsxRows(EmptyOfflineCache):
         return CatalogResult[VsxEntry](rows=(), record=record(Source.VSX))
 
 
-def test_psf_on_gaia_rows_is_not_implemented_yet() -> None:
-    with pytest.raises(NotImplementedError, match="TP-15"):
-        run(services=GaiaRows(), survey="ZTF")
+def test_psf_on_gaia_rows_runs_the_check() -> None:
+    """The only row is a PM_UNKNOWN target: no neighbors, but never PASS."""
+    psf = by_id(run(services=GaiaRows(), survey="ZTF"))[CheckId.PSF_CONTAMINATION]
+    assert psf.severity is Severity.MANUAL_REVIEW
+    assert psf.metrics["n_neighbors"] == 0
+    assert psf.provenance.thresholds["psf_radius_arcsec.ZTF"] == 4.0
 
 
 def test_vsx_answer_without_gaia_target_needs_manual_review() -> None:

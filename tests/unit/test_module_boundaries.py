@@ -1,4 +1,4 @@
-"""Module-boundary rules from AGENTS.md, enforced by parsing source files.
+"""Module-boundary and source rules from AGENTS.md, enforced by parsing source files.
 
 Nothing under ``src/`` is imported: the rules are checked on the syntax tree,
 so a violation is caught even in code that would fail to import.
@@ -114,8 +114,19 @@ RUNTIME_DEPENDENCIES: dict[str, frozenset[str]] = {
     ),
 }
 
-# The package root only re-exports the public API; it has no rule of its own.
-UNRULED = frozenset({PACKAGE})
+# The package root only re-exports the public API. Matched exactly, never as
+# a prefix, so a new module without its own rule is still reported.
+ROOT_RULE = Rule(allowed_internal=frozenset({"varstar_preflight.api"}))
+
+# Only the CLI writes to the terminal or configures logging (AGENTS.md,
+# Resilience & Observability).
+TERMINAL_MODULE = "varstar_preflight.cli"
+LOGGING_SETUP = frozenset(
+    {"basicConfig", "addHandler", "StreamHandler", "FileHandler", "dictConfig"}
+)
+# Text I/O must name its encoding (AGENTS.md, Fixtures & IO).
+TEXT_IO_METHODS = frozenset({"read_text", "write_text"})
+TEXT_IO_FUNCTIONS = frozenset({"open", "fdopen"})
 
 # Wall-clock reads and sleeps are allowed only at injected seams (AGENTS.md).
 CLOCK_CALLS = {
@@ -144,6 +155,8 @@ def module_name(path: Path) -> str:
 
 
 def rule_for(module: str) -> Rule | None:
+    if module == PACKAGE:
+        return ROOT_RULE
     matches = [prefix for prefix in RULES if within(module, prefix)]
     return RULES[max(matches, key=len)] if matches else None
 
@@ -207,12 +220,82 @@ def clock_uses(tree: ast.Module) -> list[tuple[str, int]]:
     return found
 
 
+def _call_name(call: ast.Call) -> str | None:
+    func = call.func
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return None
+
+
+def _keywords(call: ast.Call) -> dict[str, ast.expr]:
+    return {kw.arg: kw.value for kw in call.keywords if kw.arg is not None}
+
+
+def _passes_kwargs(call: ast.Call) -> bool:
+    return any(kw.arg is None for kw in call.keywords)
+
+
+def _is_utf8(value: ast.expr | None) -> bool:
+    return isinstance(value, ast.Constant) and value.value == "utf-8"
+
+
+def _binary_mode(call: ast.Call) -> bool:
+    mode = _keywords(call).get("mode")
+    if mode is None and len(call.args) > 1:
+        mode = call.args[1]
+    return (
+        isinstance(mode, ast.Constant)
+        and isinstance(mode.value, str)
+        and "b" in mode.value
+    )
+
+
+def source_rule_violations(module: str, tree: ast.Module) -> list[str]:
+    """Rules AGENTS.md states for code, beyond imports and the clock."""
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if (
+            module != TERMINAL_MODULE
+            and isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "sys"
+            and node.attr in {"stdout", "stderr"}
+        ):
+            found.append(f"{module}:{node.lineno} uses sys.{node.attr}: cli only")
+        if not isinstance(node, ast.Call):
+            continue
+        name = _call_name(node)
+        keywords = _keywords(node)
+        where = f"{module}:{node.lineno} calls {name}"
+        if name == "Time" and "scale" not in keywords and not _passes_kwargs(node):
+            found.append(f"{where} without an explicit scale")
+        shell = keywords.get("shell")
+        if shell is not None and not (
+            isinstance(shell, ast.Constant) and shell.value is False
+        ):
+            found.append(f"{where} with shell=")
+        if module != TERMINAL_MODULE and (name == "print" or name in LOGGING_SETUP):
+            found.append(f"{where}: only the CLI prints or configures logging")
+        if (
+            (name in TEXT_IO_METHODS or name in TEXT_IO_FUNCTIONS)
+            and not _binary_mode(node)
+            and not _is_utf8(keywords.get("encoding"))
+            and not _passes_kwargs(node)
+            # ``x.open(...)`` is mostly not a file (urllib's opener.open).
+            and not (name == "open" and isinstance(node.func, ast.Attribute))
+        ):
+            found.append(f'{where} without encoding="utf-8"')
+    return found
+
+
 def find_violations(
     module: str, source: str, known: frozenset[str], is_package: bool = False
 ) -> list[str]:
     tree = ast.parse(source)
     rule = rule_for(module)
-    violations: list[str] = []
+    violations = source_rule_violations(module, tree)
     allowed_clock = CLOCK_SEAMS.get(module, frozenset())
     for call, line in clock_uses(tree):
         if call not in allowed_clock:
@@ -226,7 +309,7 @@ def find_violations(
         if rule is None:
             continue
         if top == PACKAGE:
-            if within(target, module):
+            if module != PACKAGE and within(target, module):
                 continue
             if rule.allowed_internal is not None and not any(
                 within(target, allowed) for allowed in rule.allowed_internal
@@ -244,9 +327,7 @@ def test_source_tree_exists() -> None:
 
 
 def test_every_module_has_a_rule() -> None:
-    unruled = sorted(
-        m for m in known_modules() if m not in UNRULED and rule_for(m) is None
-    )
+    unruled = sorted(m for m in known_modules() if rule_for(m) is None)
     assert not unruled, f"add these modules to RULES (and AGENTS.md): {unruled}"
 
 
@@ -304,6 +385,25 @@ KNOWN = frozenset(
         ("varstar_preflight.provenance", "import time\ntime.sleep(1)"),
         ("varstar_preflight.cli", "from pydantic import ValidationError"),
         ("varstar_preflight.report", "import astropy.units as u"),
+        ("varstar_preflight", "from varstar_preflight import cli"),
+        ("varstar_preflight", "from varstar_preflight.adapters import gaia"),
+        # Source rules (AGENTS.md beyond imports).
+        ("varstar_preflight.checks.alias", "t = Time(60000.0, format='mjd')"),
+        ("varstar_preflight.checks.alias", "t = astropy.time.Time(2016.0)"),
+        ("varstar_preflight.adapters.gaia", "subprocess.run(c, shell=True)"),
+        ("varstar_preflight.adapters.gaia", "text = path.read_text()"),
+        ("varstar_preflight.adapters.gaia", "path.write_text(text)"),
+        ("varstar_preflight.adapters.gaia", "f = open(path)"),
+        (
+            "varstar_preflight.adapters.gaia",
+            "text = path.read_text(encoding='latin-1')",
+        ),
+        ("varstar_preflight.adapters.gaia", "f = os.fdopen(fd, 'w')"),
+        ("varstar_preflight.api", "print('done')"),
+        ("varstar_preflight.api", "sys.stdout.write('done')"),
+        ("varstar_preflight.api", "logging.basicConfig(level=10)"),
+        ("varstar_preflight.report", "logger.addHandler(h)"),
+        ("varstar_preflight.report", "h = logging.StreamHandler()"),
     ],
 )
 def test_checker_flags_violation(module: str, source: str) -> None:
@@ -339,6 +439,16 @@ def test_checker_flags_violation(module: str, source: str) -> None:
         ("varstar_preflight.api", "from varstar_preflight import provenance"),
         ("varstar_preflight.adapters.gaia", "from astropy.time import Time"),
         ("varstar_preflight.config", "from pydantic import BaseModel"),
+        ("varstar_preflight", "from varstar_preflight.api import audit"),
+        ("varstar_preflight.checks.alias", "t = Time(6e4, format='mjd', scale='utc')"),
+        ("varstar_preflight.checks.alias", "t = Time(**fields)"),
+        ("varstar_preflight.adapters.gaia", "subprocess.run(c, shell=False)"),
+        ("varstar_preflight.adapters.gaia", "text = path.read_text(encoding='utf-8')"),
+        ("varstar_preflight.adapters.gaia", "f = open(path, 'rb')"),
+        ("varstar_preflight.adapters.gaia", "f = os.fdopen(fd, mode='a+b')"),
+        ("varstar_preflight.adapters.gaia", "r = self._opener.open(request)"),
+        ("varstar_preflight.cli", "print('done')\nsys.stdout.write('x')"),
+        ("varstar_preflight.cli", "logger.addHandler(logging.StreamHandler())"),
     ],
 )
 def test_checker_allows_permitted_import(module: str, source: str) -> None:

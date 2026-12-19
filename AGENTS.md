@@ -9,10 +9,11 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 - `varstar_preflight.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `varstar_preflight.cli`, `varstar_preflight.checks.*`.
 - `varstar_preflight.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks. Forbidden: `varstar_preflight.cli`.
 - `varstar_preflight.report`: formatting only; may import `varstar_preflight.models`.
+- `varstar_preflight` (the package root): re-exports the public API; may import `varstar_preflight.api` only.
 - `varstar_preflight.__main__`: `python -m varstar_preflight`; may import `varstar_preflight.cli` only.
 - `varstar_preflight.provenance`: tool version, the clock seam (`system_now`, the only wall-clock read), canonical query parameters, citations; may import `varstar_preflight.models`, `varstar_preflight.config`. Used by `api` and adapters.
 - `varstar_preflight.models`, `varstar_preflight.config`: leaf modules; import nothing else from `varstar_preflight`.
-- Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
+- Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`, which also enforces these source rules from the sections below: every `astropy.time.Time` names its `scale`; text I/O uses `encoding="utf-8"`; no `shell=`; only `cli` prints, touches `sys.stdout`/`sys.stderr`, or configures logging; clock reads only at the injected seams.
 
 ## Validity: One Source Each (TP-50)
 - Per-field input and report rules (types, ranges, enums): the Pydantic models in `varstar_preflight.models`. `schemas/<format>/<version>.schema.json` are generated from them (`.venv/bin/python -m tests.tools.write_schemas`) and drift-tested; never edit them by hand. A format change bumps its version first (`SCHEMA_VERSION` for input and report, `PROFILE_FORMAT_VERSION` for profiles; semver per SPEC §4), adding a new file; every schema file is pinned by SHA-256 in `tests/unit/test_schemas.py`. A rule a custom validator enforces is also declared via `json_schema_extra` from the same constant.

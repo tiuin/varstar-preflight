@@ -96,6 +96,15 @@ def test_key_parameters_are_canonical() -> None:
     assert KEY.parameters["ra_deg"] == 123.456789
 
 
+def test_number_returns_the_canonical_value() -> None:
+    assert KEY.number("ra_deg") == 123.456789  # rounded, not the caller's value
+    text = CacheKey.of(Source.VSX, "vizier:B/vsx/vsx", {"band": "V"}, 6)
+    with pytest.raises(TypeError, match="band"):
+        text.number("band")
+    with pytest.raises(KeyError):
+        KEY.number("epoch_mjd_utc")
+
+
 def test_positions_below_precision_share_a_key() -> None:
     near = CacheKey.of(
         Source.VSX,

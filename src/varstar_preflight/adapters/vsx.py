@@ -118,15 +118,14 @@ class VsxAdapter:
             {"ra_deg": ra_deg, "dec_deg": dec_deg, "radius_arcsec": radius_arcsec},
             self._coord_decimals,
         )
-        params = key.parameters
         requests = tuple(
             HttpRequest(
                 "GET",
                 url,
                 (
                     ("-source", VIZIER_TABLE),
-                    ("-c", f"{params['ra_deg']!r} {params['dec_deg']:+}"),
-                    ("-c.rs", repr(params["radius_arcsec"])),
+                    ("-c", f"{key.number('ra_deg')!r} {key.number('dec_deg'):+}"),
+                    ("-c.rs", repr(key.number("radius_arcsec"))),
                     ("-out", ",".join(COLUMNS)),
                     ("-out.max", "unlimited"),
                 ),

@@ -68,6 +68,17 @@ class CacheKey:
     ) -> CacheKey:
         return cls(source, release, canonical_parameters(parameters, coord_decimals))
 
+    def number(self, name: str) -> float:
+        """The canonical value of float parameter ``name``, for building a request.
+
+        Requests are built from these values, not the caller's, so a cached
+        answer always matches the query that was sent.
+        """
+        value = self.parameters[name]
+        if not isinstance(value, float):
+            raise TypeError(f"{name}: expected a float query parameter, got {value!r}")
+        return value
+
     def as_json(self) -> dict[str, object]:
         return {
             "source": self.source.value,

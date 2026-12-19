@@ -101,18 +101,15 @@ class SkybotAdapter:
             },
             self._coord_decimals,
         )
-        params = key.parameters
-        assert isinstance(params["radius_arcsec"], float)
-        assert isinstance(params["epoch_mjd_utc"], float)
         requests = tuple(
             HttpRequest(
                 "GET",
                 url,
                 (
-                    ("-ep", repr(params["epoch_mjd_utc"] + MJD_TO_JD)),
-                    ("-ra", repr(params["ra_deg"])),
-                    ("-dec", repr(params["dec_deg"])),
-                    ("-rd", repr(params["radius_arcsec"] / 3600.0)),
+                    ("-ep", repr(key.number("epoch_mjd_utc") + MJD_TO_JD)),
+                    ("-ra", repr(key.number("ra_deg"))),
+                    ("-dec", repr(key.number("dec_deg"))),
+                    ("-rd", repr(key.number("radius_arcsec") / 3600.0)),
                     ("-mime", "text"),
                     ("-output", "object"),
                     ("-loc", GEOCENTRE),

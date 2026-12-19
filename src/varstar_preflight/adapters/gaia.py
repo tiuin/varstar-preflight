@@ -112,12 +112,11 @@ class GaiaAdapter:
             {"ra_deg": ra_deg, "dec_deg": dec_deg, "radius_arcsec": radius_arcsec},
             self._coord_decimals,
         )
-        params = key.parameters
         query = cone_adql(
             TABLES[release],
-            _number(params["ra_deg"]),
-            _number(params["dec_deg"]),
-            _number(params["radius_arcsec"]) / 3600.0,
+            key.number("ra_deg"),
+            key.number("dec_deg"),
+            key.number("radius_arcsec") / 3600.0,
         )
         requests = tuple(
             HttpRequest(
@@ -140,12 +139,6 @@ class GaiaAdapter:
             lambda: self._client.fetch_first(requests, parse_gaia_csv),
             parse_gaia_csv,
         )
-
-
-def _number(value: object) -> float:
-    if not isinstance(value, float):
-        raise TypeError(f"expected a float query parameter, got {value!r}")
-    return value
 
 
 def parse_gaia_csv(text: str) -> tuple[GaiaSource, ...]:

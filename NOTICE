@@ -5,15 +5,12 @@ This product is licensed under the Apache License, Version 2.0.
 It is provided "AS IS", without warranties or conditions of any kind, and
 without liability; see LICENSE (sections 7 and 8) and DISCLAIMER.md.
 
-varstar-preflight queries external astronomical catalogs and services at runtime.
-Their data is not part of this product, is not licensed under the Apache
-License, and remains subject to each provider's own terms. See
-DATA_SOURCES.md. varstar-preflight is independent and not affiliated with or
-endorsed by any of those providers.
-
-Data terms in brief (a summary, not legal advice; the providers' own terms,
-linked in DATA_SOURCES.md, govern). Users who fetch data with this product are
-responsible for following them.
+varstar-preflight may optionally query external astronomical catalogs and services at runtime.
+Their data is not part of this product, is not licensed under the Apache License, and that data
+remains subject to each provider's own terms, and if the terms of those data providers is accepted or not by you.
+See DATA_SOURCES.md. varstar-preflight is independent and not affiliated with or
+endorsed by any of those data providers. Users who fetch data with this product are
+responsible for following the terms of those sources.
 
   Source          Credit     Commercial use
   Gaia (ESA)      required   not covered by CC BY-NC 3.0 IGO; ESA ESDC terms apply

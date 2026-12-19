@@ -20,7 +20,7 @@ input:
   peak_epoch_mjd_utc: 61000.25
   survey: ASAS-SN
   survey_id: TEST J220300.00-623000.0
-  references: [TEST-REF-0004]
+  references: [TEST-REF-0004, "2014ApJ...788...48S", "2018MNRAS.477.3145J"]
   offline: true
 fixture_bundle: tests/fixtures/clean_all
 pinned_snapshots:

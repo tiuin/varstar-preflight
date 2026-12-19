@@ -16,7 +16,7 @@ input:
   range_band: r
   survey: ZTF
   survey_id: TEST J030000.00-100000.0
-  references: [TEST-REF-0002, TEST-REF-0003]
+  references: [TEST-REF-0002, TEST-REF-0003, "2019PASP..131a8002B"]
   offline: true
 fixture_bundle: tests/fixtures/empty
 expected:

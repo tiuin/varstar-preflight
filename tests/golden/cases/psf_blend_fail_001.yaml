@@ -15,7 +15,7 @@ input:
   variability_kind: aperiodic
   survey: ZTF
   survey_id: TEST ZTF-0000001
-  references: [TEST-REF-0002]
+  references: [TEST-REF-0002, "2019PASP..131a8002B"]
   offline: true
 fixture_bundle: tests/fixtures/psf_blend_fail
 pinned_snapshots:

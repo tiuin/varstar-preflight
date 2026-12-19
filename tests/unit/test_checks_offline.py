@@ -12,6 +12,7 @@ from tests.unit.test_report_models import NOW
 from varstar_preflight.checks.completeness import (
     check_completeness,
     missing_fields,
+    missing_survey_references,
 )
 from varstar_preflight.checks.period_alias import check_period_alias, window_aliases
 from varstar_preflight.config import (
@@ -61,7 +62,8 @@ COMPLETE_PERIODIC = {
 FROM_SURVEY = {
     "survey": "ASAS-SN",
     "survey_id": "TEST J000000.0+000000",
-    "references": ("TEST-REF-1",),
+    # What ASAS-SN's own page asks to cite (profile survey_references).
+    "references": ("TEST-REF-1", "2014ApJ...788...48S", "2018MNRAS.477.3145J"),
 }
 MEAN_FORM_FIELDS = {
     "mean_mag": 14.0,
@@ -165,6 +167,79 @@ def test_lightcurve_rows_contract(csv: str | None, rows: int | None) -> None:
     fields = {**COMPLETE_PERIODIC, **({"lightcurve_csv": csv} if csv else {})}
     with pytest.raises(ValueError):
         check_completeness(make(**fields), CONFIG, rows, PROFILE)
+
+
+# --- survey references (TP-48) ---------------------------------------------
+
+FROM_ZTF = {
+    **COMPLETE_PERIODIC,
+    "radius_arcsec": None,
+    "survey": "ZTF",
+    "survey_id": "TEST ZTF",
+}
+# Written out, not read from the profile: these tests pin its labels.
+ZTF_LABELS = (
+    "Masci et al. 2019 (doi:10.1088/1538-3873/aae8ac) "
+    "or Bellm et al. 2019 (doi:10.1088/1538-3873/aaecbe)",
+)
+
+
+@pytest.mark.parametrize(
+    ("survey", "references", "lacking"),
+    [
+        # ZTF: any one of its papers will do; DOIs and ADS URLs count too.
+        ("ZTF", ("2019PASP..131a8002B",), ()),
+        ("ZTF", ("https://doi.org/10.1088/1538-3873/AAE8AC",), ()),
+        ("ZTF", ("https://ui.adsabs.harvard.edu/abs/2019PASP..131a8003M",), ()),
+        ("ZTF", ("TEST-REF-1",), ZTF_LABELS),
+        # ATLAS asks for both papers.
+        (
+            "ATLAS",
+            ("2018PASP..130f4505T",),
+            ("Heinze et al. 2018 (2018AJ....156..241H)",),
+        ),
+        ("ATLAS", ("2018PASP..130f4505T", "2018AJ....156..241H"), ()),
+        # ASAS-SN: Shappee 2014 plus one of the variable-star papers.
+        (
+            "ASAS-SN",
+            ("2014ApJ...788...48S",),
+            (
+                "one ASAS-SN Catalog of Variable Stars paper, e.g. "
+                "Jayasinghe et al. 2018 (2018MNRAS.477.3145J)",
+            ),
+        ),
+        ("ASAS-SN", ("2014apj...788...48s", "2019MNRAS.485..961J"), ()),
+        # TESS names no paper to cite, so nothing is asked.
+        ("TESS", ("TEST-REF-1",), ()),
+    ],
+)
+def test_missing_survey_references(
+    survey: str, references: tuple[str, ...], lacking: tuple[str, ...]
+) -> None:
+    audit_input = make(**{**FROM_ZTF, "survey": survey, "references": references})
+    assert missing_survey_references(audit_input, PROFILE) == lacking
+    finding = check_completeness(audit_input, CONFIG, None, PROFILE)
+    assert finding.metrics["missing_survey_references"] == lacking
+    assert ("survey_reference" in finding.metrics["missing_fields"]) is bool(lacking)
+    assert finding.severity is (Severity.WARN if lacking else Severity.PASS)
+
+
+def test_survey_reference_reason_names_labels_and_source() -> None:
+    finding = check_completeness(
+        make(**FROM_ZTF, references=("TEST-REF-1",)), CONFIG, None, PROFILE
+    )
+    assert finding.reason is not None
+    assert ZTF_LABELS[0] in finding.reason
+    assert "https://irsa.ipac.caltech.edu/Missions/ztf.html" in finding.reason
+
+
+def test_survey_references_are_suggested_when_references_are_missing() -> None:
+    audit_input = make(**FROM_ZTF)
+    assert missing_fields(audit_input, PROFILE) == ("references",)
+    finding = check_completeness(audit_input, CONFIG, None, PROFILE)
+    assert finding.metrics["missing_survey_references"] == ()
+    assert finding.reason is not None
+    assert f"for ZTF data, cite {ZTF_LABELS[0]}" in finding.reason
 
 
 def test_requirements_profile_matches_spec() -> None:

@@ -19,7 +19,7 @@ input:
   peak_epoch_mjd_utc: 61000.25
   survey: ATLAS
   survey_id: TEST J220300.00-623000.0
-  references: [TEST-REF-0004]
+  references: [TEST-REF-0004, "2018PASP..130f4505T", "2018AJ....156..241H"]
   offline: true
 fixture_bundle: tests/fixtures/clean_all
 pinned_snapshots:

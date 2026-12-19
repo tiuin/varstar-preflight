@@ -18,7 +18,7 @@ input:
   peak_epoch_mjd_utc: 61000.25
   survey: ZTF
   survey_id: TEST J220300.00-623000.0
-  references: [TEST-REF-0004]
+  references: [TEST-REF-0004, "2019PASP..131a8002B"]
   offline: true
 fixture_bundle: tests/fixtures/clean_all
 pinned_snapshots:

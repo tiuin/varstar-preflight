@@ -51,3 +51,12 @@ Used to find known solar-system objects. IMCCE merged into the Laboratoire Temps
 - **Paper:** Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367 ([2006ASPC..351..367B](https://ui.adsabs.harvard.edu/abs/2006ASPC..351..367B/abstract)).
 - **Automated clients:** no rate limit is published; SPEC §5's service limits (request spacing, daily budget, cool-downs) still apply.
 - **Interface:** the cone search at `https://ssp.imcce.fr/webservices/skybot/api/conesearch.php` (plain-text output; format checked against the live service 2026-12-19). Requests send `-from=varstar-preflight` alongside the generic `User-Agent`.
+
+## Survey citation requests (TP-48)
+
+`COMPLETENESS` checks that the references include what each survey's own page asks publications using its data to cite (profile `survey_references`, `SPEC.md` §3.2 #5). varstar-preflight queries none of these services; only bibcodes and DOIs are recorded. Pages read 2026-12-19:
+
+- **ASAS-SN** ([ASAS-SN Variable Stars Database](https://asas-sn.osu.edu/variables)): Shappee et al. 2014 (2014ApJ...788...48S) and one of the ASAS-SN Catalog of Variable Stars papers.
+- **ATLAS** ([ATLAS Forced Photometry Server](https://fallingstar-data.com/forcedphot/)): Tonry et al. 2018 (2018PASP..130f4505T) and, for variable object science, Heinze et al. 2018 (2018AJ....156..241H).
+- **ZTF** ([IRSA ZTF page](https://irsa.ipac.caltech.edu/Missions/ztf.html)): the canonical papers Masci et al. 2019 (doi:10.1088/1538-3873/aae8ac) and Bellm et al. 2019 (doi:10.1088/1538-3873/aaecbe); either is accepted, by DOI or ADS bibcode.
+- **TESS:** the MAST archive asks for an acknowledgement sentence rather than a paper, so no reference is checked.

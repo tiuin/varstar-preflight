@@ -9,6 +9,10 @@
 # magnitude-range form (range form or mean form, SPEC 2.1); when a form was
 # begun, its missing fields are reported instead.
 #
+# `survey_reference` means: the references include what the declared survey's
+# own pages ask publications using its data to cite (`[[survey_references]]`
+# below); it is evaluated only when `references` was given.
+#
 # Rules: a rule with `when_variability_kind` applies only to that declared
 # kind (the kind is never guessed); a rule with `when_given` applies only when
 # that input was given. `survey`, `radius_arcsec` and `peak_epoch_mjd_utc` are
@@ -19,7 +23,7 @@
 # the maintainer reviews it against the pages under TP-03.
 
 # File format version (schemas/varstar-preflight-profile/<version>.schema.json).
-format_version = "1.0.0"
+format_version = "1.1.0"
 id = "requirements-2026-12-19-draft"
 status = "draft"
 
@@ -36,6 +40,21 @@ checked = "2026-12-19"
 [[sources]]
 name = "VSX manual"
 url = "https://vsx.aavso.org/_images/Manual.pdf"
+checked = "2026-12-19"
+
+[[sources]]
+name = "ASAS-SN Variable Stars Database, Using in Publications"
+url = "https://asas-sn.osu.edu/variables"
+checked = "2026-12-19"
+
+[[sources]]
+name = "ATLAS Forced Photometry Server"
+url = "https://fallingstar-data.com/forcedphot/"
+checked = "2026-12-19"
+
+[[sources]]
+name = "IRSA ZTF mission page, Canonical Papers"
+url = "https://irsa.ipac.caltech.edu/Missions/ztf.html"
 checked = "2026-12-19"
 
 [[requires]]
@@ -63,6 +82,11 @@ when_given = "survey"
 fields = ["survey_id", "references"]
 ref = "guidelines V.a (survey ID), IX (references)"
 
+[[requires]]
+when_given = "survey"
+fields = ["survey_reference"]
+ref = "guidelines IX (\"Provide the proper survey references\"); each survey's own page below"
+
 # Required by VSX but not checkable from varstar-preflight's inputs (yet);
 # listed in every finding so a PASS never reads as "everything checked".
 [[unchecked]]
@@ -78,4 +102,65 @@ note = "VizieR and SIMBAD, not only VSX (TP-45)"
 [[unchecked]]
 id = "variability_type_in_vsx_list"
 ref = "VSX Variability Types page"
-note = "type checked against the VSX list (TP-47)"
+note = "needs AAVSO's written permission to use its type list (TP-47, out of scope)"
+
+# What each survey's own pages ask publications using its data to cite
+# (TP-48). Every `cite` group must be matched by one reference (bibcode or
+# DOI, as linked on the page). TESS is absent: MAST's mission page gives an
+# acknowledgement sentence for TESS data, not a paper to cite.
+
+# "When using ASAS-SN light curves in publications cite: Shappee et al. (2014)
+# and either:" one of the ASAS-SN Catalog of Variable Stars papers.
+[[survey_references]]
+survey = "ASAS-SN"
+source = "https://asas-sn.osu.edu/variables"
+checked = "2026-12-19"
+
+[[survey_references.cite]]
+label = "Shappee et al. 2014 (2014ApJ...788...48S)"
+any_of = ["2014ApJ...788...48S"]
+
+[[survey_references.cite]]
+label = "one ASAS-SN Catalog of Variable Stars paper, e.g. Jayasinghe et al. 2018 (2018MNRAS.477.3145J)"
+any_of = [
+    "2018MNRAS.477.3145J",
+    "2018arXiv180907329J",
+    "2019MNRAS.485..961J",
+    "2020MNRAS.491...13J",
+    "2021MNRAS.503..200J",
+    "2022arXiv220502239C",
+]
+
+# "If you use these data in a publication you must cite Tonry et al. (2018)
+# [...] and if you use it for variable object science, you must cite the
+# Heinze et al. (2018)."
+[[survey_references]]
+survey = "ATLAS"
+source = "https://fallingstar-data.com/forcedphot/"
+checked = "2026-12-19"
+
+[[survey_references.cite]]
+label = "Tonry et al. 2018 (2018PASP..130f4505T)"
+any_of = ["2018PASP..130f4505T"]
+
+[[survey_references.cite]]
+label = "Heinze et al. 2018 (2018AJ....156..241H)"
+any_of = ["2018AJ....156..241H"]
+
+# IRSA lists two "Canonical Papers" for ZTF, linked by DOI: "ZTF Science Data
+# Processing System: Masci et al. (2019)" and "ZTF Technical Specifications
+# and Survey Design: Bellm et al. (2019)". Either counts. Their ADS bibcodes
+# (not shown on that page) are accepted too, so either form is recognised.
+[[survey_references]]
+survey = "ZTF"
+source = "https://irsa.ipac.caltech.edu/Missions/ztf.html"
+checked = "2026-12-19"
+
+[[survey_references.cite]]
+label = "Masci et al. 2019 (doi:10.1088/1538-3873/aae8ac) or Bellm et al. 2019 (doi:10.1088/1538-3873/aaecbe)"
+any_of = [
+    "10.1088/1538-3873/aae8ac",
+    "10.1088/1538-3873/aaecbe",
+    "2019PASP..131a8003M",
+    "2019PASP..131a8002B",
+]

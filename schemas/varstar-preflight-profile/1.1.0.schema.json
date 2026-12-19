@@ -1,0 +1,241 @@
+{
+  "$defs": {
+    "CiteGroup": {
+      "additionalProperties": false,
+      "description": "One reference a survey asks for; any identifier in ``any_of`` counts.",
+      "properties": {
+        "any_of": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Any Of",
+          "type": "array"
+        },
+        "label": {
+          "pattern": "\\S",
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "any_of"
+      ],
+      "title": "CiteGroup",
+      "type": "object"
+    },
+    "ProfileSource": {
+      "additionalProperties": false,
+      "properties": {
+        "checked": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Checked",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "\\S",
+          "title": "Name",
+          "type": "string"
+        },
+        "url": {
+          "pattern": "^https://",
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "checked"
+      ],
+      "title": "ProfileSource",
+      "type": "object"
+    },
+    "Requirement": {
+      "additionalProperties": false,
+      "description": "Fields required together, optionally only under one condition.",
+      "properties": {
+        "fields": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Fields",
+          "type": "array"
+        },
+        "ref": {
+          "pattern": "\\S",
+          "title": "Ref",
+          "type": "string"
+        },
+        "when_given": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When Given"
+        },
+        "when_variability_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "periodic",
+                "aperiodic"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When Variability Kind"
+        }
+      },
+      "required": [
+        "fields",
+        "ref"
+      ],
+      "title": "Requirement",
+      "type": "object"
+    },
+    "SurveyReferences": {
+      "additionalProperties": false,
+      "description": "What a survey's own pages ask publications using its data to cite.\n\nEvery group in ``cite`` must be matched by one of the submission's\nreferences (a bibcode or DOI found in it, case-blind).",
+      "properties": {
+        "checked": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Checked",
+          "type": "string"
+        },
+        "cite": {
+          "items": {
+            "$ref": "#/$defs/CiteGroup"
+          },
+          "minItems": 1,
+          "title": "Cite",
+          "type": "array"
+        },
+        "source": {
+          "pattern": "^https://",
+          "title": "Source",
+          "type": "string"
+        },
+        "survey": {
+          "pattern": "\\S",
+          "title": "Survey",
+          "type": "string"
+        }
+      },
+      "required": [
+        "survey",
+        "source",
+        "checked",
+        "cite"
+      ],
+      "title": "SurveyReferences",
+      "type": "object"
+    },
+    "UncheckedRequirement": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "\\S",
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "pattern": "\\S",
+          "title": "Note",
+          "type": "string"
+        },
+        "ref": {
+          "pattern": "\\S",
+          "title": "Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ref",
+        "note"
+      ],
+      "title": "UncheckedRequirement",
+      "type": "object"
+    }
+  },
+  "$id": "https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/varstar-preflight-profile/1.1.0.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A varstar-preflight requirements profile (TOML, read through the JSON data model): varstar-preflight's versioned reading of what a VSX submission needs. Generated from varstar_preflight.config.RequirementsProfile; do not edit. Field names must be audit input names (SPEC.md section 3.2, COMPLETENESS).",
+  "properties": {
+    "format_version": {
+      "const": "1.1.0",
+      "title": "Format Version",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[a-z0-9.-]+$",
+      "title": "Id",
+      "type": "string"
+    },
+    "requires": {
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "minItems": 1,
+      "title": "Requires",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/ProfileSource"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "survey_references": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SurveyReferences"
+      },
+      "title": "Survey References",
+      "type": "array"
+    },
+    "unchecked": {
+      "items": {
+        "$ref": "#/$defs/UncheckedRequirement"
+      },
+      "title": "Unchecked",
+      "type": "array"
+    }
+  },
+  "required": [
+    "format_version",
+    "id",
+    "status",
+    "sources",
+    "requires",
+    "unchecked"
+  ],
+  "title": "varstar-preflight-profile 1.1.0",
+  "type": "object"
+}

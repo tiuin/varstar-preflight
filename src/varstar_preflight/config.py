@@ -381,7 +381,8 @@ PROFILES_PACKAGE_DIR = "profiles"
 DEFAULT_REQUIREMENTS_PROFILE = "requirements-2026-12-19-draft"
 # Version of the profile file *format* (semver; SPEC 4 rules). Its JSON Schema
 # is schemas/varstar-preflight-profile/<version>.schema.json (TP-50).
-PROFILE_FORMAT_VERSION = "1.0.0"
+# 1.1.0 (TP-48): optional `survey_references`.
+PROFILE_FORMAT_VERSION = "1.1.0"
 DateText = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
@@ -412,6 +413,26 @@ class UncheckedRequirement(FrozenConfigModel):
     note: NonBlank
 
 
+class CiteGroup(FrozenConfigModel):
+    """One reference a survey asks for; any identifier in ``any_of`` counts."""
+
+    label: NonBlank  # shown when it is missing, e.g. "Tonry et al. 2018 (...)"
+    any_of: Annotated[tuple[NonBlank, ...], Field(min_length=1)]
+
+
+class SurveyReferences(FrozenConfigModel):
+    """What a survey's own pages ask publications using its data to cite.
+
+    Every group in ``cite`` must be matched by one of the submission's
+    references (a bibcode or DOI found in it, case-blind).
+    """
+
+    survey: NonBlank
+    source: Annotated[str, Field(pattern=r"^https://")]
+    checked: DateText
+    cite: Annotated[tuple[CiteGroup, ...], Field(min_length=1)]
+
+
 class RequirementsProfile(FrozenConfigModel):
     """varstar-preflight's versioned reading of what a VSX submission needs.
 
@@ -420,12 +441,27 @@ class RequirementsProfile(FrozenConfigModel):
     (``checks.completeness``); this leaf module does not know them.
     """
 
-    format_version: Literal["1.0.0"]
+    format_version: Literal["1.1.0"]
     id: Annotated[str, Field(pattern=r"^[a-z0-9.-]+$")]
     status: Literal["draft", "reviewed"]
     sources: Annotated[tuple[ProfileSource, ...], Field(min_length=1)]
     requires: Annotated[tuple[Requirement, ...], Field(min_length=1)]
     unchecked: tuple[UncheckedRequirement, ...]
+    survey_references: tuple[SurveyReferences, ...] = ()
+
+    @model_validator(mode="after")
+    def _one_entry_per_survey(self) -> Self:
+        surveys = [entry.survey for entry in self.survey_references]
+        if len(set(surveys)) != len(surveys):
+            raise ValueError("survey_references lists a survey twice")
+        return self
+
+    def references_for(self, survey: str) -> SurveyReferences | None:
+        """The citation rules for ``survey``, if the profile has any."""
+        for entry in self.survey_references:
+            if entry.survey == survey:
+                return entry
+        return None
 
     @model_validator(mode="after")
     def _draft_ids(self) -> Self:

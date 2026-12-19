@@ -35,7 +35,7 @@ def profile_ids() -> list[str]:
 
 def make_profile(**changes: Any) -> RequirementsProfile:
     data = {
-        "format_version": "1.0.0",
+        "format_version": PROFILE_FORMAT_VERSION,
         "id": "test-profile-draft",
         "status": "draft",
         "sources": [
@@ -137,3 +137,41 @@ def test_rules_come_from_the_profile() -> None:
     )
     assert missing_fields(flare, stricter) == ("peak_epoch_mjd_utc",)
     assert missing_fields(flare, load_requirements_profile()) == ("magnitude_range",)
+
+
+SURVEY_REFS = {
+    "survey": "ZTF",
+    "source": "https://example.invalid/ztf",
+    "checked": "2026-12-19",
+    "cite": [{"label": "paper", "any_of": ["2019PASP..131a8002B"]}],
+}
+
+
+def test_survey_references_are_looked_up_by_survey() -> None:
+    profile = make_profile(survey_references=[SURVEY_REFS])
+    entry = profile.references_for("ZTF")
+    assert entry is not None
+    assert entry.cite[0].any_of == ("2019PASP..131a8002B",)
+    assert profile.references_for("TESS") is None
+
+
+@pytest.mark.parametrize(
+    "survey_references",
+    [
+        [SURVEY_REFS, SURVEY_REFS],  # one entry per survey
+        [{**SURVEY_REFS, "source": "http://insecure"}],
+        [{**SURVEY_REFS, "cite": []}],
+        [{**SURVEY_REFS, "cite": [{"label": "paper", "any_of": []}]}],
+    ],
+)
+def test_invalid_survey_references_are_rejected(
+    survey_references: list[dict[str, Any]],
+) -> None:
+    with pytest.raises(ValueError):
+        make_profile(survey_references=survey_references)
+
+
+def test_unknown_survey_is_rejected() -> None:
+    profile = make_profile(survey_references=[{**SURVEY_REFS, "survey": "NOPE"}])
+    with pytest.raises(ValueError, match="unknown survey"):
+        validate_profile(profile)

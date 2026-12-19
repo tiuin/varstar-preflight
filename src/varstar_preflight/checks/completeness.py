@@ -17,24 +17,62 @@ from varstar_preflight.models import (
     Finding,
     Provenance,
     Severity,
+    Survey,
 )
 
 # Profile pseudo-field: one complete magnitude-range form (SPEC 2.1). Also
 # reported when no magnitude field at all is given: either form would do.
 MAGNITUDE_RANGE = "magnitude_range"
+# Profile pseudo-field (TP-48): the references include what the declared
+# survey's own pages ask to cite (profile ``survey_references``).
+SURVEY_REFERENCE = "survey_reference"
+PSEUDO_FIELDS = {MAGNITUDE_RANGE, SURVEY_REFERENCE}
 
 
 def validate_profile(profile: RequirementsProfile) -> None:
     """Raise ``ValueError`` if the profile names a field ``AuditInput`` lacks."""
     known = set(AuditInput.model_fields) - {"position"}
     for rule in profile.requires:
-        unknown = set(rule.fields) - known - {MAGNITUDE_RANGE}
+        unknown = set(rule.fields) - known - PSEUDO_FIELDS
         if rule.when_given is not None and rule.when_given not in known:
             unknown.add(rule.when_given)
         if unknown:
             raise ValueError(
                 f"profile {profile.id} names unknown fields: {sorted(unknown)}"
             )
+    surveys = {survey.value for survey in Survey}
+    for entry in profile.survey_references:
+        if entry.survey not in surveys:
+            raise ValueError(
+                f"profile {profile.id} names unknown survey {entry.survey!r}"
+            )
+
+
+def missing_survey_references(
+    audit_input: AuditInput, profile: RequirementsProfile
+) -> tuple[str, ...]:
+    """Labels of what the survey asks to cite that no reference matches.
+
+    Empty without a survey, without rules for it, or without ``references``
+    (then ``references`` itself is what is missing). A reference matches when
+    it contains one of a group's bibcodes or DOIs, ignoring case, so an ADS or
+    doi.org URL counts too.
+    """
+    if audit_input.survey is None or audit_input.references is None:
+        return ()
+    entry = profile.references_for(audit_input.survey.value)
+    if entry is None:
+        return ()
+    given = [reference.casefold() for reference in audit_input.references]
+    return tuple(
+        group.label
+        for group in entry.cite
+        if not any(
+            identifier.casefold() in reference
+            for identifier in group.any_of
+            for reference in given
+        )
+    )
 
 
 def missing_fields(
@@ -61,6 +99,9 @@ def missing_fields(
         for name in rule.fields:
             if name == MAGNITUDE_RANGE:
                 missing.extend(_missing_magnitude_fields(audit_input))
+            elif name == SURVEY_REFERENCE:
+                if missing_survey_references(audit_input, profile):
+                    missing.append(SURVEY_REFERENCE)
             elif getattr(audit_input, name) is None:
                 missing.append(name)
     return tuple(sorted(set(missing)))
@@ -102,6 +143,24 @@ def check_completeness(
             "give the magnitude range as max_mag, min_mag and range_band, or as "
             "mean_mag, mean_band, amplitude_mag and amplitude_band"
         )
+    survey_entry = (
+        None
+        if audit_input.survey is None
+        else profile.references_for(audit_input.survey.value)
+    )
+    lacking = missing_survey_references(audit_input, profile)
+    if SURVEY_REFERENCE in missing:
+        assert survey_entry is not None
+        problems.append(
+            f"the references lack what {survey_entry.survey} asks publications "
+            f"using its data to cite: {'; '.join(lacking)} ({survey_entry.source})"
+        )
+    elif "references" in missing and survey_entry is not None:
+        problems.append(
+            f"for {survey_entry.survey} data, cite "
+            f"{'; '.join(group.label for group in survey_entry.cite)} "
+            f"({survey_entry.source})"
+        )
     if too_few_rows:
         problems.append(
             f"light curve has {lightcurve_rows} rows, fewer than "
@@ -142,6 +201,7 @@ def check_completeness(
                 else audit_input.variability_kind.value
             ),
             "lightcurve_rows": lightcurve_rows,
+            "missing_survey_references": lacking,
         },
         provenance=Provenance(
             thresholds={

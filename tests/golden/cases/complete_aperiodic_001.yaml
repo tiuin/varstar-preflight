@@ -18,7 +18,7 @@ input:
   range_band: V
   survey: ASAS-SN
   survey_id: TEST J141516.17-332211.0
-  references: [TEST-REF-0001]
+  references: [TEST-REF-0001, "2014ApJ...788...48S", "2018MNRAS.477.3145J"]
   offline: true
 fixture_bundle: tests/fixtures/empty
 expected:

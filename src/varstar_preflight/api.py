@@ -12,7 +12,8 @@ they reach the network only for an audit with ``offline=False`` (TP-53).
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
@@ -36,9 +37,9 @@ from varstar_preflight.models import (
     Finding,
     GaiaSource,
     InputSummary,
-    ParameterValue,
     QueryContext,
     ReasonCode,
+    SourceRecord,
     TargetStatus,
     TargetSummary,
     Unavailable,
@@ -133,13 +134,39 @@ def data_terms() -> dict[str, str]:
     }
 
 
+@dataclass(frozen=True)
+class _GaiaAnswer:
+    """The target query's rows and the target they resolve to."""
+
+    result: CatalogResult[GaiaSource]
+    resolution: target.TargetResolution
+
+
+@dataclass(frozen=True)
+class _Target:
+    """Target resolution (SPEC 3.2), shared by VSX_CROSSMATCH and PSF_CONTAMINATION."""
+
+    gaia: _GaiaAnswer | Unavailable
+    summary: TargetSummary
+    # How the target was (or was not) found, quoted in both checks' reasons.
+    note: str
+    cone_radius_arcsec: float
+    threshold_keys: tuple[str, ...]
+
+    @property
+    def record(self) -> SourceRecord:
+        """Provenance of the target query, answered or not."""
+        if isinstance(self.gaia, Unavailable):
+            return self.gaia.record
+        return self.gaia.result.record
+
+
 def _run(
     audit_input: AuditInput,
     config: Config,
     data: DataServices,
     context: QueryContext,
 ) -> AuditReport:
-    position = audit_input.position
     # The user's light curve first: an invalid file is an input error
     # (ValueError), raised before any service is asked (TP-43).
     lightcurve_rows = (
@@ -147,152 +174,13 @@ def _run(
         if audit_input.lightcurve_csv is None
         else data.lightcurve_rows(audit_input.lightcurve_csv)
     )
-
-    # Target resolution (SPEC 3.2), shared by VSX_CROSSMATCH and PSF_CONTAMINATION.
-    release = audit_input.gaia_release
-    cone = target.target_cone(audit_input.coord_epoch_mjd_utc, release, config)
-    gaia = data.gaia_cone(
-        context,
-        release=release,
-        ra_deg=position.ra_deg,
-        dec_deg=position.dec_deg,
-        radius_arcsec=cone.radius_arcsec,
-    )
-    resolution: target.TargetResolution | None = None
-    if isinstance(gaia, CatalogResult):
-        resolution = target.resolve_target(
-            gaia.rows,
-            position.ra_deg,
-            position.dec_deg,
-            audit_input.coord_epoch_mjd_utc,
-            config,
-        )
-        target_summary = resolution.summary
-        target_note = resolution.note(config)
-    else:
-        target_summary = TargetSummary(status=TargetStatus.UNAVAILABLE)
-        target_note = f"target {target_summary.status}: {gaia.reason}"
-    if cone.missable_pm_mas_yr is not None:
-        target_note += (
-            f'; the Gaia query radius was capped at {cone.radius_arcsec}", so a '
-            f"target moving faster than {cone.missable_pm_mas_yr:.0f} mas/yr "
-            "could be missed"
-        )
-    target_keys = target.threshold_keys(release)
-
-    # VSX_CROSSMATCH: one cone at the raw input, widened to cover the track.
-    vsx_query = vsx_crossmatch.plan_vsx_query(
-        resolution, position.ra_deg, position.dec_deg, config
-    )
-    vsx = data.vsx_cone(
-        context,
-        ra_deg=position.ra_deg,
-        dec_deg=position.dec_deg,
-        radius_arcsec=vsx_query.radius_arcsec,
-    )
-    vsx_thresholds = config.values_for((*target_keys, *vsx_crossmatch.THRESHOLD_KEYS))
-    if isinstance(vsx, CatalogResult):
-        vsx_finding = vsx_crossmatch.check_vsx_crossmatch(
-            ra_deg=position.ra_deg,
-            dec_deg=position.dec_deg,
-            target_status=target_summary.status,
-            target_note=target_note,
-            query=vsx_query,
-            vsx=vsx,
-            records=(gaia.record, vsx.record),
-            thresholds=vsx_thresholds,
-            config=config,
-        )
-    else:
-        vsx_finding = Finding.not_checked(
-            CheckId.VSX_CROSSMATCH,
-            vsx.reason_code,
-            sources=(gaia.record, vsx.record),
-            thresholds=vsx_thresholds,
-            summary="VSX could not be checked",
-            reason=f"{vsx.reason}; {target_note}",
-        )
-
-    # PSF_CONTAMINATION: needs a radius, then the target's Gaia G.
-    psf_keys = (*target_keys, *psf_contamination.THRESHOLD_KEYS)
-    if audit_input.survey is not None:
-        psf_keys = (*psf_keys, f"psf_radius_arcsec.{audit_input.survey.value}")
-    psf_thresholds = config.values_for(psf_keys)
-    if audit_input.survey is None and audit_input.radius_arcsec is None:
-        psf_finding = Finding.not_checked(
-            CheckId.PSF_CONTAMINATION,
-            ReasonCode.INPUT_MISSING,
-            summary="input missing",
-            reason=(
-                "neither survey nor radius_arcsec was given, so there is no PSF radius"
-            ),
-            thresholds=psf_thresholds,
-        )
-    elif isinstance(gaia, CatalogResult) and resolution is not None:
-        psf_finding = _psf_finding(
-            audit_input,
-            config,
-            data,
-            context,
-            gaia=gaia,
-            cone_radius_arcsec=cone.radius_arcsec,
-            resolution=resolution,
-            target_note=target_note,
-            thresholds=psf_thresholds,
-        )
-    else:
-        assert not isinstance(gaia, CatalogResult)
-        psf_finding = Finding.not_checked(
-            CheckId.PSF_CONTAMINATION,
-            gaia.reason_code,
-            sources=(gaia.record,),
-            thresholds=psf_thresholds,
-            summary="blending could not be checked",
-            reason=f"{target_note}; neighbor fluxes need the target's Gaia G",
-        )
-
-    # SSO_SKYBOT: needs the peak epoch.
-    sso_thresholds = config.values_for(sso_skybot.THRESHOLD_KEYS)
-    if audit_input.peak_epoch_mjd_utc is None:
-        sso_finding = Finding.not_checked(
-            CheckId.SSO_SKYBOT,
-            ReasonCode.INPUT_MISSING,
-            summary="input missing",
-            reason="peak_epoch_mjd_utc was not given, so there is no epoch to query",
-            thresholds=sso_thresholds,
-        )
-    else:
-        skybot = data.skybot_cone(
-            context,
-            ra_deg=position.ra_deg,
-            dec_deg=position.dec_deg,
-            radius_arcsec=config.sso_radius_arcsec,
-            epoch_mjd_utc=audit_input.peak_epoch_mjd_utc,
-        )
-        if isinstance(skybot, CatalogResult):
-            sso_finding = sso_skybot.check_sso_skybot(
-                ra_deg=position.ra_deg,
-                dec_deg=position.dec_deg,
-                epoch_mjd_utc=audit_input.peak_epoch_mjd_utc,
-                radius_arcsec=config.sso_radius_arcsec,
-                skybot=skybot,
-                thresholds=sso_thresholds,
-            )
-        else:
-            sso_finding = Finding.not_checked(
-                CheckId.SSO_SKYBOT,
-                skybot.reason_code,
-                sources=(skybot.record,),
-                thresholds=sso_thresholds,
-                summary="solar-system objects could not be checked",
-                reason=skybot.reason,
-            )
-
+    tgt = _resolve_target(audit_input, config, data, context)
+    vsx_finding = _vsx_finding(audit_input, config, data, context, tgt)
     findings = (
         vsx_finding,
-        psf_finding,
+        _psf_finding(audit_input, config, data, context, tgt),
         check_period_alias(audit_input, config, vsx_finding),
-        sso_finding,
+        _sso_finding(audit_input, config, data, context),
         check_survey_mag_limits(audit_input, config),
         check_completeness(
             audit_input, config, lightcurve_rows, load_requirements_profile()
@@ -304,9 +192,98 @@ def _run(
         generated_at_utc=context.now,
         offline_mode=audit_input.offline,
         overall_severity=worst(finding.severity for finding in findings),
-        input_summary=InputSummary.of(audit_input, target_summary),
+        input_summary=InputSummary.of(audit_input, tgt.summary),
         findings=findings,
         citations=citations_for(findings, load_acknowledgments()),
+    )
+
+
+def _resolve_target(
+    audit_input: AuditInput, config: Config, data: DataServices, context: QueryContext
+) -> _Target:
+    """Query Gaia around the input and identify the target star (SPEC 3.2)."""
+    position = audit_input.position
+    release = audit_input.gaia_release
+    cone = target.target_cone(audit_input.coord_epoch_mjd_utc, release, config)
+    result = data.gaia_cone(
+        context,
+        release=release,
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        radius_arcsec=cone.radius_arcsec,
+    )
+    gaia: _GaiaAnswer | Unavailable
+    if isinstance(result, CatalogResult):
+        resolution = target.resolve_target(
+            result.rows,
+            position.ra_deg,
+            position.dec_deg,
+            audit_input.coord_epoch_mjd_utc,
+            config,
+        )
+        gaia = _GaiaAnswer(result, resolution)
+        summary = resolution.summary
+        note = resolution.note(config)
+    else:
+        gaia = result
+        summary = TargetSummary(status=TargetStatus.UNAVAILABLE)
+        note = f"target {summary.status}: {result.reason}"
+    if cone.missable_pm_mas_yr is not None:
+        note += (
+            f'; the Gaia query radius was capped at {cone.radius_arcsec}", so a '
+            f"target moving faster than {cone.missable_pm_mas_yr:.0f} mas/yr "
+            "could be missed"
+        )
+    return _Target(
+        gaia=gaia,
+        summary=summary,
+        note=note,
+        cone_radius_arcsec=cone.radius_arcsec,
+        threshold_keys=target.threshold_keys(release),
+    )
+
+
+def _vsx_finding(
+    audit_input: AuditInput,
+    config: Config,
+    data: DataServices,
+    context: QueryContext,
+    tgt: _Target,
+) -> Finding:
+    """VSX_CROSSMATCH: one cone at the raw input, widened to cover the track."""
+    position = audit_input.position
+    resolution = None if isinstance(tgt.gaia, Unavailable) else tgt.gaia.resolution
+    query = vsx_crossmatch.plan_vsx_query(
+        resolution, position.ra_deg, position.dec_deg, config
+    )
+    vsx = data.vsx_cone(
+        context,
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        radius_arcsec=query.radius_arcsec,
+    )
+    thresholds = config.values_for(
+        (*tgt.threshold_keys, *vsx_crossmatch.THRESHOLD_KEYS)
+    )
+    if isinstance(vsx, Unavailable):
+        return Finding.not_checked(
+            CheckId.VSX_CROSSMATCH,
+            vsx.reason_code,
+            sources=(tgt.record, vsx.record),
+            thresholds=thresholds,
+            summary="VSX could not be checked",
+            reason=f"{vsx.reason}; {tgt.note}",
+        )
+    return vsx_crossmatch.check_vsx_crossmatch(
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        target_status=tgt.summary.status,
+        target_note=tgt.note,
+        query=query,
+        vsx=vsx,
+        records=(tgt.record, vsx.record),
+        thresholds=thresholds,
+        config=config,
     )
 
 
@@ -315,29 +292,48 @@ def _psf_finding(
     config: Config,
     data: DataServices,
     context: QueryContext,
-    *,
-    gaia: CatalogResult[GaiaSource],
-    cone_radius_arcsec: float,
-    resolution: target.TargetResolution,
-    target_note: str,
-    thresholds: Mapping[str, ParameterValue],
+    tgt: _Target,
 ) -> Finding:
-    """PSF_CONTAMINATION once the target query answered (SPEC 3.2 #2).
+    """PSF_CONTAMINATION: needs a radius, then the target's Gaia G (SPEC 3.2 #2).
 
     The target query's rows are reused when its cone covers the neighbor
     circle; otherwise one more Gaia cone is queried around the circle.
     """
     position = audit_input.position
-    if audit_input.survey is not None:
-        radius = config.psf_radius_arcsec.get(audit_input.survey.value)
-    else:
-        assert audit_input.radius_arcsec is not None
+    survey = audit_input.survey
+    keys = (*tgt.threshold_keys, *psf_contamination.THRESHOLD_KEYS)
+    if survey is not None:
+        keys = (*keys, f"psf_radius_arcsec.{survey.value}")
+    thresholds = config.values_for(keys)
+    if survey is not None:
+        radius = config.psf_radius_arcsec.get(survey.value)
+    elif audit_input.radius_arcsec is not None:
         radius = audit_input.radius_arcsec
+    else:
+        return Finding.not_checked(
+            CheckId.PSF_CONTAMINATION,
+            ReasonCode.INPUT_MISSING,
+            summary="input missing",
+            reason=(
+                "neither survey nor radius_arcsec was given, so there is no PSF radius"
+            ),
+            thresholds=thresholds,
+        )
+    if isinstance(tgt.gaia, Unavailable):
+        return Finding.not_checked(
+            CheckId.PSF_CONTAMINATION,
+            tgt.gaia.reason_code,
+            sources=(tgt.gaia.record,),
+            thresholds=thresholds,
+            summary="blending could not be checked",
+            reason=f"{tgt.note}; neighbor fluxes need the target's Gaia G",
+        )
+    answer = tgt.gaia
     query = psf_contamination.plan_psf_query(
-        resolution, position.ra_deg, position.dec_deg, radius
+        answer.resolution, position.ra_deg, position.dec_deg, radius
     )
-    measured: CatalogResult[GaiaSource] | Unavailable = gaia
-    if not query.within(position.ra_deg, position.dec_deg, cone_radius_arcsec):
+    measured: CatalogResult[GaiaSource] | Unavailable = answer.result
+    if not query.within(position.ra_deg, position.dec_deg, tgt.cone_radius_arcsec):
         measured = data.gaia_cone(
             context,
             release=audit_input.gaia_release,
@@ -345,23 +341,64 @@ def _psf_finding(
             dec_deg=query.dec_deg,
             radius_arcsec=query.radius_arcsec,
         )
-    if not isinstance(measured, CatalogResult):
+    if isinstance(measured, Unavailable):
         return Finding.not_checked(
             CheckId.PSF_CONTAMINATION,
             measured.reason_code,
             sources=(measured.record,),
             thresholds=thresholds,
             summary="blending could not be checked",
-            reason=f"Gaia neighbor query: {measured.reason}; {target_note}",
+            reason=f"Gaia neighbor query: {measured.reason}; {tgt.note}",
         )
     return psf_contamination.check_psf_contamination(
         query=query,
         rows=measured.rows,
-        target_status=resolution.status,
-        target_note=target_note,
+        target_status=answer.resolution.status,
+        target_note=tgt.note,
         amplitude=audit_input.amplitude,
         record=measured.record,
-        target_record=gaia.record,
+        target_record=answer.result.record,
         thresholds=thresholds,
         config=config,
+    )
+
+
+def _sso_finding(
+    audit_input: AuditInput, config: Config, data: DataServices, context: QueryContext
+) -> Finding:
+    """SSO_SKYBOT: needs the peak epoch."""
+    position = audit_input.position
+    thresholds = config.values_for(sso_skybot.THRESHOLD_KEYS)
+    epoch = audit_input.peak_epoch_mjd_utc
+    if epoch is None:
+        return Finding.not_checked(
+            CheckId.SSO_SKYBOT,
+            ReasonCode.INPUT_MISSING,
+            summary="input missing",
+            reason="peak_epoch_mjd_utc was not given, so there is no epoch to query",
+            thresholds=thresholds,
+        )
+    skybot = data.skybot_cone(
+        context,
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        radius_arcsec=config.sso_radius_arcsec,
+        epoch_mjd_utc=epoch,
+    )
+    if isinstance(skybot, Unavailable):
+        return Finding.not_checked(
+            CheckId.SSO_SKYBOT,
+            skybot.reason_code,
+            sources=(skybot.record,),
+            thresholds=thresholds,
+            summary="solar-system objects could not be checked",
+            reason=skybot.reason,
+        )
+    return sso_skybot.check_sso_skybot(
+        ra_deg=position.ra_deg,
+        dec_deg=position.dec_deg,
+        epoch_mjd_utc=epoch,
+        radius_arcsec=config.sso_radius_arcsec,
+        skybot=skybot,
+        thresholds=thresholds,
     )

@@ -150,10 +150,10 @@ Each report lists, in `citations`, the sources whose data it used, with their cr
 
 ## Documentation
 
-- [`docs/`](docs/): the [user guide](docs/guide.md): concepts, the six checks, verdicts and what to do about them, which inputs matter.
+- [`docs/`](docs/): the [user guide](docs/guide.md) (concepts, the six checks, verdicts and what to do about them, which inputs matter) and the [architecture](docs/architecture.md) (how the code is organized).
 - [SPEC.md](SPEC.md): the authoritative rules. [EXAMPLES.md](EXAMPLES.md): a complete example report.
 - [DATA_SOURCES.md](DATA_SOURCES.md): each data provider's terms, credits and the pages read.
-- [CONTRIBUTING.md](CONTRIBUTING.md): the code's architecture and how to contribute; [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) hold the engineering rules.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute; [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) hold the engineering rules.
 - [`schemas/`](schemas/): JSON Schemas for the input, report and requirements-profile formats.
 
 ## Contributing

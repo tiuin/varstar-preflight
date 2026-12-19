@@ -13,6 +13,12 @@ raises for network trouble. Policy:
   ``BAD_RESPONSE`` after one attempt;
 - consecutive requests through one client are at least
   ``min_request_interval_s`` apart;
+- with a ``ServiceGuard`` (TP-52), every request must also be admitted by the
+  limits shared across processes (spacing, daily budget, cool-downs), and
+  every query that fails for good starts a cool-down for its service: a 429
+  ``cooldown_after_rate_limit_s`` (or ``Retry-After`` if longer), anything
+  else (other 4xx, 5xx, timeouts, unreachable, undecodable or, through
+  ``report_unusable``, unparseable answers) ``cooldown_after_error_s``;
 - every request carries the generic ``USER_AGENT`` and nothing about the
   user or machine.
 
@@ -44,6 +50,7 @@ from datetime import datetime
 from typing import Literal, Protocol
 
 from varstar_preflight.adapters.cache import Fetched, FetchFailed
+from varstar_preflight.adapters.service_guard import ServiceGuard
 from varstar_preflight.config import Config
 from varstar_preflight.models import ReasonCode, Source
 from varstar_preflight.provenance import tool_version
@@ -180,7 +187,9 @@ class PoliteClient:
     """Sends one source's requests under the SPEC 5 retry and spacing rules.
 
     Keep one instance per source for the life of the process: the spacing
-    between requests is tracked per instance.
+    between requests is tracked per instance. ``guard`` is required so no
+    caller forgets it; ``None`` is only for transports that reach no real
+    service (tests, recorded fixtures).
     """
 
     def __init__(
@@ -191,9 +200,13 @@ class PoliteClient:
         *,
         clock: Callable[[], float],
         sleep: Callable[[float], None],
+        guard: ServiceGuard | None,
         version: str | None = None,
     ) -> None:
+        if guard is not None and guard.source is not source:
+            raise ValueError("the guard belongs to another source")
         self.source = source
+        self._guard = guard
         self.settings = settings
         self._transport = transport
         self._clock = clock
@@ -209,12 +222,23 @@ class PoliteClient:
         start = self._clock()
         attempts = 0
         last = FetchFailed(ReasonCode.TIMEOUT, "no attempt was made", 0)
+        retry_after: float | None = None
         while True:
             self._space_requests()
             remaining = settings.total_budget_s - (self._clock() - start)
             if attempts > 0 and remaining <= 0:
                 logger.warning("%s: retry budget used up after %d", name, attempts)
                 break
+            if self._guard is not None:
+                refusal = self._guard.admit(max_wait_s=remaining)
+                if refusal is not None:
+                    logger.warning("%s: %s", name, refusal)
+                    if attempts == 0:
+                        return FetchFailed(ReasonCode.RATE_LIMITED, refusal, 0)
+                    break
+                remaining = settings.total_budget_s - (self._clock() - start)
+                if attempts > 0 and remaining <= 0:
+                    break
             timeout = (
                 min(settings.timeout_s, remaining) if attempts else settings.timeout_s
             )
@@ -223,7 +247,7 @@ class PoliteClient:
             logger.debug(
                 "%s: attempt %d %s %s", name, attempts, request.method, request.url
             )
-            retry_after: float | None = None
+            retry_after = None
             try:
                 response = self._transport(request, self._headers, timeout)
             except TransportTimeout as exc:
@@ -251,11 +275,13 @@ class PoliteClient:
                     )
                 else:
                     logger.error("%s: HTTP %d, not retried", name, status)
-                    return FetchFailed(
+                    failed = FetchFailed(
                         ReasonCode.BAD_RESPONSE,
                         f"{name} answered HTTP {status}",
                         attempts,
                     )
+                    self._cool_down(failed, None)
+                    return failed
             logger.info("%s: attempt %d failed: %s", name, attempts, last.reason)
             if attempts >= settings.max_attempts:
                 break
@@ -272,7 +298,24 @@ class PoliteClient:
                 )
                 break
             self._sleep(delay)
+        self._cool_down(last, retry_after)
         return FetchFailed(last.reason_code, last.reason, attempts)
+
+    def _cool_down(self, failure: FetchFailed, retry_after: float | None) -> None:
+        """After a query that failed for good, rest the service (TP-52)."""
+        guard = self._guard
+        if guard is None:
+            return
+        limits = guard.limits
+        if failure.reason_code is ReasonCode.RATE_LIMITED:
+            seconds = max(limits.cooldown_after_rate_limit_s, retry_after or 0.0)
+            guard.cool_down(seconds, "it answered HTTP 429, too many requests")
+        else:
+            guard.cool_down(limits.cooldown_after_error_s, failure.reason)
+
+    def report_unusable(self, reason: str) -> None:
+        """A fetched answer could not be used (unparseable): rest the service."""
+        self._cool_down(FetchFailed(ReasonCode.BAD_RESPONSE, reason, 0), None)
 
     def _space_requests(self) -> None:
         if self._last_request_at is None:
@@ -292,11 +335,13 @@ class PoliteClient:
         except (LookupError, UnicodeDecodeError) as exc:
             name = self.source.value
             logger.error("%s: undecodable body (%s): %s", name, charset, exc)
-            return FetchFailed(
+            failed = FetchFailed(
                 ReasonCode.BAD_RESPONSE,
                 f"{name} response is not valid {charset} text",
                 attempts,
             )
+            self._cool_down(failed, None)
+            return failed
 
 
 def _retry_after_s(headers: Mapping[str, str]) -> float | None:

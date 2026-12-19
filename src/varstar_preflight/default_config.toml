@@ -109,8 +109,14 @@ min_lightcurve_points = 30
 
 # --- Data access (SPEC 5) ----------------------------------------------------
 
-# Base delay of the exponential retry backoff (seconds).
-backoff_base_s = 1.0
+# The service limits in SPEC 5 bound every key below that controls traffic
+# (request spacing, backoff, attempts, cool-downs, daily budget) and every
+# query radius: a user config outside them is rejected, so varstar-preflight
+# stays a polite client of the free services it uses, however it is set up.
+
+# Base delay of the exponential retry backoff (seconds): retries wait 5, 10,
+# 20 s... (and never less than the request spacing). Minimum 5 s.
+backoff_base_s = 5.0
 
 # Serve expired cache entries under --offline (capped below PASS).
 allow_stale_offline = true
@@ -165,20 +171,51 @@ vsx = 30.0
 gaia = 60.0
 skybot = 30.0
 
-# Attempts per query, including the first.
+# Attempts per query, including the first. Maximum 5.
 [max_attempts]
 vsx = 3
 gaia = 3
 skybot = 3
 
-# Wall-clock budget for all attempts of one query (seconds).
+# Wall-clock budget for all attempts of one query (seconds), waits included:
+# three timed-out attempts plus the 5 s and 10 s backoffs fit.
 [total_budget_s]
-vsx = 90.0
-gaia = 180.0
-skybot = 90.0
+vsx = 120.0
+gaia = 240.0
+skybot = 120.0
 
-# Minimum spacing between requests to the same service (seconds).
+# Minimum spacing between requests to the same service (seconds), across all
+# varstar-preflight processes of this user (tracked in the cache directory).
+# One audit sends at most two requests to a service, so 15 s costs little
+# and keeps a scripted loop of audits to at most 4 requests a minute.
+# Minimum 5 s.
 [min_request_interval_s]
-vsx = 1.0
-gaia = 1.0
-skybot = 1.0
+vsx = 15.0
+gaia = 15.0
+skybot = 15.0
+
+# After a query ends rate-limited (HTTP 429, too many requests), send the
+# service nothing for this long, or for its Retry-After if longer (seconds).
+# Minimum 600 s.
+[cooldown_after_rate_limit_s]
+vsx = 1800.0
+gaia = 1800.0
+skybot = 1800.0
+
+# After any other failed query, send the service nothing for this long
+# (seconds): every attempt timed out or failed (HTTP 5xx, unreachable), it
+# answered another 4xx error, or its answer could not be read. Sending the
+# same query again soon would only add load to a service that is down,
+# overloaded, or has changed its format. Minimum 300 s.
+[cooldown_after_error_s]
+vsx = 600.0
+gaia = 600.0
+skybot = 600.0
+
+# Requests per service per UTC day, across all varstar-preflight processes of
+# this user; cached answers do not count. Checking one candidate takes at
+# most two. Maximum 500.
+[daily_request_budget]
+vsx = 50
+gaia = 50
+skybot = 50

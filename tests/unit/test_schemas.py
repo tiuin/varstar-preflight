@@ -30,6 +30,13 @@ PINNED_SHA256 = {
     "varstar-preflight-report/1.0.0.schema.json": (
         "441afcf9a6282edb95774209aa574c6e3e064ef229b845b84061a04a077632d3"
     ),
+    # 2.0.0 (TP-52): radius_arcsec at most 300 arcsec.
+    "varstar-preflight-input/2.0.0.schema.json": (
+        "1e1c044999285926ca71e2c63d9971982c53dcd6aeaf5fbcaaede935fdb60cb2"
+    ),
+    "varstar-preflight-report/2.0.0.schema.json": (
+        "9c1d81905a4adf0eacf0a8811cffa579ccc8d74ef7ac8cd61905ebc23a6aa088"
+    ),
 }
 
 

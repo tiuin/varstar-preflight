@@ -123,6 +123,7 @@ class SkybotAdapter:
             self._policy,
             lambda: self._client.fetch(request),
             parse_skybot_text,
+            on_unusable=self._client.report_unusable,
         )
 
 

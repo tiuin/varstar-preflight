@@ -124,6 +124,7 @@ class VsxAdapter:
             lambda: self._client.fetch(request),
             parse_vsx_tsv,
             vsx_release,
+            on_unusable=self._client.report_unusable,
         )
 
 

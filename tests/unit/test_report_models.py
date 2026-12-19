@@ -358,7 +358,7 @@ def test_citations_match_sources_used(cited: tuple[Source, ...]) -> None:
     [
         {"config_hash": "A" * 64},
         {"config_hash": "a" * 63},
-        {"schema_version": "2.0.0"},
+        {"schema_version": "3.0.0"},
         {"tool_version": ""},
         {"disclaimer": ""},
     ],

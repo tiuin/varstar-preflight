@@ -155,6 +155,12 @@ class SkyPosition(FrozenModel):
         )
 
 
+# Largest user blending radius (SPEC 2.1, TP-52): above every survey's PSF
+# radius (TESS 120"), and small enough that the Gaia neighbor query stays a
+# light request for the service.
+MAX_BLENDING_RADIUS_ARCSEC: Final = 300.0
+
+
 class AuditInput(FrozenModel):
     """Everything one audit needs from the user (SPEC 2.1), validated.
 
@@ -180,7 +186,9 @@ class AuditInput(FrozenModel):
     peak_epoch_mjd_utc: float | None = None
     # Where the candidate was found
     survey: Annotated[Survey | None, Field(strict=False)] = None
-    radius_arcsec: PositiveFloat | None = None
+    radius_arcsec: (
+        Annotated[float, Field(gt=0.0, le=MAX_BLENDING_RADIUS_ARCSEC)] | None
+    ) = None
     survey_id: Label | None = None
     references: (
         Annotated[
@@ -276,7 +284,7 @@ def describe_input_error(exc: ValueError) -> str:
 
 # --- Report (SPEC 3.1, 4) -------------------------------------------------------
 
-SCHEMA_VERSION: Final = "1.0.0"
+SCHEMA_VERSION: Final = "2.0.0"
 
 DISCLAIMER = (
     "varstar-preflight assists with checking a candidate; it does not decide. A clean "
@@ -531,7 +539,7 @@ class AuditReport(FrozenModel):
     Construction enforces the SPEC rules, so an invalid report cannot exist.
     """
 
-    schema_version: Literal["1.0.0"] = SCHEMA_VERSION
+    schema_version: Literal["2.0.0"] = SCHEMA_VERSION
     tool_version: NonEmptyStr
     config_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     generated_at_utc: UtcDatetime

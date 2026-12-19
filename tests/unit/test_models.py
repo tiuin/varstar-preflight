@@ -164,6 +164,13 @@ def test_non_positive_or_non_finite_rejected(field: str, value: float) -> None:
         make(**{field: value})
 
 
+def test_blending_radius_is_bounded() -> None:
+    """A huge radius would turn the neighbor query into a heavy request (TP-52)."""
+    assert make(radius_arcsec=300.0).radius_arcsec == 300.0
+    with pytest.raises(ValueError, match="300"):
+        make(radius_arcsec=300.5)
+
+
 @pytest.mark.parametrize(
     "field",
     ["coord_epoch_mjd_utc", "ephemeris_epoch_hjd_utc", "peak_epoch_mjd_utc"],

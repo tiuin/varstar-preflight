@@ -46,5 +46,5 @@ Used to find known solar-system objects. IMCCE merged into the Laboratoire Temps
 - **Terms** ([IMCCE legal notice](https://www.imcce.fr/mentions-legales)): data may be used if the source is clearly identified; interactive software is free for private or educational use, and commercial or professional use requires IMCCE authorization. Whether that last clause covers the SkyBoT web service is **to be confirmed** (contact address on the SkyBoT page).
 - **Acknowledgment** ([SkyBoT page, "How to cite SkyBoT"](https://ssp.imcce.fr/webservices/skybot/)): "This research has made use of LTE SkyBoT VO tool", or cite the paper below.
 - **Paper:** Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367 ([2006ASPC..351..367B](https://ui.adsabs.harvard.edu/abs/2006ASPC..351..367B/abstract)).
-- **Automated clients:** no rate limit is published; SPEC §5's `min_request_interval_s` still applies.
+- **Automated clients:** no rate limit is published; SPEC §5's service limits (request spacing, daily budget, cool-downs) still apply.
 - **Interface:** the cone search at `https://ssp.imcce.fr/webservices/skybot/api/conesearch.php` (plain-text output; format checked against the live service 2026-12-19). Requests send `-from=varstar-preflight` alongside the generic `User-Agent`.

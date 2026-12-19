@@ -108,6 +108,7 @@ def run(
         transport,
         clock=clock,
         sleep=clock.sleep,
+        guard=None,
         version="9.9.9",
     )
     return client.fetch(REQUEST), transport, clock
@@ -136,9 +137,9 @@ def test_user_agent_is_generic() -> None:
 def test_default_user_agent_uses_installed_version() -> None:
     clock = FakeClock()
     transport = ScriptedTransport(clock, [ok()])
-    PoliteClient(Source.VSX, SETTINGS, transport, clock=clock, sleep=clock.sleep).fetch(
-        REQUEST
-    )
+    PoliteClient(
+        Source.VSX, SETTINGS, transport, clock=clock, sleep=clock.sleep, guard=None
+    ).fetch(REQUEST)
     assert transport.sent[0].headers["User-Agent"] == user_agent(tool_version())
 
 
@@ -300,7 +301,13 @@ def spaced_client(
         min_request_interval_s=interval_s,
     )
     client = PoliteClient(
-        Source.VSX, settings, transport, clock=clock, sleep=clock.sleep, version="1"
+        Source.VSX,
+        settings,
+        transport,
+        clock=clock,
+        sleep=clock.sleep,
+        guard=None,
+        version="1",
     )
     return client, transport, clock
 

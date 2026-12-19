@@ -26,6 +26,17 @@ Positive = Annotated[float, Field(gt=0.0)]
 PositiveInt = Annotated[int, Field(gt=0)]
 T = TypeVar("T")
 
+# Service limits (SPEC 5, TP-52): bounds no configuration may pass, so that
+# varstar-preflight stays a polite client of the services it queries however
+# it is configured. A config outside them is rejected, never clamped.
+MIN_REQUEST_INTERVAL_S = 5.0
+MIN_BACKOFF_BASE_S = 5.0
+MAX_ATTEMPTS = 5
+MIN_COOLDOWN_AFTER_RATE_LIMIT_S = 600.0
+MIN_COOLDOWN_AFTER_ERROR_S = 300.0
+MAX_DAILY_REQUEST_BUDGET = 500
+MAX_QUERY_RADIUS_ARCSEC = 600.0
+
 
 class FrozenConfigModel(BaseModel):
     """Immutable, no type coercion, no unknown keys, no NaN or infinity."""
@@ -135,7 +146,10 @@ class Config(FrozenConfigModel):
     max_attempts: PerSource[PositiveInt]
     backoff_base_s: Positive
     total_budget_s: PerSource[Positive]
-    min_request_interval_s: PerSource[Annotated[float, Field(ge=0.0)]]
+    min_request_interval_s: PerSource[Positive]
+    cooldown_after_rate_limit_s: PerSource[Positive]
+    cooldown_after_error_s: PerSource[Positive]
+    daily_request_budget: PerSource[PositiveInt]
     allow_stale_offline: bool
     cache_coord_precision_deg: Positive
 
@@ -163,6 +177,69 @@ class Config(FrozenConfigModel):
                 problems.append(f"total_budget_s.{source} < timeout_s.{source}")
         if problems:
             raise ValueError("inconsistent configuration: " + "; ".join(problems))
+        return self
+
+    @model_validator(mode="after")
+    def _within_service_limits(self) -> Self:
+        """Reject settings that would make varstar-preflight a rude client."""
+        problems = []
+
+        def at_least(key: str, value: float, limit: float, unit: str) -> None:
+            if value < limit:
+                problems.append(f"{key} = {value} is below the minimum {limit}{unit}")
+
+        def at_most(key: str, value: float, limit: float, unit: str) -> None:
+            if value > limit:
+                problems.append(f"{key} = {value} is above the maximum {limit}{unit}")
+
+        at_least("backoff_base_s", self.backoff_base_s, MIN_BACKOFF_BASE_S, " s")
+        for source in PerSource.model_fields:
+            at_least(
+                f"min_request_interval_s.{source}",
+                self.min_request_interval_s.get(source),
+                MIN_REQUEST_INTERVAL_S,
+                " s",
+            )
+            at_least(
+                f"cooldown_after_rate_limit_s.{source}",
+                self.cooldown_after_rate_limit_s.get(source),
+                MIN_COOLDOWN_AFTER_RATE_LIMIT_S,
+                " s",
+            )
+            at_least(
+                f"cooldown_after_error_s.{source}",
+                self.cooldown_after_error_s.get(source),
+                MIN_COOLDOWN_AFTER_ERROR_S,
+                " s",
+            )
+            at_most(
+                f"max_attempts.{source}",
+                self.max_attempts.get(source),
+                MAX_ATTEMPTS,
+                "",
+            )
+            at_most(
+                f"daily_request_budget.{source}",
+                self.daily_request_budget.get(source),
+                MAX_DAILY_REQUEST_BUDGET,
+                "",
+            )
+        radii = {
+            "target_query_radius_cap_arcsec": self.target_query_radius_cap_arcsec,
+            "vsx_search_radius_arcsec": self.vsx_search_radius_arcsec,
+            "sso_radius_arcsec": self.sso_radius_arcsec,
+        }
+        for survey, info in PerSurvey.model_fields.items():
+            radii[f"psf_radius_arcsec.{info.alias or survey}"] = getattr(
+                self.psf_radius_arcsec, survey
+            )
+        for key, radius in radii.items():
+            at_most(key, radius, MAX_QUERY_RADIUS_ARCSEC, '"')
+        if problems:
+            raise ValueError(
+                "configuration outside the service limits varstar-preflight "
+                "enforces to protect the services it queries: " + "; ".join(problems)
+            )
         return self
 
     @field_validator("cache_coord_precision_deg")

@@ -1,0 +1,305 @@
+"""Service limits shared across processes (TP-52, SPEC 5 "Service limits").
+
+Two ``ServiceGuard`` instances on one directory stand for two
+varstar-preflight processes. Wall time is a fake that advances only when
+something sleeps; the monotonic ``FakeClock`` of the client tests is tied to
+it, so the client and the guard agree on elapsed time.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from tests.unit.test_catalog_adapters import CONFIG, ONLINE
+from tests.unit.test_http_client import (
+    REQUEST,
+    FakeClock,
+    ScriptedTransport,
+    Step,
+    ok,
+    status,
+)
+from varstar_preflight.adapters.cache import DiskCache, Fetched, FetchFailed
+from varstar_preflight.adapters.http_client import (
+    HttpResponse,
+    PoliteClient,
+    RetrySettings,
+    TransportTimeout,
+)
+from varstar_preflight.adapters.service_guard import GuardLimits, ServiceGuard
+from varstar_preflight.adapters.vsx import VsxAdapter
+from varstar_preflight.models import CatalogResult, ReasonCode, Source, Unavailable
+
+START = datetime(2026, 12, 19, 23, 50, tzinfo=UTC)
+LIMITS = GuardLimits(
+    min_request_interval_s=15.0,
+    daily_request_budget=3,
+    cooldown_after_rate_limit_s=1800.0,
+    cooldown_after_error_s=600.0,
+)
+SETTINGS = RetrySettings(
+    timeout_s=10.0,
+    max_attempts=3,
+    backoff_base_s=5.0,
+    total_budget_s=120.0,
+    min_request_interval_s=15.0,
+)
+
+
+class Wall:
+    """UTC wall clock driven by a monotonic ``FakeClock``."""
+
+    def __init__(self, clock: FakeClock) -> None:
+        self.clock = clock
+        self.origin = clock.now
+
+    def __call__(self) -> datetime:
+        return START + timedelta(seconds=self.clock.now - self.origin)
+
+
+def guard(
+    root: Path,
+    clock: FakeClock,
+    source: Source = Source.VSX,
+    limits: GuardLimits = LIMITS,
+) -> ServiceGuard:
+    return ServiceGuard(root, source, limits, now=Wall(clock), sleep=clock.sleep)
+
+
+def state(root: Path, source: str = "vsx") -> dict[str, object]:
+    loaded: dict[str, object] = json.loads(
+        (root / "services" / f"{source}.json").read_text(encoding="utf-8")
+    )
+    return loaded
+
+
+# --- Spacing -----------------------------------------------------------------
+
+
+def test_requests_from_two_processes_are_spaced(tmp_path: Path) -> None:
+    clock = FakeClock()
+    first, second = guard(tmp_path, clock), guard(tmp_path, clock)
+    assert first.admit(max_wait_s=100.0) is None
+    assert clock.sleeps == []
+    assert second.admit(max_wait_s=100.0) is None
+    assert clock.sleeps == [15.0]
+
+
+def test_a_slot_beyond_the_budget_is_refused_and_not_reserved(tmp_path: Path) -> None:
+    clock = FakeClock()
+    first, second = guard(tmp_path, clock), guard(tmp_path, clock)
+    first.admit(max_wait_s=100.0)
+    refusal = second.admit(max_wait_s=10.0)
+    assert refusal is not None and "slot is 15 s away" in refusal
+    assert clock.sleeps == []
+    assert state(tmp_path)["requests"] == 1
+
+
+def test_sources_are_independent(tmp_path: Path) -> None:
+    clock = FakeClock()
+    guard(tmp_path, clock, Source.VSX).admit(max_wait_s=100.0)
+    assert guard(tmp_path, clock, Source.GAIA).admit(max_wait_s=100.0) is None
+    assert clock.sleeps == []
+
+
+def test_concurrent_callers_never_lose_an_update(tmp_path: Path) -> None:
+    """The file lock serialises read-modify-write: every caller gets its own slot."""
+    limits = GuardLimits(1.0, 500, 600.0, 300.0)
+    slept: list[float] = []
+    lock = threading.Lock()
+
+    def record(seconds: float) -> None:
+        with lock:
+            slept.append(seconds)
+
+    def worker() -> None:
+        ServiceGuard(
+            tmp_path, Source.GAIA, limits, now=lambda: START, sleep=record
+        ).admit(max_wait_s=1000.0)
+
+    threads = [threading.Thread(target=worker) for _ in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert state(tmp_path, "gaia")["requests"] == 12
+    assert sorted(slept) == [float(n) for n in range(1, 12)]
+
+
+# --- Daily budget ------------------------------------------------------------
+
+
+def test_daily_budget_refuses_then_resets_at_utc_midnight(tmp_path: Path) -> None:
+    clock = FakeClock()
+    limits = GuardLimits(15.0, 2, 1800.0, 600.0)
+    vsx = guard(tmp_path, clock, limits=limits)
+    assert vsx.admit(max_wait_s=100.0) is None
+    assert vsx.admit(max_wait_s=100.0) is None
+    refusal = vsx.admit(max_wait_s=100.0)
+    assert refusal is not None and "daily budget of 2" in refusal
+    clock.sleep(600.0)  # 23:50 + 10 min -> next UTC day
+    assert vsx.admit(max_wait_s=100.0) is None
+    assert state(tmp_path)["day"] == "2026-12-20"
+
+
+# --- Cool-downs --------------------------------------------------------------
+
+
+def test_cool_down_refuses_until_it_ends(tmp_path: Path) -> None:
+    clock = FakeClock()
+    vsx = guard(tmp_path, clock)
+    vsx.cool_down(600.0, "it answered HTTP 503")
+    refusal = guard(tmp_path, clock).admit(max_wait_s=100.0)
+    assert refusal is not None
+    assert "cooling down until 2026-12-20T00:00:00Z (it answered HTTP 503)" in refusal
+    clock.sleep(600.0)
+    assert vsx.admit(max_wait_s=100.0) is None
+
+
+def test_cool_down_is_extended_never_shortened(tmp_path: Path) -> None:
+    clock = FakeClock()
+    vsx = guard(tmp_path, clock)
+    vsx.cool_down(1800.0, "long")
+    vsx.cool_down(300.0, "short")
+    assert state(tmp_path)["cooldown_reason"] == "long"
+    vsx.cool_down(3600.0, "longer")
+    assert state(tmp_path)["cooldown_reason"] == "longer"
+
+
+# --- Robustness --------------------------------------------------------------
+
+
+def test_unreadable_state_starts_afresh(tmp_path: Path) -> None:
+    (tmp_path / "services").mkdir()
+    (tmp_path / "services" / "vsx.json").write_text("{not json", encoding="utf-8")
+    assert guard(tmp_path, FakeClock()).admit(max_wait_s=100.0) is None
+    assert state(tmp_path)["requests"] == 1
+
+
+def test_unusable_state_directory_fails_closed(tmp_path: Path) -> None:
+    (tmp_path / "services").write_text("a file, not a directory", encoding="utf-8")
+    refusal = guard(tmp_path, FakeClock()).admit(max_wait_s=100.0)
+    assert refusal is not None and "could not be read or updated" in refusal
+
+
+def test_naive_wall_clock_is_rejected(tmp_path: Path) -> None:
+    naive = ServiceGuard(
+        tmp_path, Source.VSX, LIMITS, now=lambda: datetime(2026, 1, 1), sleep=print
+    )
+    with pytest.raises(ValueError, match="aware"):
+        naive.admit(max_wait_s=1.0)
+
+
+def test_limits_come_from_config() -> None:
+    limits = GuardLimits.for_source(CONFIG, Source.SKYBOT)
+    assert limits.min_request_interval_s == CONFIG.min_request_interval_s.skybot
+    assert limits.daily_request_budget == CONFIG.daily_request_budget.skybot
+
+
+# --- In the polite client ----------------------------------------------------
+
+
+def guarded(
+    root: Path, steps: list[Step]
+) -> tuple[PoliteClient, ScriptedTransport, FakeClock]:
+    clock = FakeClock()
+    transport = ScriptedTransport(clock, steps)
+    client = PoliteClient(
+        Source.VSX,
+        SETTINGS,
+        transport,
+        clock=clock,
+        sleep=clock.sleep,
+        guard=guard(root, clock),
+        version="9.9.9",
+    )
+    return client, transport, clock
+
+
+def failed(outcome: Fetched | FetchFailed) -> FetchFailed:
+    assert isinstance(outcome, FetchFailed), outcome
+    return outcome
+
+
+def cooldown_s(root: Path) -> float:
+    until = datetime.fromisoformat(str(state(root)["cooldown_until_utc"]))
+    return (until - START).total_seconds()
+
+
+def test_refused_request_is_rate_limited_and_not_sent(tmp_path: Path) -> None:
+    client, transport, _ = guarded(tmp_path, [ok()])
+    guard(tmp_path, FakeClock()).cool_down(600.0, "earlier failures")
+    outcome = failed(client.fetch(REQUEST))
+    assert outcome.reason_code is ReasonCode.RATE_LIMITED
+    assert outcome.attempts == 0
+    assert "cooling down" in outcome.reason
+    assert transport.sent == []
+
+
+def test_retries_wait_for_shared_slots(tmp_path: Path) -> None:
+    client, transport, clock = guarded(tmp_path, [status(503), ok()])
+    assert isinstance(client.fetch(REQUEST), Fetched)
+    assert [sent.at - transport.sent[0].at for sent in transport.sent] == [0.0, 15.0]
+
+
+def test_rate_limit_starts_the_longer_cool_down(tmp_path: Path) -> None:
+    client, _, clock = guarded(tmp_path, [status(429, {"retry-after": "3600"})])
+    outcome = failed(client.fetch(REQUEST))
+    assert outcome.reason_code is ReasonCode.RATE_LIMITED
+    assert cooldown_s(tmp_path) == pytest.approx(3600.0 + clock.now - 1000.0)
+
+
+@pytest.mark.parametrize(
+    ("steps", "code"),
+    [
+        ([status(503)] * 3, ReasonCode.SERVER_ERROR),
+        ([TransportTimeout("slow")] * 3, ReasonCode.TIMEOUT),
+        ([status(404)], ReasonCode.BAD_RESPONSE),
+        ([status(400)], ReasonCode.BAD_RESPONSE),
+        (
+            [HttpResponse(200, {"content-type": "text/plain; charset=ascii"}, b"\xff")],
+            ReasonCode.BAD_RESPONSE,
+        ),
+    ],
+)
+def test_any_other_failure_starts_the_error_cool_down(
+    tmp_path: Path, steps: list[Step], code: ReasonCode
+) -> None:
+    client, transport, clock = guarded(tmp_path, steps)
+    assert failed(client.fetch(REQUEST)).reason_code is code
+    assert cooldown_s(tmp_path) == pytest.approx(600.0 + clock.now - 1000.0)
+    sent = len(transport.sent)
+    again = failed(client.fetch(REQUEST))
+    assert again.reason_code is ReasonCode.RATE_LIMITED
+    assert len(transport.sent) == sent
+
+
+def test_unparseable_answer_starts_the_error_cool_down(tmp_path: Path) -> None:
+    client, transport, _ = guarded(tmp_path, [ok("<html>maintenance</html>")])
+    adapter = VsxAdapter(DiskCache(tmp_path / "cache"), client, CONFIG)
+    outcome = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
+    assert isinstance(outcome, Unavailable)
+    assert outcome.reason_code is ReasonCode.BAD_RESPONSE
+    assert state(tmp_path)["cooldown_until_utc"] is not None
+    again = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
+    assert not isinstance(again, CatalogResult)
+    assert again.reason_code is ReasonCode.RATE_LIMITED
+    assert len(transport.sent) == 1
+
+
+def test_guard_must_match_the_source(tmp_path: Path) -> None:
+    clock = FakeClock()
+    with pytest.raises(ValueError, match="another source"):
+        PoliteClient(
+            Source.GAIA,
+            SETTINGS,
+            ScriptedTransport(clock, []),
+            clock=clock,
+            sleep=clock.sleep,
+            guard=guard(tmp_path, clock, Source.VSX),
+        )

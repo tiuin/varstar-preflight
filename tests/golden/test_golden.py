@@ -226,6 +226,8 @@ def services_for(case: GoldenCase) -> DataServices:
         no_network,
         clock=clock,
         sleep=clock.sleep,
+        now=lambda: case.now_utc,
+        guard_dir=None,  # the replay transport reaches no service
         version="0.0.0",
     )
 

@@ -131,6 +131,7 @@ class GaiaAdapter:
             self._policy,
             lambda: self._client.fetch(request),
             parse_gaia_csv,
+            on_unusable=self._client.report_unusable,
         )
 
 

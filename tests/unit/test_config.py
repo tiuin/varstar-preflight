@@ -15,7 +15,7 @@ from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "a0417821f1538a2842a88e3044ea573f4576184261801a4d9ad536a909422a7a"
+PINNED_DEFAULT_HASH = "34cbb8ff321c9d6dbb8df47f924ebedf449609ffc5e60a6a8d38aa55b575038c"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -201,3 +201,50 @@ def test_cache_precision_is_power_of_ten(
 
 def test_cache_coord_decimals() -> None:
     assert load_config().cache_coord_decimals == 6
+
+
+# --- Service limits (TP-52, SPEC 5) ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[min_request_interval_s]\ngaia = 4.9",
+        "[min_request_interval_s]\nvsx = 0.001",
+        "backoff_base_s = 1.0",
+        "[max_attempts]\nskybot = 6",
+        "[cooldown_after_rate_limit_s]\nvsx = 599.0",
+        "[cooldown_after_error_s]\ngaia = 60.0",
+        "[daily_request_budget]\nskybot = 501",
+        "target_query_radius_cap_arcsec = 601.0",
+        "vsx_search_radius_arcsec = 3600.0",
+        "sso_radius_arcsec = 900.0",
+        "[psf_radius_arcsec]\nTESS = 700.0",
+    ],
+)
+def test_service_limits_cannot_be_loosened(tmp_path: Path, text: str) -> None:
+    with pytest.raises(ValueError, match="service limits"):
+        load_config(write(tmp_path, text))
+
+
+def test_service_limits_themselves_are_accepted(tmp_path: Path) -> None:
+    override = write(
+        tmp_path,
+        "backoff_base_s = 5.0\n"
+        "target_query_radius_cap_arcsec = 600.0\n"
+        "[min_request_interval_s]\ngaia = 5.0\n"
+        "[max_attempts]\ngaia = 5\n"
+        "[cooldown_after_rate_limit_s]\ngaia = 600.0\n"
+        "[cooldown_after_error_s]\ngaia = 300.0\n"
+        "[daily_request_budget]\ngaia = 500\n",
+    )
+    config = load_config(override)
+    assert config.min_request_interval_s.gaia == 5.0
+    assert config.daily_request_budget.gaia == 500
+
+
+def test_defaults_are_stricter_than_the_limits() -> None:
+    config = load_config()
+    for source in ("vsx", "gaia", "skybot"):
+        assert config.min_request_interval_s.get(source) >= 15.0
+        assert config.daily_request_budget.get(source) <= 50

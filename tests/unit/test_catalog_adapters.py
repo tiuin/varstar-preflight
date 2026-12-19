@@ -83,6 +83,7 @@ def client(source: Source, steps: list[Step]) -> tuple[PoliteClient, ScriptedTra
         transport,
         clock=clock,
         sleep=clock.sleep,
+        guard=None,
         version="0.0.0",
     )
     return polite, transport

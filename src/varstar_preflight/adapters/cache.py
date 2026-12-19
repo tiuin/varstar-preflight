@@ -194,6 +194,7 @@ def cached_query(
     fetch: Callable[[], Fetched | FetchFailed],
     parse: Callable[[str], tuple[RowT, ...]],
     release_of: Callable[[str], str] | None = None,
+    on_unusable: Callable[[str], None] | None = None,
 ) -> CatalogResult[RowT] | Unavailable:
     """Serve ``key`` from the cache or by fetching, per SPEC 5.
 
@@ -207,6 +208,9 @@ def cached_query(
     ``parse`` raises ``ResponseError`` for a body it cannot read; a fetched
     body that fails is ``BAD_RESPONSE`` and is not stored. A record's
     ``query_timestamp_utc`` is when its data was fetched.
+
+    ``on_unusable`` is told why a fetched body could not be parsed, so the
+    client can rest the service instead of fetching it again (TP-52).
 
     ``release_of`` reads the release a payload came from (e.g. a mirror's
     table version) for ``release_or_snapshot``; without it, or for records
@@ -278,6 +282,8 @@ def cached_query(
                 f"the {key.source.value} response could not be read: {exc}",
                 outcome.attempts,
             )
+            if on_unusable is not None:
+                on_unusable(outcome.reason)
         else:
             try:
                 cache.write(key, CacheEntry(outcome.payload, context.now))

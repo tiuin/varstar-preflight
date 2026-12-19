@@ -1,0 +1,257 @@
+{
+  "citations": [],
+  "config_hash": "fcd9546d9adb1dfa0b6ae89154e10ada3d94c73e7d720e73ab45d1a1affd5416",
+  "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
+  "findings": [
+    {
+      "check_id": "VSX_CROSSMATCH",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": -33.369722,
+              "ra_deg": 213.817375,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": -33.369722,
+              "ra_deg": 213.817375,
+              "radius_arcsec": 30.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "vizier:B/vsx/vsx",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "high_pm_mas_yr": 100.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0,
+          "vsx_fail_arcsec": 2.0,
+          "vsx_search_radius_arcsec": 30.0,
+          "vsx_track_epoch_range_jyear.end": null,
+          "vsx_track_epoch_range_jyear.start": 1990.0,
+          "vsx_warn_arcsec": 16.0
+        }
+      },
+      "reason": "offline, and this vsx query is not in the cache; target UNAVAILABLE: offline, and this gaia query is not in the cache",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "VSX could not be checked"
+    },
+    {
+      "check_id": "PSF_CONTAMINATION",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": -33.369722,
+              "ra_deg": 213.817375,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          }
+        ],
+        "thresholds": {
+          "flux_ratio_fail": 1.0,
+          "flux_ratio_warn": 0.1,
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "max_plausible_fractional_variation": 0.5,
+          "max_pm_mas_yr": 10500.0,
+          "psf_radius_arcsec.ATLAS": 8.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "target UNAVAILABLE: offline, and this gaia query is not in the cache; neighbor fluxes need the target's Gaia G",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "blending could not be checked"
+    },
+    {
+      "check_id": "PERIOD_ALIAS",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "alias_multiples": [
+            0.5,
+            1.0,
+            2.0
+          ],
+          "alias_orders_k": [
+            1
+          ],
+          "alias_rel_tol": 0.005,
+          "alias_window_periods_days": [
+            0.99726957,
+            29.530589
+          ]
+        }
+      },
+      "reason": "period_days was not given, so aliases could not be checked",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "no period given"
+    },
+    {
+      "check_id": "SSO_SKYBOT",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": -33.369722,
+              "epoch_mjd_utc": 61000.25,
+              "ra_deg": 213.817375,
+              "radius_arcsec": 30.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "skybot",
+            "source": "skybot"
+          }
+        ],
+        "thresholds": {
+          "sso_radius_arcsec": 30.0,
+          "timeout_s.skybot": 30.0
+        }
+      },
+      "reason": "offline, and this skybot query is not in the cache",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "solar-system objects could not be checked"
+    },
+    {
+      "check_id": "SURVEY_MAG_LIMITS",
+      "metrics": {
+        "band": "c",
+        "brightest_mag": 13.2,
+        "faintest_mag": 16.2,
+        "magnitude_form": "range",
+        "survey": "ATLAS",
+        "too_bright": false,
+        "too_faint": false
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "survey_bands.ATLAS": [
+            "c",
+            "o"
+          ],
+          "survey_bright_mag.ATLAS": 11.0,
+          "survey_faint_mag.ATLAS": 18.0
+        }
+      },
+      "reason": "c 13.2-16.2 is within ATLAS c/o 11-18 mag (VSX guidelines V.e)",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "within the survey's useful magnitude range"
+    },
+    {
+      "check_id": "COMPLETENESS",
+      "metrics": {
+        "lightcurve_rows": null,
+        "missing_fields": [
+          "survey_reference"
+        ],
+        "missing_survey_references": [
+          "Heinze et al. 2018 (2018AJ....156..241H)"
+        ],
+        "unchecked_requirements": [
+          "light_curve_plot",
+          "literature_check",
+          "variability_type_in_vsx_list"
+        ],
+        "variability_kind": "aperiodic"
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "min_lightcurve_points": 30,
+          "requirements_profile": "requirements-2026-12-19-draft"
+        }
+      },
+      "reason": "missing survey_reference; the references lack what ATLAS asks publications using its data to cite: Heinze et al. 2018 (2018AJ....156..241H) (https://fallingstar-data.com/forcedphot/); not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",
+      "reason_code": null,
+      "severity": "WARN",
+      "summary": "submission fields incomplete"
+    }
+  ],
+  "generated_at_utc": "2026-12-01T00:00:00Z",
+  "input_summary": {
+    "frame": "ICRS",
+    "input": {
+      "amplitude_band": null,
+      "amplitude_mag": null,
+      "coord_epoch_mjd_utc": 51544.5,
+      "ephemeris_epoch_hjd_utc": null,
+      "gaia_release": "DR3",
+      "lightcurve_csv": null,
+      "max_mag": 13.2,
+      "mean_band": null,
+      "mean_mag": null,
+      "min_mag": 16.2,
+      "offline": true,
+      "peak_epoch_mjd_utc": 61000.25,
+      "period_days": null,
+      "position": {
+        "dec_deg": -33.36972222222222,
+        "dec_input": "-33:22:11.0",
+        "ra_deg": 213.81737499999997,
+        "ra_input": "14:15:16.17"
+      },
+      "radius_arcsec": null,
+      "range_band": "c",
+      "references": [
+        "TEST-REF-0001",
+        "2018PASP..130f4505T"
+      ],
+      "survey": "ATLAS",
+      "survey_id": "TEST J141516.17-332211.0",
+      "variability_kind": "aperiodic",
+      "variability_type": "UGSU"
+    },
+    "provided_fields": [
+      "max_mag",
+      "min_mag",
+      "offline",
+      "peak_epoch_mjd_utc",
+      "range_band",
+      "references",
+      "survey",
+      "survey_id",
+      "variability_kind",
+      "variability_type"
+    ],
+    "target": {
+      "source_id": null,
+      "status": "UNAVAILABLE"
+    }
+  },
+  "offline_mode": true,
+  "overall_severity": "WARN",
+  "schema_version": "2.0.0",
+  "tool_version": "<masked>"
+}

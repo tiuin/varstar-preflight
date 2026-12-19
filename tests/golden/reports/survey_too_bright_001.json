@@ -1,0 +1,339 @@
+{
+  "citations": [
+    {
+      "acknowledgment": "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.",
+      "references": [
+        "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
+        "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940"
+      ],
+      "source": "gaia"
+    },
+    {
+      "acknowledgment": "This research has made use of LTE SkyBoT VO tool",
+      "references": [
+        "Berthier, J., et al. 2006, \"SkyBoT, a new VO service to identify Solar System objects\", ASP Conf. Ser. 351, 367"
+      ],
+      "source": "skybot"
+    },
+    {
+      "acknowledgment": "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA.",
+      "references": [
+        "CDS/VizieR, catalogue B/vsx",
+        "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)"
+      ],
+      "source": "vsx"
+    }
+  ],
+  "config_hash": "fcd9546d9adb1dfa0b6ae89154e10ada3d94c73e7d720e73ab45d1a1affd5416",
+  "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
+  "findings": [
+    {
+      "check_id": "VSX_CROSSMATCH",
+      "metrics": {
+        "best_match_epoch_jyear": null,
+        "high_pm": false,
+        "matched_only_after_propagation": false,
+        "n_vsx_entries": 0,
+        "pm_mas_yr": 11.704699910719626,
+        "sep_gaia_arcsec": null,
+        "sep_raw_arcsec": null,
+        "sep_track_arcsec": null,
+        "vsx_name": null,
+        "vsx_period_days": null
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -62.5,
+              "ra_deg": 330.75,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -62.5,
+              "ra_deg": 330.75,
+              "radius_arcsec": 30.304322193032075
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "vizier:B/vsx/vsx@2099-01-01",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "high_pm_mas_yr": 100.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0,
+          "vsx_fail_arcsec": 2.0,
+          "vsx_search_radius_arcsec": 30.0,
+          "vsx_track_epoch_range_jyear.end": null,
+          "vsx_track_epoch_range_jyear.start": 1990.0,
+          "vsx_warn_arcsec": 16.0
+        }
+      },
+      "reason": "no VSX entry within 16.0\" in mirror release vizier:B/vsx/vsx@2099-01-01; target Gaia 1111, 0.19\" from the input",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "no VSX match"
+    },
+    {
+      "check_id": "PSF_CONTAMINATION",
+      "metrics": {
+        "delta_mag_brightest": null,
+        "flux_ratio_brightest": null,
+        "flux_ratio_total": 0,
+        "n_neighbors": 0,
+        "required_neighbor_fractional_variation": null
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -62.5,
+              "ra_deg": 330.75,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          }
+        ],
+        "thresholds": {
+          "flux_ratio_fail": 1.0,
+          "flux_ratio_warn": 0.1,
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "max_plausible_fractional_variation": 0.5,
+          "max_pm_mas_yr": 10500.0,
+          "psf_radius_arcsec.ZTF": 4.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "no Gaia source(s) other than the target within 4.0\"; target Gaia 1111, 0.19\" from the input",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "no Gaia neighbors"
+    },
+    {
+      "check_id": "PERIOD_ALIAS",
+      "metrics": {
+        "alias_candidates": [
+          {
+            "k": -1,
+            "period_days": 0.6183830608602047,
+            "window_period_days": 0.99726957
+          },
+          {
+            "k": 1,
+            "period_days": 0.2760451014658721,
+            "window_period_days": 0.99726957
+          },
+          {
+            "k": -1,
+            "period_days": 0.3866982999352051,
+            "window_period_days": 29.530589
+          },
+          {
+            "k": 1,
+            "period_days": 0.37682926309317216,
+            "window_period_days": 29.530589
+          }
+        ],
+        "catalog_test": "NO_CATALOG_PERIOD",
+        "period_days": 0.3817,
+        "trap_hits": [],
+        "vsx_period_days": null,
+        "vsx_relation": null
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -62.5,
+              "ra_deg": 330.75,
+              "radius_arcsec": 30.304322193032075
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "vizier:B/vsx/vsx@2099-01-01",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "alias_multiples": [
+            0.5,
+            1.0,
+            2.0
+          ],
+          "alias_orders_k": [
+            1
+          ],
+          "alias_rel_tol": 0.005,
+          "alias_window_periods_days": [
+            0.99726957,
+            29.530589
+          ]
+        }
+      },
+      "reason": "no matched VSX entry with a period, so aliases of a catalog period could not be checked",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "no alias relation found"
+    },
+    {
+      "check_id": "SSO_SKYBOT",
+      "metrics": {
+        "objects": []
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -62.5,
+              "epoch_mjd_utc": 61000.25,
+              "ra_deg": 330.75,
+              "radius_arcsec": 30.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "skybot",
+            "source": "skybot"
+          }
+        ],
+        "thresholds": {
+          "sso_radius_arcsec": 30.0,
+          "timeout_s.skybot": 30.0
+        }
+      },
+      "reason": "no known solar-system object within 30.0\" at MJD 61000.25 (UTC); unknown or faint objects are not excluded",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "no known solar-system object"
+    },
+    {
+      "check_id": "SURVEY_MAG_LIMITS",
+      "metrics": {
+        "band": "g",
+        "brightest_mag": 12.1,
+        "faintest_mag": 12.6,
+        "magnitude_form": "range",
+        "survey": "ZTF",
+        "too_bright": true,
+        "too_faint": false
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "survey_bands.ZTF": [
+            "g",
+            "r"
+          ],
+          "survey_bright_mag.ZTF": 13.0,
+          "survey_faint_mag.ZTF": 21.0
+        }
+      },
+      "reason": "g 12.1-12.6 is brighter than 13 (survey data may be saturated); useful range ZTF g/r 13-21 mag (VSX guidelines V.e); check the data quality, or use data within the limits",
+      "reason_code": null,
+      "severity": "WARN",
+      "summary": "outside the survey's useful magnitude range"
+    },
+    {
+      "check_id": "COMPLETENESS",
+      "metrics": {
+        "lightcurve_rows": null,
+        "missing_fields": [],
+        "missing_survey_references": [],
+        "unchecked_requirements": [
+          "light_curve_plot",
+          "literature_check",
+          "variability_type_in_vsx_list"
+        ],
+        "variability_kind": "periodic"
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "min_lightcurve_points": 30,
+          "requirements_profile": "requirements-2026-12-19-draft"
+        }
+      },
+      "reason": "not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "required submission fields present"
+    }
+  ],
+  "generated_at_utc": "2026-12-01T00:00:00Z",
+  "input_summary": {
+    "frame": "ICRS",
+    "input": {
+      "amplitude_band": null,
+      "amplitude_mag": null,
+      "coord_epoch_mjd_utc": 51544.5,
+      "ephemeris_epoch_hjd_utc": 2460500.2345,
+      "gaia_release": "DR3",
+      "lightcurve_csv": null,
+      "max_mag": 12.1,
+      "mean_band": null,
+      "mean_mag": null,
+      "min_mag": 12.6,
+      "offline": true,
+      "peak_epoch_mjd_utc": 61000.25,
+      "period_days": 0.3817,
+      "position": {
+        "dec_deg": -62.5,
+        "dec_input": "-62.5",
+        "ra_deg": 330.75,
+        "ra_input": "330.75"
+      },
+      "radius_arcsec": null,
+      "range_band": "g",
+      "references": [
+        "TEST-REF-0004",
+        "2019PASP..131a8002B"
+      ],
+      "survey": "ZTF",
+      "survey_id": "TEST J220300.00-623000.0",
+      "variability_kind": "periodic",
+      "variability_type": "EW"
+    },
+    "provided_fields": [
+      "ephemeris_epoch_hjd_utc",
+      "max_mag",
+      "min_mag",
+      "offline",
+      "peak_epoch_mjd_utc",
+      "period_days",
+      "range_band",
+      "references",
+      "survey",
+      "survey_id",
+      "variability_kind",
+      "variability_type"
+    ],
+    "target": {
+      "source_id": 1111,
+      "status": "RESOLVED"
+    }
+  },
+  "offline_mode": true,
+  "overall_severity": "WARN",
+  "schema_version": "2.0.0",
+  "tool_version": "<masked>"
+}

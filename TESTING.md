@@ -144,8 +144,8 @@ VARSTAR_PREFLIGHT_REAL_DATA_DIR=/path/to/real-data pytest tests/real/ -m real_da
 ## 7. Release & CI Gates
 
 - CI runs on **Ubuntu** only, which is the platform the maintainer tests. Code stays portable (`pathlib`, UTF-8, per-OS cache and config directories), but Windows and macOS are untested until a contributor adds them (BACKLOG TP-58).
-- Identical inputs, injected `now`, `config_hash`, and pinned fixture snapshots produce byte-identical `AuditReport` JSON (a test serializes twice and compares). `tool_version` is the one field masked in frozen-report regression files.
-- Frozen-report regression files (TP-29) are regenerated only by an explicit `--update-golden` flag and the diff is reviewed; they never auto-update in CI.
+- Identical inputs, injected `now`, `config_hash`, and pinned fixture snapshots produce byte-identical `AuditReport` JSON (a test serializes twice and compares). Frozen-report regression files (`tests/golden/reports/<id>.json`, one per report case, TP-29) hold the whole canonical report: severities, metrics, provenance, citations and prose. Two values that differ between installs are masked: `tool_version` (`<masked>`) and the light-curve path (made relative to the repository). Each file must also load as a valid `AuditReport`; a file without a case, or a report case without a file, fails.
+- Frozen-report regression files are regenerated only by an explicit `pytest --update-golden` and the diff is reviewed; they never auto-update in CI.
 - Boundary rules in `AGENTS.md` are enforced by an AST test that runs in the default suite.
 - A test fails if any `tests/fixtures/*/manifest.json` lacks `synthetic: true`, or if a tracked file under `tests/real/` is anything other than a reference note or the runner.
 - Every report in tests must include non-empty `schema_version`, `config_hash`, `disclaimer`, and per-finding `provenance` with `thresholds` and `sources` keys; `citations` has exactly one record per source appearing in any finding's `provenance.sources`.

@@ -1,0 +1,230 @@
+{
+  "citations": [
+    {
+      "acknowledgment": "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.",
+      "references": [
+        "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
+        "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940"
+      ],
+      "source": "gaia"
+    },
+    {
+      "acknowledgment": "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA.",
+      "references": [
+        "CDS/VizieR, catalogue B/vsx",
+        "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)"
+      ],
+      "source": "vsx"
+    }
+  ],
+  "config_hash": "fcd9546d9adb1dfa0b6ae89154e10ada3d94c73e7d720e73ab45d1a1affd5416",
+  "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
+  "findings": [
+    {
+      "check_id": "VSX_CROSSMATCH",
+      "metrics": {
+        "best_match_epoch_jyear": 2016.0,
+        "high_pm": true,
+        "matched_only_after_propagation": true,
+        "n_vsx_entries": 1,
+        "pm_mas_yr": 2022.3748416156684,
+        "sep_gaia_arcsec": null,
+        "sep_raw_arcsec": 32.36004909101792,
+        "sep_track_arcsec": 0.013696485658789665,
+        "vsx_name": "TEST J140200.4-331428",
+        "vsx_period_days": 3.217
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -33.25,
+              "ra_deg": 210.5,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -33.25,
+              "ra_deg": 210.5,
+              "radius_arcsec": 62.35803367953288
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "vizier:B/vsx/vsx@2099-01-01",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "high_pm_mas_yr": 100.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0,
+          "vsx_fail_arcsec": 2.0,
+          "vsx_search_radius_arcsec": 30.0,
+          "vsx_track_epoch_range_jyear.end": null,
+          "vsx_track_epoch_range_jyear.start": 1990.0,
+          "vsx_warn_arcsec": 16.0
+        }
+      },
+      "reason": "VSX entry TEST J140200.4-331428 (OID 900021) lies 0.01\" from the target's proper-motion track (closest near epoch 2016.0) (FAIL at <= 2.0\", WARN at <= 16.0\"); a match is strong evidence of a duplicate, not proof: compare with the VSX entry before submitting; target Gaia 1021, 0.00\" from the input",
+      "reason_code": null,
+      "severity": "FAIL",
+      "summary": "likely already in VSX"
+    },
+    {
+      "check_id": "PSF_CONTAMINATION",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "flux_ratio_fail": 1.0,
+          "flux_ratio_warn": 0.1,
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "max_plausible_fractional_variation": 0.5,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "neither survey nor radius_arcsec was given, so there is no PSF radius",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "input missing"
+    },
+    {
+      "check_id": "PERIOD_ALIAS",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "alias_multiples": [
+            0.5,
+            1.0,
+            2.0
+          ],
+          "alias_orders_k": [
+            1
+          ],
+          "alias_rel_tol": 0.005,
+          "alias_window_periods_days": [
+            0.99726957,
+            29.530589
+          ]
+        }
+      },
+      "reason": "period_days was not given, so aliases could not be checked",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "no period given"
+    },
+    {
+      "check_id": "SSO_SKYBOT",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "sso_radius_arcsec": 30.0,
+          "timeout_s.skybot": 30.0
+        }
+      },
+      "reason": "peak_epoch_mjd_utc was not given, so there is no epoch to query",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "input missing"
+    },
+    {
+      "check_id": "SURVEY_MAG_LIMITS",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {}
+      },
+      "reason": "no survey given: the useful ranges in VSX guidelines V.e are for survey data, not the observer's own (radius_arcsec)",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "survey magnitude limits not checked"
+    },
+    {
+      "check_id": "COMPLETENESS",
+      "metrics": {
+        "lightcurve_rows": null,
+        "missing_fields": [
+          "magnitude_range",
+          "variability_kind",
+          "variability_type"
+        ],
+        "missing_survey_references": [],
+        "unchecked_requirements": [
+          "light_curve_plot",
+          "literature_check",
+          "variability_type_in_vsx_list"
+        ],
+        "variability_kind": null
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "min_lightcurve_points": 30,
+          "requirements_profile": "requirements-2026-12-19-draft"
+        }
+      },
+      "reason": "missing magnitude_range, variability_kind, variability_type; give the magnitude range as max_mag, min_mag and range_band, or as mean_mag, mean_band, amplitude_mag and amplitude_band; without a declared variability_kind, ephemeris_epoch_hjd_utc, period_days were not checked; not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",
+      "reason_code": null,
+      "severity": "WARN",
+      "summary": "submission fields incomplete"
+    }
+  ],
+  "generated_at_utc": "2026-12-01T00:00:00Z",
+  "input_summary": {
+    "frame": "ICRS",
+    "input": {
+      "amplitude_band": null,
+      "amplitude_mag": null,
+      "coord_epoch_mjd_utc": 51544.5,
+      "ephemeris_epoch_hjd_utc": null,
+      "gaia_release": "DR3",
+      "lightcurve_csv": null,
+      "max_mag": null,
+      "mean_band": null,
+      "mean_mag": null,
+      "min_mag": null,
+      "offline": true,
+      "peak_epoch_mjd_utc": null,
+      "period_days": null,
+      "position": {
+        "dec_deg": -33.25,
+        "dec_input": "-33.25",
+        "ra_deg": 210.5,
+        "ra_input": "210.5"
+      },
+      "radius_arcsec": null,
+      "range_band": null,
+      "references": null,
+      "survey": null,
+      "survey_id": null,
+      "variability_kind": null,
+      "variability_type": null
+    },
+    "provided_fields": [
+      "offline"
+    ],
+    "target": {
+      "source_id": 1021,
+      "status": "RESOLVED"
+    }
+  },
+  "offline_mode": true,
+  "overall_severity": "FAIL",
+  "schema_version": "2.0.0",
+  "tool_version": "<masked>"
+}

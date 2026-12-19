@@ -1,0 +1,262 @@
+{
+  "citations": [],
+  "config_hash": "fcd9546d9adb1dfa0b6ae89154e10ada3d94c73e7d720e73ab45d1a1affd5416",
+  "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
+  "findings": [
+    {
+      "check_id": "VSX_CROSSMATCH",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 45.0,
+              "ra_deg": 300.0,
+              "radius_arcsec": 2.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 45.0,
+              "ra_deg": 300.0,
+              "radius_arcsec": 30.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "vizier:B/vsx/vsx",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "high_pm_mas_yr": 100.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0,
+          "vsx_fail_arcsec": 2.0,
+          "vsx_search_radius_arcsec": 30.0,
+          "vsx_track_epoch_range_jyear.end": null,
+          "vsx_track_epoch_range_jyear.start": 1990.0,
+          "vsx_warn_arcsec": 16.0
+        }
+      },
+      "reason": "offline, and this vsx query is not in the cache; target UNAVAILABLE: offline, and this gaia query is not in the cache",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "VSX could not be checked"
+    },
+    {
+      "check_id": "PSF_CONTAMINATION",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 45.0,
+              "ra_deg": 300.0,
+              "radius_arcsec": 2.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          }
+        ],
+        "thresholds": {
+          "flux_ratio_fail": 1.0,
+          "flux_ratio_warn": 0.1,
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "max_plausible_fractional_variation": 0.5,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "target UNAVAILABLE: offline, and this gaia query is not in the cache; neighbor fluxes need the target's Gaia G",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "blending could not be checked"
+    },
+    {
+      "check_id": "PERIOD_ALIAS",
+      "metrics": {
+        "alias_candidates": [
+          {
+            "k": -1,
+            "period_days": 0.7624617531991326,
+            "window_period_days": 0.99726957
+          },
+          {
+            "k": 1,
+            "period_days": 0.301475692669881,
+            "window_period_days": 0.99726957
+          },
+          {
+            "k": -1,
+            "period_days": 0.43851649846492025,
+            "window_period_days": 29.530589
+          },
+          {
+            "k": 1,
+            "period_days": 0.4258685696367238,
+            "window_period_days": 29.530589
+          }
+        ],
+        "catalog_test": "NOT_CHECKED",
+        "period_days": 0.4321,
+        "trap_hits": [],
+        "vsx_period_days": null,
+        "vsx_relation": null
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 45.0,
+              "ra_deg": 300.0,
+              "radius_arcsec": 30.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "vizier:B/vsx/vsx",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "alias_multiples": [
+            0.5,
+            1.0,
+            2.0
+          ],
+          "alias_orders_k": [
+            1
+          ],
+          "alias_rel_tol": 0.005,
+          "alias_window_periods_days": [
+            0.99726957,
+            29.530589
+          ]
+        }
+      },
+      "reason": "the VSX catalog could not be checked, so aliases of a catalog period were not checked (no catalog period is not the same as an unavailable catalog)",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "catalog period unavailable"
+    },
+    {
+      "check_id": "SSO_SKYBOT",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "sso_radius_arcsec": 30.0,
+          "timeout_s.skybot": 30.0
+        }
+      },
+      "reason": "peak_epoch_mjd_utc was not given, so there is no epoch to query",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "input missing"
+    },
+    {
+      "check_id": "SURVEY_MAG_LIMITS",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {}
+      },
+      "reason": "no survey given: the useful ranges in VSX guidelines V.e are for survey data, not the observer's own (radius_arcsec)",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "survey magnitude limits not checked"
+    },
+    {
+      "check_id": "COMPLETENESS",
+      "metrics": {
+        "lightcurve_rows": null,
+        "missing_fields": [],
+        "missing_survey_references": [],
+        "unchecked_requirements": [
+          "light_curve_plot",
+          "literature_check",
+          "variability_type_in_vsx_list"
+        ],
+        "variability_kind": "periodic"
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "min_lightcurve_points": 30,
+          "requirements_profile": "requirements-2026-12-19-draft"
+        }
+      },
+      "reason": "not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "required submission fields present"
+    }
+  ],
+  "generated_at_utc": "2026-12-01T00:00:00Z",
+  "input_summary": {
+    "frame": "ICRS",
+    "input": {
+      "amplitude_band": "CV",
+      "amplitude_mag": 0.3,
+      "coord_epoch_mjd_utc": 57388.5,
+      "ephemeris_epoch_hjd_utc": 2461000.5,
+      "gaia_release": "DR3",
+      "lightcurve_csv": null,
+      "max_mag": null,
+      "mean_band": "V",
+      "mean_mag": 14.2,
+      "min_mag": null,
+      "offline": true,
+      "peak_epoch_mjd_utc": null,
+      "period_days": 0.4321,
+      "position": {
+        "dec_deg": 45.0,
+        "dec_input": "45.0",
+        "ra_deg": 300.0,
+        "ra_input": "300.0"
+      },
+      "radius_arcsec": 12.0,
+      "range_band": null,
+      "references": null,
+      "survey": null,
+      "survey_id": null,
+      "variability_kind": "periodic",
+      "variability_type": "EW"
+    },
+    "provided_fields": [
+      "amplitude_band",
+      "amplitude_mag",
+      "coord_epoch_mjd_utc",
+      "ephemeris_epoch_hjd_utc",
+      "mean_band",
+      "mean_mag",
+      "offline",
+      "period_days",
+      "radius_arcsec",
+      "variability_kind",
+      "variability_type"
+    ],
+    "target": {
+      "source_id": null,
+      "status": "UNAVAILABLE"
+    }
+  },
+  "offline_mode": true,
+  "overall_severity": "NOT_CHECKED",
+  "schema_version": "2.0.0",
+  "tool_version": "<masked>"
+}

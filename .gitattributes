@@ -8,3 +8,5 @@ tests/fixtures/**/*.tsv text eol=lf
 tests/fixtures/**/*.json text eol=lf
 tests/fixtures/**/*.txt text eol=lf
 tests/golden/lightcurves/*.csv text eol=lf
+# Frozen golden reports (TP-29) are compared byte for byte.
+tests/golden/reports/*.json text eol=lf

@@ -6,6 +6,12 @@ names; with ``expected_exit_code`` it also runs through the CLI. An error case
 asserts the ``ValueError`` and CLI exit code 2. Prose (``reason``) is never
 asserted.
 
+Each report case also has a frozen report, ``reports/<id>.json`` (TP-29): the
+whole canonical JSON, prose, metrics and provenance included, with
+``tool_version`` and the light-curve path masked as they differ between
+installs. Any change to a report fails until the files are rewritten with
+``pytest --update-golden`` and the diff is reviewed.
+
 A bundle's recorded responses are served through the real adapters, parsers
 and cache policy (``CatalogServices``) by a read-only cache; there is no
 network, so an online query a bundle does not answer fails as unreachable.
@@ -60,6 +66,8 @@ CASES_DIR = Path(__file__).resolve().parent / "cases"
 FIXTURES_DIR = ROOT / "tests" / "fixtures"
 # Synthetic light-curve CSVs; a case names one by file name only.
 LIGHTCURVES_DIR = Path(__file__).resolve().parent / "lightcurves"
+REPORTS_DIR = Path(__file__).resolve().parent / "reports"
+MASKED_TOOL_VERSION = "<masked>"
 CASE_FILES = sorted(CASES_DIR.glob("*.yaml"))
 INPUT_FIELDS = frozenset({"ra", "dec"} | (set(AuditInput.model_fields) - {"position"}))
 
@@ -332,6 +340,45 @@ def test_case(case: GoldenCase, monkeypatch: pytest.MonkeyPatch) -> None:
         # The CLI has no now/services flags; inject them behind it.
         monkeypatch.setattr(cli, "audit", functools.partial(audit, **seam))
         assert cli.main(cli_argv(inputs)) == case.expected_exit_code
+
+
+def frozen_json(report: AuditReport) -> str:
+    """Canonical JSON with the values that differ between installs masked."""
+    data = json.loads(report.to_json())
+    data["tool_version"] = MASKED_TOOL_VERSION
+    given = data["input_summary"]["input"]
+    if given.get("lightcurve_csv") is not None:
+        csv = Path(given["lightcurve_csv"])
+        given["lightcurve_csv"] = csv.relative_to(ROOT).as_posix()
+    return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+
+
+def test_frozen_report(case: GoldenCase, request: pytest.FixtureRequest) -> None:
+    if case.expected_error is not None:
+        assert not (REPORTS_DIR / f"{case.id}.json").exists()
+        return
+    report = audit(**case_input(case), now=case.now_utc, services=services_for(case))
+    text = frozen_json(report)
+    path = REPORTS_DIR / f"{case.id}.json"
+    if request.config.getoption("--update-golden"):
+        REPORTS_DIR.mkdir(exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    assert path.exists(), f"no frozen report: run pytest --update-golden ({path})"
+    frozen = path.read_text(encoding="utf-8")
+    # A frozen report is itself a valid report (schema, SPEC 4 contract).
+    AuditReport.model_validate_json(frozen)
+    assert text == frozen, (
+        f"{case.id}: the report changed; if intended, rerun with --update-golden "
+        "and review the diff"
+    )
+
+
+def test_every_frozen_report_has_a_case() -> None:
+    reports = {path.stem for path in REPORTS_DIR.glob("*.json")}
+    cases = {
+        case.id for case in map(load_case, CASE_FILES) if case.expected_error is None
+    }
+    assert reports == cases, "frozen reports without a case, or cases without one"
 
 
 def test_every_lightcurve_is_used() -> None:

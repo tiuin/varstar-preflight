@@ -60,7 +60,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ### 7. Documentation
 - [ ] **TP-31:** Keep `README.md`, `SPEC.md`, `TESTING.md`, and `AGENTS.md` synchronized with implementation
-- [ ] **TP-32:** Document cache/offline usage and example CLI/JSON outputs (snapshot preparation only if TP-33 lands)
+- [x] **TP-32:** Document cache/offline usage and example CLI/JSON outputs (snapshot preparation only if TP-33 lands). Landed: README "Offline use and the cache" (location, freshness, stale entries, clearing); `EXAMPLES.md`, generated from golden case `known_vsx_fail_001` by `tests/tools/write_examples.py` and drift-tested, linking its frozen JSON report
 
 ---
 

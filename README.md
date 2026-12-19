@@ -111,13 +111,23 @@ Each check ends with one verdict:
 
 The command's exit code summarizes the run for scripts: `0` nothing needs attention beyond warnings, `1` at least one `FAIL`, `4` manual review needed, `2` invalid input, `3` internal error.
 
-Every report records the catalog releases, query times, thresholds, and configuration hash it used, so a result can be reproduced and explained later. Queries are cached, and a run without `--online` rereads the cache alone.
+Every report records the catalog releases, query times, thresholds, and configuration hash it used, so a result can be reproduced and explained later. [EXAMPLES.md](EXAMPLES.md) shows a complete terminal summary and links to a full JSON report.
 
 ### Network use
 
-varstar-preflight queries free public services (Gaia at ESA, VizieR at CfA and CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 s apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
+varstar-preflight queries free public services (Gaia at ESA, VizieR at CfA, IDIA and CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 s apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
 
-Where a service has a well-known official mirror, it is asked first, to spare the main server: VSX goes to the VizieR mirror at CfA (Harvard), and to CDS only if CfA fails. A failing host is rested and the next one is tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues), since it may have moved or closed. You can reorder the known mirrors with the `mirrors` setting, but not add others.
+Where a service has a well-known official mirror, it is asked first, to spare the main server: VSX goes to the VizieR mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one is tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues), since it may have moved or closed. You can reorder the known mirrors with the `mirrors` setting, but not add others.
+
+### Offline use and the cache
+
+Every answer from a service is cached on your machine, one small JSON file per query, in a folder per service. A run without `--online` reads the cache only and sends nothing, so the usual pattern is: check a candidate once with `--online`, then rerun offline as often as you like, for example after changing magnitudes or the period. A check whose data is not in the cache reports `NOT_CHECKED` (`OFFLINE_MISS`); it never passes.
+
+- **Where:** `$VARSTAR_PREFLIGHT_CACHE_DIR` if you set it (an absolute path), otherwise your user cache directory (`~/.cache/varstar-preflight` on Linux). The shared service limits live there too, under `services/`.
+- **How long:** each service has its own freshness period, the `ttl_days` setting (VSX changes often and is refreshed soonest; a Gaia release never changes). Online, an expired entry is fetched again, and if that fails the old one is used and the report says so (`STALE_FALLBACK`). Offline, an expired entry is still used but marked `STALE_OFFLINE`, and such a check never reports `PASS`; set `allow_stale_offline = false` to get `NOT_CHECKED` instead.
+- **Clearing it:** delete the `gaia/`, `vsx/` and `skybot/` folders in it, which hold the cached answers; the next `--online` run fetches them again. Leave `services/` in place: it holds the shared service limits.
+
+Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(config=...)` from Python); every key and its default is in [`default_config.toml`](src/varstar_preflight/default_config.toml).
 
 ### Known limits
 

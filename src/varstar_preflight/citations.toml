@@ -2,16 +2,28 @@
 # `citations` (SPEC section 4). Only text confirmed from the provider's own
 # pages may be marked verified; DATA_SOURCES.md links each source page and the
 # date it was checked, and a test requires every verified text to appear there
-# verbatim. Unverified entries say so openly and block release (TP-03).
+# verbatim, references included. Unverified entries say so openly and block
+# release (TP-03).
 
 [gaia]
 verified = true
 acknowledgment = "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement."
+references = [
+    'Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272',
+    'Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data Release 3. Summary of the content and survey properties", A&A 674, A1, doi:10.1051/0004-6361/202243940',
+]
 
 [skybot]
 verified = true
 acknowledgment = "This research has made use of LTE SkyBoT VO tool"
+references = [
+    'Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367',
+]
 
 [vsx]
 verified = true
 acknowledgment = "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."
+references = [
+    "CDS/VizieR, catalogue B/vsx",
+    "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)",
+]

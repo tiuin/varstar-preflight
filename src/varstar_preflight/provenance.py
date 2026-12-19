@@ -80,6 +80,8 @@ class Acknowledgment(BaseModel):
 
     verified: bool
     acknowledgment: str = Field(min_length=1)
+    # TOML arrays arrive as lists.
+    references: tuple[str, ...] = Field(default=(), strict=False)
 
 
 def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
@@ -106,6 +108,10 @@ def citations_for(
     """One citation per source whose data any finding used, sorted (SPEC 4)."""
     used = sources_used(findings)
     return tuple(
-        Citation(source=source, acknowledgment=acknowledgments[source].acknowledgment)
+        Citation(
+            source=source,
+            acknowledgment=acknowledgments[source].acknowledgment,
+            references=acknowledgments[source].references,
+        )
         for source in used
     )

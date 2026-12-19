@@ -85,6 +85,10 @@ def test_verified_acknowledgments_match_data_sources_doc() -> None:
     for source, ack in load_acknowledgments().items():
         if ack.verified:
             assert ack.acknowledgment in doc, f"{source}: text not in DATA_SOURCES.md"
+            for reference in ack.references:
+                assert reference in doc, (
+                    f"{source}: {reference!r} not in DATA_SOURCES.md"
+                )
         else:
             assert re.search(r"not yet confirmed", ack.acknowledgment), source
 

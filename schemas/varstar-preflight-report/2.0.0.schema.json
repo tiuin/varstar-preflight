@@ -273,11 +273,21 @@
     },
     "Citation": {
       "additionalProperties": false,
+      "description": "What a user publishing results must credit for one source (SPEC 4).",
       "properties": {
         "acknowledgment": {
           "minLength": 1,
           "title": "Acknowledgment",
           "type": "string"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
         },
         "source": {
           "$ref": "#/$defs/Source"

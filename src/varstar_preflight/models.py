@@ -542,8 +542,12 @@ def sources_used(findings: Iterable[Finding]) -> list[Source]:
 
 
 class Citation(FrozenModel):
+    """What a user publishing results must credit for one source (SPEC 4)."""
+
     source: Source
     acknowledgment: NonEmptyStr
+    # Papers and data-service credits the provider asks to be cited.
+    references: tuple[NonEmptyStr, ...] = ()
 
 
 # A check that cannot trust its target position can never PASS (SPEC 3.2).

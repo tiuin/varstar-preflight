@@ -21,16 +21,17 @@ Used for astrometry, proper motions, and neighbor fluxes. Checked 2026-12-18.
 
 Access service for the VSX catalogue (`B/vsx/vsx`). Checked 2026-12-18.
 
-- **Mirrors (TP-56):** queries go first to the official VizieR mirror at the Center for Astrophysics | Harvard & Smithsonian (`vizier.cfa.harvard.edu`, HTTPS; verified 2026-12-19 to serve `B/vsx/vsx` in the same format), then to CDS (`vizier.cds.unistra.fr`). The mirrors are listed on VizieR's own mirror page; the IUCAA and INASAN HTTPS mirrors did not answer on 2026-12-19, and the others are plain HTTP, so they are not used. The same CDS terms apply to data served by a mirror.
+- **Hosts (TP-56):** VizieR is queried at the Center for Astrophysics | Harvard & Smithsonian (`vizier.cfa.harvard.edu`; verified 2026-12-19 to serve `B/vsx/vsx` in the same format) first, then at CDS (`vizier.cds.unistra.fr`), both over HTTPS. The CDS terms cover mirror sites, so the same terms apply to data served by CfA.
 
 - **Terms** ([CDS legal notice](https://cds.unistra.fr/legals/)): users must comply with the licence specific to each dataset, shown on that dataset's page; public-information datasets are under an open licence, ODbL, or CC-BY. Commercial use of CDS content other than the datasets requires CDS's written consent.
-- **Acknowledgment:** minimum credit "CDS/VizieR", plus the dataset's DOI if available (same page). The full recommended sentence and DOI: **to be confirmed** (the linked acknowledgment page returned 404).
+- **Acknowledgment** ([CDS legal notice](https://cds.unistra.fr/legals/), "Consulting and downloading data"; terms last updated 2026-01-07, read 2026-12-19): datasets must be cited in any work or product that uses them, with the DOI if available and the CDS service that supplied them, at least "CDS/VizieR". VizieR's metadata for `B/vsx` gives no DOI (checked 2026-12-19), so reports cite: "CDS/VizieR, catalogue B/vsx". CDS's fuller recommended citation sentences (the "one of these citations" page) are **to be confirmed**: that page and the dataset pages were unavailable on 2026-12-19.
 
 ## AAVSO International Variable Star Index (VSX) — AAVSO
 
 Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`; its submission guidance defines the `COMPLETENESS` requirements. All pages below were checked 2026-12-19 (vsx.aavso.org and aavso.org answered automated requests that day).
 
 - **Acknowledgment** ([VSX Acknowledgments page](https://vsx.aavso.org/index.php?view=about.acknowledgments), "VSX in Your Research"): "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."
+- **Reference:** VizieR's metadata for `B/vsx` (checked 2026-12-19) names the origin to cite, bibcode `2006SASS...25...47W`, creator "Watson C.": reports cite "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)".
 - **Copyright and trademarks** ([VSX Copyright page](https://vsx.aavso.org/index.php?view=about.copyright)): material on the VSX site is © AAVSO or the original creator; permission is granted to display, copy, and download it for personal, non-commercial use only, without modification, and it may not be mirrored on another server without AAVSO's permission. "The International Variable Star Index", "VSX" and the light curve logo are trademarks of AAVSO. varstar-preflight reads VSX through VizieR, never the VSX site, and keeps only a local per-user cache (TP-11). This project was renamed from VSXlint to varstar-preflight on 2026-12-19 so that its name does not use the VSX trademark.
 - **Licence of `B/vsx` on its VizieR dataset page:** **to be confirmed** (the page renders client-side and could not be read automatically).
 - **Submission requirements** (profile `requirements-2026-12-19-draft`, `SPEC.md` §3.2 #5). VSX does not version its requirements, so the profile records the date these pages were read:

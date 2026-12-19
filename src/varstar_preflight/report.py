@@ -36,6 +36,8 @@ def format_summary(report: AuditReport) -> str:
         lines += ["", "Data acknowledgments:"]
         for citation in report.citations:
             lines += _wrap(f"{citation.source}: {citation.acknowledgment}", "  ")
+            for reference in citation.references:
+                lines += _wrap(f"cite: {reference}", "    ")
     lines += ["", *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
 

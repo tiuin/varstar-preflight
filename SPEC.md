@@ -101,6 +101,8 @@ Schema changes follow semver: removing/renaming a key is major, adding one is mi
   - Cache hit past TTL + online: refresh; on failure, serve stale with `cache_status="STALE_FALLBACK"` (finding capped per §3.1).
   - Cache hit past TTL + `--offline`: serve stale with `cache_status="STALE_OFFLINE"` (or `NOT_CHECKED`/`STALE_DISALLOWED` if `allow_stale_offline` is false).
   - Cache miss + `--offline`: `NOT_CHECKED` (`cache_status="MISS"`).
+  - A record's `query_timestamp_utc` is when its data was fetched (the injected `now` at fetch time; `null` for `MISS`). An unparseable fetched response is `BAD_RESPONSE` and is never stored; a cache entry that is unreadable or no longer parses counts as absent.
+- **Cache location:** `$VARSTAR_PREFLIGHT_CACHE_DIR` if set (must be absolute, else `ValueError`); otherwise the per-user cache directory: Windows `%LOCALAPPDATA%\varstar-preflight\Cache`, macOS `~/Library/Caches/varstar-preflight`, elsewhere `$XDG_CACHE_HOME/varstar-preflight` (default `~/.cache`). One UTF-8 JSON file per query; writes are atomic (temporary file, then rename).
 
 ---
 

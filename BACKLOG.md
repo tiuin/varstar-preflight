@@ -16,14 +16,14 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-03:** `LICENSE` (Apache-2.0), `NOTICE`, `DATA_SOURCES.md`, `CONTRIBUTING.md` (drafted); before first release, verify each provider's terms and required acknowledgment text from its own pages, fill the `to be confirmed` entries in `DATA_SOURCES.md`, and mark every entry in `src/varstar_preflight/citations.toml` `verified = true` (all three are verified as of 2026-12-19); review the VSX requirements profile (SPEC §3.2 #5, drafted from the VSX guidelines on 2026-12-19) and drop its `-draft` suffix
 - [x] **TP-04:** Implement CLI and add the `varstar-preflight` console script to `pyproject.toml` (flags per SPEC §2.1/§6, exit codes `0/1/2/3/4`) as a thin wrapper over `varstar_preflight.audit()`
 - [x] **TP-05:** Declarative config loader (thresholds, survey PSF radii, alias windows, TTLs, timeouts, SHA-256 `config_hash`, user override file); logging setup moves to TP-04 (only `cli` configures logging)
-- [ ] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions)
+- [x] **TP-06:** Cross-platform cache directory handling (`pathlib.Path`, UTF-8, no shell assumptions); `varstar_preflight.adapters.cache_dir`, location rules in SPEC §5
 
 ### 2. Data Access Layer
 - [x] **TP-07:** Coordinate parser and validator (decimal degrees + sexagesimal, ICRS/J2000 normalization, `NaN`/`inf` and bounds checks)
 - [ ] **TP-08:** VSX catalog adapter (`B/vsx/vsx` via VizieR cone query, cached; local snapshot backend is TP-33, not MVP; zero `aavso.org` HTML scraping)
 - [ ] **TP-09:** Gaia TAP adapter (`DR3` default; position, proper motion, `ref_epoch`, neighbor queries, release provenance). `DR4` (public since 2026-12-02) is enabled only after its table/column names are verified against DR4 docs and a DR4 fixture passes; until then `gaia_release="DR4"` raises `ValueError`
 - [ ] **TP-10:** IMCCE SkyBoT adapter with strict timeout and `NOT_CHECKED` fallback on timeout/429/5xx
-- [ ] **TP-11:** Disk cache with per-source TTL, canonical cache keys, injectable clock, and offline/stale policy (`HIT`, `FETCHED`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`; see SPEC §5)
+- [x] **TP-11:** Disk cache with per-source TTL, canonical cache keys, injectable clock, and offline/stale policy (`HIT`, `FETCHED`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`; see SPEC §5). Landed as `varstar_preflight.adapters.cache` (`DiskCache`, `cached_query`); `api` keeps the empty offline cache as its default until TP-08/09 adapters use it
 - [ ] **TP-42:** Shared retry/backoff helper (SPEC §5 retry policy, `min_request_interval_s`, generic `User-Agent`, injected sleep/clock) used by every adapter; deterministic tests per branch (TESTING §3 cat. 9)
 - [x] **TP-12:** Provenance helpers (`schema_version`, `tool_version`, `config_hash`, catalog ID/snapshot, UTC timestamps, parameters, `citations`)
 - [x] **TP-39:** `varstar_preflight.api.audit()` orchestrator: target resolution (SPEC §3.2), adapter `Unavailable` -> `NOT_CHECKED` mapping, injectable `now`, `overall_severity`

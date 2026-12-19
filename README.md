@@ -117,11 +117,11 @@ Every report records the catalog releases, query times, thresholds, and configur
 
 ### Network use
 
-varstar-preflight queries free public services (Gaia at ESA, VizieR at CfA, IDIA and CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 s apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
+varstar-preflight can optionally query public services (Gaia at ESA, VizieR at CfA, IDIA and CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 seconds apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
 
-Where a service has a well-known official mirror, it is asked first, to spare the main server: VSX goes to the VizieR mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one is tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues), since it may have moved or closed. You can reorder the known mirrors with the `mirrors` setting, but not add others.
+Where a service has a well-known official mirror, the mirror(s) are asked first, to spare the main server: VSX goes to the VizieR mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one is tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues), since it may have moved, have temporary or longer lasting availability issues, or be closed. You can reorder the known mirrors with the `mirrors` setting, but not add others from the CLI.
 
-`--online` is needed on every run that may query a service; the choice is never saved. Each `--online` run first prints a short summary of each provider's data terms (see [Data sources and credit](#data-sources-and-credit)) and that you are responsible for following them. The Python library is offline too unless you pass `offline=False` to `audit()`.
+`--online` is needed on every run that may query a service; the choice is never saved. Each `--online` run first prints a short summary of each Data Source provider's data terms (see [Data sources and credit](#data-sources-and-credit)) and that you are responsible for following those (opt-in by you). The Python library is offline too unless you pass `offline=False` to `audit()`.
 
 ### Offline use and the cache
 
@@ -135,7 +135,7 @@ Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(con
 
 ### Known limits
 
-- **VSX data can lag.** VSX is read from VizieR, which may be a few days behind the live index. "No match" means no match in the VizieR release (and mirror) named in the report.
+- **VSX data can lag.** VSX data is read from VizieR, which may be a few days behind the live index. "No match" means no match in the VizieR release (and mirror) named in the report.
 - **Literature beyond VSX is not checked**, nor are plots or the variability type against the VSX type list. Every completeness result lists these as `unchecked_requirements`.
 - **Old VSX positions.** VSX does not record the epoch of each position, so the duplicate check follows the star's proper-motion track from 1990 to the Gaia epoch. Entries whose positions come from older plate catalogs can fall outside that range; widen it with the `vsx_track_epoch_range_jyear` setting.
 
@@ -156,13 +156,15 @@ Reports list the sources whose data they used, with the credit and these terms, 
 ## Contributing to this project
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## In honor of the pioneers
+## Thank you
 
-This project stands on the work of the many people and organizations who made variable stars a science:
+This hobbyist project stands on the shoulders of the work of the many people and organizations who made the study of variable stars into a science.
+The project acknowledges the ongoing important foundational work of all the public services and [DATA_SOURCES.md](DATA_SOURCES.md) in this area.
 
+And in passing...
 - **[Friedrich Wilhelm Argelander](https://en.wikipedia.org/wiki/Friedrich_Wilhelm_Argelander)** (1799-1875), who compiled the Bonner Durchmusterung, devised the step method for estimating a variable star's brightness by eye, and began the letter scheme (R, S, T, ...) still used to name variable stars.
-- **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Reading about her careful work with variable stars was part of the inspiration for this hobbyist project.
-- And many others since...  see Data Sources above.
+- **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Reading about her careful work with variable stars was part of the inspiration for trying this hobbyist project.
+
 ## License
 
 Apache License 2.0. The software is provided "as is", with **no warranty of any kind, not even of fitness for a particular purpose, and no liability** for any use of it: see [DISCLAIMER.md](DISCLAIMER.md) and sections 7-8 of the [LICENSE](LICENSE). varstar-preflight is an independent hobbyist project, not affiliated with or endorsed by the AAVSO in any way, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.

@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
+from tests.fakes import EmptyOfflineCache
 from varstar_preflight import audit
-from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
 from varstar_preflight.checks import target
 from varstar_preflight.checks.vsx_crossmatch import (
     check_vsx_crossmatch,

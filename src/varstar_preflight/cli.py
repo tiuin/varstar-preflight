@@ -220,9 +220,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ValueError as exc:
         _error(f"invalid input: {describe_input_error(exc)}")
         return EXIT_INVALID_INPUT
-    except NotImplementedError as exc:
-        _error(f"not supported yet: {exc}")
-        return EXIT_INTERNAL_ERROR
     except Exception:
         logger.exception("internal error; please report it with the command used")
         return EXIT_INTERNAL_ERROR

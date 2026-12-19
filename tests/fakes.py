@@ -1,12 +1,9 @@
-"""Data services that behave as an empty offline cache (BACKLOG slice 1).
+"""Shared test fakes (BACKLOG TP-59).
 
-Every catalog query returns ``Unavailable(OFFLINE_MISS)``, exactly as the real
-cache (TP-11) does offline for a position it has never fetched. Slice 2
-replaces this with the real adapters without changing any golden case.
-
-Online queries are not supported here and raise ``NotImplementedError``
-instead of pretending to have queried anything. Light-curve files are read
-as in ``services`` (TP-43).
+``EmptyOfflineCache``: ``DataServices`` with nothing cached and no network.
+Every catalog query returns ``Unavailable(OFFLINE_MISS)``, as the real cache
+does offline for a position it has never fetched; tests subclass it to serve
+the one source they need. Light-curve files are read as in ``services``.
 """
 
 from __future__ import annotations
@@ -48,11 +45,7 @@ class EmptyOfflineCache:
         release: str,
         parameters: dict[str, ParameterValue],
     ) -> Unavailable:
-        if not context.offline:
-            raise NotImplementedError(
-                "online queries are not implemented yet (TP-08 to TP-11); "
-                "use offline mode"
-            )
+        assert context.offline, "EmptyOfflineCache serves offline audits only"
         return Unavailable(
             reason_code=ReasonCode.OFFLINE_MISS,
             reason=f"offline, and this {source.value} query is not in the cache",

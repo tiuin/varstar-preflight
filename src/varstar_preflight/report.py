@@ -1,7 +1,7 @@
-"""Formatting of an ``AuditReport``: JSON, terminal summary, Markdown snippet.
+"""Formatting of an ``AuditReport``: the terminal summary.
 
 Formatting only. May import only ``varstar_preflight.models``. JSON is
-``AuditReport.to_json``; the Markdown snippet lands with TP-21.
+``AuditReport.to_json``.
 """
 
 from __future__ import annotations

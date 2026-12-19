@@ -6,3 +6,4 @@ src/varstar_preflight/profiles/*.toml text eol=lf
 tests/fixtures/**/*.csv text eol=lf
 tests/fixtures/**/*.tsv text eol=lf
 tests/fixtures/**/*.json text eol=lf
+tests/fixtures/**/*.txt text eol=lf

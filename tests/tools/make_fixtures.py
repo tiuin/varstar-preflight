@@ -1,8 +1,10 @@
 """Generate the synthetic golden fixture bundles in ``tests/fixtures/`` (TP-27).
 
-Each bundle is a small invented sky scene: Gaia sources and VSX entries placed
-by offsets (arcsec east and north) from a centre, written in each service's
-response format (Gaia TAP CSV, VizieR ``asu-tsv``) with a ``manifest.json``
+Each bundle is a small invented sky scene: Gaia sources, VSX entries and
+solar-system objects placed by offsets (arcsec east and north) from a centre,
+written in each service's response format (Gaia TAP CSV, VizieR ``asu-tsv``,
+SkyBoT plain text; an empty SkyBoT answer is an empty body, as the service's
+HTTP 204) with a ``manifest.json``
 holding checksums and the time each response was "fetched". Every identifier
 and value is made up (AGENTS.md, Data Licensing); nothing is derived from real
 records. ``tests/golden/test_golden.py`` checks the committed files equal this
@@ -53,6 +55,17 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class Sso:
+    """A solar-system object as SkyBoT lists it; ``number`` None if unnumbered."""
+
+    name: str
+    east: float
+    north: float
+    number: int | None = None
+    vmag: float | None = 19.5
+
+
+@dataclass(frozen=True)
 class Scene:
     name: str
     description: str
@@ -60,6 +73,7 @@ class Scene:
     dec: float
     gaia: tuple[Star, ...] | None = None  # None: no Gaia response
     vsx: tuple[Entry, ...] | None = None  # None: no VSX response
+    sso: tuple[Sso, ...] | None = None  # None: no SkyBoT response
     fetched: dict[str, str] = field(default_factory=dict)  # source -> time
 
     def at(self, east: float, north: float) -> tuple[float, float]:
@@ -113,6 +127,35 @@ def vsx_tsv(scene: Scene, entries: tuple[Entry, ...]) -> str:
             f"\t{entry.var_type:<30}\t \t{period}\t "
         )
     return "\n".join([*head, "", *rows]) + "\n"
+
+
+def _sexagesimal(value: float, sign: bool) -> str:
+    prefix = ("-" if value < 0 else "+") if sign else ""
+    value = abs(value)
+    whole = int(value)
+    minutes = int((value - whole) * 60.0)
+    seconds = (value - whole - minutes / 60.0) * 3600.0
+    return f"{prefix}{whole:02d} {minutes:02d} {seconds:07.4f}"
+
+
+def skybot_text(scene: Scene, objects: tuple[Sso, ...]) -> str:
+    if not objects:
+        return ""  # SkyBoT answers HTTP 204 with no body
+    lines = [
+        "# Flag: 1",
+        "# Ticket: 100000000000000000",
+        "# Num | Name | RA(h) | DE(deg) | Class | Mv | Err(arcsec) | d(arcsec) ",
+    ]
+    for obj in objects:
+        ra, dec = scene.at(obj.east, obj.north)
+        number = "-" if obj.number is None else str(obj.number)
+        vmag = "-" if obj.vmag is None else f"{obj.vmag:.1f}"
+        sep = math.hypot(obj.east, obj.north)
+        lines.append(
+            f" {number} | {obj.name} | {_sexagesimal(ra / 15.0, False)} | "
+            f"{_sexagesimal(dec, True)} | MB>Middle | {vmag} | 0.050 | {sep:.3f} "
+        )
+    return "\n".join(lines) + "\n"
 
 
 SCENES = (
@@ -290,6 +333,51 @@ SCENES = (
         vsx=(),
         fetched={"gaia": RECENT, "vsx": RECENT},
     ),
+    Scene(
+        name="sso_hit",
+        description=(
+            "Isolated star with no VSX entry; SkyBoT lists a numbered asteroid "
+            "12 arcsec away and an unnumbered one 25 arcsec away at the peak "
+            "epoch (category 7, WARN)."
+        ),
+        ra=15.25,
+        dec=5.5,
+        gaia=(Star(1101, 0.0, 0.0, g_mag=14.9, pm=(6.0, -2.0)),),
+        vsx=(),
+        sso=(
+            Sso("MOCK_OBJ_0002", -20.0, 15.0, vmag=None),
+            Sso("MOCK_OBJ_0001", 12.0, 0.0, number=900001, vmag=18.7),
+        ),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="clean_all",
+        description=(
+            "Isolated star, nothing in VSX, no Gaia neighbor within 30 arcsec "
+            "and no known solar-system object (category 5, clean negative)."
+        ),
+        ra=330.75,
+        dec=-62.5,
+        gaia=(
+            Star(1111, 0.0, 0.0, g_mag=13.1, pm=(-11.0, 4.0)),
+            Star(1112, 40.0, -10.0, g_mag=18.6, pm=(0.5, 0.5)),
+        ),
+        vsx=(),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="sso_unreachable",
+        description=(
+            "Gaia and VSX cached; no SkyBoT response, so an online SkyBoT "
+            "query finds no service (category 7, SERVER_ERROR)."
+        ),
+        ra=75.5,
+        dec=18.25,
+        gaia=(Star(1121, 0.0, 0.0, g_mag=12.7, pm=(3.0, 3.0)),),
+        vsx=(),
+        fetched={"gaia": RECENT, "vsx": RECENT},
+    ),
 )
 
 
@@ -306,6 +394,12 @@ def bundle_files(scene: Scene) -> dict[str, str]:
     if scene.vsx is not None:
         files["vsx.tsv"] = vsx_tsv(scene, scene.vsx)
         responses["vsx"] = {"file": "vsx.tsv", "fetched_at_utc": scene.fetched["vsx"]}
+    if scene.sso is not None:
+        files["skybot.txt"] = skybot_text(scene, scene.sso)
+        responses["skybot"] = {
+            "file": "skybot.txt",
+            "fetched_at_utc": scene.fetched["skybot"],
+        }
     manifest: dict[str, object] = {
         "description": scene.description,
         "files": {

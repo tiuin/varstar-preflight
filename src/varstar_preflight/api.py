@@ -5,9 +5,7 @@ and maps adapter ``Unavailable`` results to ``NOT_CHECKED`` findings.
 Must not import ``varstar_preflight.cli``. See AGENTS.md (Module Boundaries).
 
 The default data services are still an empty offline cache, so without
-injected ``services`` every catalog check is ``NOT_CHECKED``. Checks that
-need catalog rows not yet handled (SkyBoT, TP-17) raise
-``NotImplementedError`` naming the task that implements them.
+injected ``services`` every catalog check is ``NOT_CHECKED``.
 """
 
 from __future__ import annotations
@@ -18,7 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
-from varstar_preflight.checks import psf_contamination, target, vsx_crossmatch
+from varstar_preflight.checks import (
+    psf_contamination,
+    sso_skybot,
+    target,
+    vsx_crossmatch,
+)
 from varstar_preflight.checks.completeness import check_completeness
 from varstar_preflight.checks.period_alias import check_period_alias
 from varstar_preflight.config import Config, load_config, load_requirements_profile
@@ -225,7 +228,7 @@ def _run(
         )
 
     # SSO_SKYBOT: needs the peak epoch.
-    sso_thresholds = config.values_for(("sso_radius_arcsec", "timeout_s.skybot"))
+    sso_thresholds = config.values_for(sso_skybot.THRESHOLD_KEYS)
     if audit_input.peak_epoch_mjd_utc is None:
         sso_finding = _input_missing(
             CheckId.SSO_SKYBOT,
@@ -241,15 +244,23 @@ def _run(
             epoch_mjd_utc=audit_input.peak_epoch_mjd_utc,
         )
         if isinstance(skybot, CatalogResult):
-            raise NotImplementedError("SSO_SKYBOT on SkyBoT rows lands with TP-17")
-        sso_finding = _not_checked(
-            CheckId.SSO_SKYBOT,
-            skybot,
-            records=(skybot.record,),
-            thresholds=sso_thresholds,
-            summary="solar-system objects could not be checked",
-            reason=skybot.reason,
-        )
+            sso_finding = sso_skybot.check_sso_skybot(
+                ra_deg=position.ra_deg,
+                dec_deg=position.dec_deg,
+                epoch_mjd_utc=audit_input.peak_epoch_mjd_utc,
+                radius_arcsec=config.sso_radius_arcsec,
+                skybot=skybot,
+                thresholds=sso_thresholds,
+            )
+        else:
+            sso_finding = _not_checked(
+                CheckId.SSO_SKYBOT,
+                skybot,
+                records=(skybot.record,),
+                thresholds=sso_thresholds,
+                summary="solar-system objects could not be checked",
+                reason=skybot.reason,
+            )
 
     lightcurve_rows = (
         None

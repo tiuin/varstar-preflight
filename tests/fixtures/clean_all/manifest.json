@@ -1,0 +1,23 @@
+{
+  "description": "Isolated star, nothing in VSX, no Gaia neighbor within 30 arcsec and no known solar-system object (category 5, clean negative).",
+  "files": {
+    "gaia.csv": "f47dae4a8e891769ffaa4c318b4ed3c1aae0ead05ca247eeb56b8c0331c451f1",
+    "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "skybot": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "skybot.txt"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

@@ -47,3 +47,4 @@ Used to find known solar-system objects. IMCCE merged into the Laboratoire Temps
 - **Acknowledgment** ([SkyBoT page, "How to cite SkyBoT"](https://ssp.imcce.fr/webservices/skybot/)): "This research has made use of LTE SkyBoT VO tool", or cite the paper below.
 - **Paper:** Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367 ([2006ASPC..351..367B](https://ui.adsabs.harvard.edu/abs/2006ASPC..351..367B/abstract)).
 - **Automated clients:** no rate limit is published; SPEC §5's `min_request_interval_s` still applies.
+- **Interface:** the cone search at `https://ssp.imcce.fr/webservices/skybot/api/conesearch.php` (plain-text output; format checked against the live service 2026-12-19). Requests send `-from=varstar-preflight` alongside the generic `User-Agent`.

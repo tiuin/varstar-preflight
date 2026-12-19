@@ -1,0 +1,5 @@
+# Flag: 1
+# Ticket: 100000000000000000
+# Num | Name | RA(h) | DE(deg) | Class | Mv | Err(arcsec) | d(arcsec) 
+ - | MOCK_OBJ_0002 | 01 00 58.6605 | +05 30 15.0000 | MB>Middle | - | 0.050 | 25.000 
+ 900001 | MOCK_OBJ_0001 | 01 01 00.8037 | +05 30 00.0000 | MB>Middle | 18.7 | 0.050 | 12.000 

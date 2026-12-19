@@ -1,0 +1,23 @@
+{
+  "description": "Isolated star with no VSX entry; SkyBoT lists a numbered asteroid 12 arcsec away and an unnumbered one 25 arcsec away at the peak epoch (category 7, WARN).",
+  "files": {
+    "gaia.csv": "b42bb7b9bd131886bd6fe1d85b7b84e79904bfe6b972887f1ae34af89523e17d",
+    "skybot.txt": "0d9b3d32735cfcd1a30fd796c69c935577b3a30ee6c59b6687376cdda867be3f",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "skybot": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "skybot.txt"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

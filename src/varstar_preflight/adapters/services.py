@@ -1,9 +1,8 @@
 """``DataServices`` over the real adapters (SPEC 5).
 
-Gaia and VSX go through their cached, polite adapters. SkyBoT (TP-10) and
-light-curve files (TP-43) are not implemented yet and behave as in
-``empty_cache``: an offline SkyBoT query is an offline miss, an online one
-raises ``NotImplementedError``.
+Gaia, VSX and SkyBoT go through their cached, polite adapters. Light-curve
+files (TP-43) are not read yet and raise ``NotImplementedError`` as in
+``empty_cache``.
 
 ``CatalogServices.build`` wires one ``PoliteClient`` per source over a given
 cache, transport and clock; production and the golden fixtures differ only
@@ -23,6 +22,7 @@ from varstar_preflight.adapters.http_client import (
     RetrySettings,
     Transport,
 )
+from varstar_preflight.adapters.skybot import SkybotAdapter
 from varstar_preflight.adapters.vsx import VsxAdapter
 from varstar_preflight.config import Config
 from varstar_preflight.models import (
@@ -38,9 +38,16 @@ from varstar_preflight.models import (
 
 
 class CatalogServices:
-    def __init__(self, gaia: GaiaAdapter, vsx: VsxAdapter, config: Config) -> None:
+    def __init__(
+        self,
+        gaia: GaiaAdapter,
+        vsx: VsxAdapter,
+        skybot: SkybotAdapter,
+        config: Config,
+    ) -> None:
         self._gaia = gaia
         self._vsx = vsx
+        self._skybot = skybot
         self._not_yet = EmptyOfflineCache(config)
 
     @classmethod
@@ -67,6 +74,7 @@ class CatalogServices:
         return cls(
             GaiaAdapter(cache, client(Source.GAIA), config),
             VsxAdapter(cache, client(Source.VSX), config),
+            SkybotAdapter(cache, client(Source.SKYBOT), config),
             config,
         )
 
@@ -108,7 +116,7 @@ class CatalogServices:
         radius_arcsec: float,
         epoch_mjd_utc: float,
     ) -> CatalogResult[SsoObject] | Unavailable:
-        return self._not_yet.skybot_cone(
+        return self._skybot.cone(
             context,
             ra_deg=ra_deg,
             dec_deg=dec_deg,

@@ -1,0 +1,37 @@
+id: clean_negative_all_001
+tp_id: TP-17
+description: >
+  Category 5, clean negative across every check: a complete periodic
+  ASAS-SN submission for an isolated star with nothing in VSX, no Gaia
+  neighbor within the 30 arcsec ASAS-SN radius (the only other source is
+  41 arcsec away), no known solar-system object at the peak epoch, and a
+  period that is no window alias. Overall PASS.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 330.75
+  dec: -62.5
+  max_mag: 13.0
+  min_mag: 13.4
+  range_band: V
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.3817
+  ephemeris_epoch_hjd_utc: 2460500.2345
+  peak_epoch_mjd_utc: 61000.25
+  survey: ASAS-SN
+  survey_id: TEST J220300.00-623000.0
+  references: [TEST-REF-0004]
+  offline: true
+fixture_bundle: tests/fixtures/clean_all
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
+  SSO_SKYBOT: {severity: PASS, metrics: {objects: []}}
+  COMPLETENESS: PASS
+expected_overall: PASS
+expected_exit_code: 0

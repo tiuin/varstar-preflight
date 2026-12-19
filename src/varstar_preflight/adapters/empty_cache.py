@@ -13,6 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from varstar_preflight.adapters.gaia import gaia_release_id
+from varstar_preflight.adapters.skybot import SKYBOT_SERVICE
 from varstar_preflight.adapters.vsx import VSX_CATALOG
 from varstar_preflight.config import Config
 from varstar_preflight.models import (
@@ -30,9 +31,6 @@ from varstar_preflight.models import (
     VsxEntry,
 )
 from varstar_preflight.provenance import canonical_parameters
-
-# What the SkyBoT record names as its release (the adapter lands with TP-10).
-SKYBOT_SERVICE = "skybot"
 
 
 class EmptyOfflineCache:

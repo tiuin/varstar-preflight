@@ -1,0 +1,30 @@
+id: sso_hit_001
+tp_id: TP-17
+description: >
+  Category 7. An outburst-like candidate whose peak epoch SkyBoT answers with
+  two known asteroids inside 30 arcsec: SSO_SKYBOT warns, listing both by
+  separation. Gaia and VSX are clean.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 15.25
+  dec: 5.5
+  max_mag: 14.2
+  min_mag: 15.0
+  range_band: V
+  variability_type: UG
+  variability_kind: aperiodic
+  peak_epoch_mjd_utc: 61000.25
+  offline: true
+fixture_bundle: tests/fixtures/sso_hit
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: PASS
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: WARN
+  COMPLETENESS: PASS
+expected_overall: WARN
+expected_exit_code: 0

@@ -1,0 +1,10 @@
+id: boundary_unknown_kind_001
+tp_id: TP-27
+description: Category 10. variability_kind is periodic or aperiodic; any other value is invalid, never guessed.
+input:
+  ra: 10.0
+  dec: 20.0
+  variability_kind: eruptive
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

@@ -378,6 +378,118 @@ SCENES = (
         vsx=(),
         fetched={"gaia": RECENT, "vsx": RECENT},
     ),
+    Scene(
+        name="psf_missing_g",
+        description=(
+            "A Gaia neighbor 3 arcsec away, inside the ZTF radius, with no G "
+            "magnitude: its flux is unknown (category 3, MANUAL_REVIEW)."
+        ),
+        ra=212.375,
+        dec=7.625,
+        gaia=(
+            Star(1131, 0.0, 0.0, g_mag=15.2, pm=(4.0, -6.0)),
+            Star(1132, 0.0, 3.0, g_mag=None, pm=(1.0, 1.0)),
+        ),
+        vsx=(),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="psf_summed_neighbors",
+        description=(
+            "Two Gaia neighbors inside the ASAS-SN radius, each 3 mag fainter "
+            "than the target: each ratio (0.063) is below WARN, their sum "
+            "(0.126) is not (category 3, WARN)."
+        ),
+        ra=58.875,
+        dec=-41.25,
+        gaia=(
+            Star(1141, 0.0, 0.0, g_mag=12.0, pm=(-2.0, 7.0)),
+            Star(1142, 15.0, 0.0, g_mag=15.0, pm=(0.5, -0.5)),
+            Star(1143, -10.0, 18.0, g_mag=15.0, pm=(1.0, 0.0)),
+        ),
+        vsx=(),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="alias_window_sidereal",
+        description=(
+            "A VSX entry with a 0.3 d period 8 arcsec from the target (a WARN "
+            "match), for a candidate period at its sidereal-day window alias "
+            "(category 4, MANUAL_REVIEW)."
+        ),
+        ra=161.125,
+        dec=-20.75,
+        gaia=(Star(1151, 0.0, 0.0, g_mag=13.5, pm=(-5.0, 2.0)),),
+        vsx=(
+            Entry(900151, "TEST J104430.0-204452", 8.0, 0.0, var_type="EW", period=0.3),
+        ),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="clean_high_pm",
+        description=(
+            "A 290 mas/yr star, given at its J2000 position 4.7 arcsec from "
+            "its Gaia 2016 position; nothing in VSX, no neighbor, no known "
+            "solar-system object (category 5, high-PM clean negative)."
+        ),
+        ra=243.625,
+        dec=-3.375,
+        gaia=(
+            Star(1161, 2.4, -4.0, g_mag=13.6, pm=(150.0, -250.0), parallax=25.0),
+            Star(1162, -50.0, 30.0, g_mag=18.2),
+        ),
+        vsx=(),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="clean_crowded_benign",
+        description=(
+            "A bright target with six G = 17.5 neighbors inside the ASAS-SN "
+            "radius: crowded, but their summed flux ratio (0.015) is far below "
+            "WARN (category 5, crowded clean negative)."
+        ),
+        ra=271.25,
+        dec=-24.125,
+        gaia=(
+            Star(1171, 0.0, 0.0, g_mag=11.0, pm=(1.5, -4.5)),
+            Star(1172, 10.0, 5.0, g_mag=17.5, pm=(0.2, 0.1)),
+            Star(1173, -12.0, 8.0, g_mag=17.5, pm=(-0.3, 0.4)),
+            Star(1174, 4.0, -20.0, g_mag=17.5, pm=(0.0, -0.6)),
+            Star(1175, -18.0, -15.0, g_mag=17.5, pm=(0.7, 0.2)),
+            Star(1176, 22.0, 14.0, g_mag=17.5, pm=(-0.1, -0.1)),
+            Star(1177, -6.0, 25.0, g_mag=17.5, pm=(0.4, 0.3)),
+        ),
+        vsx=(),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
+    Scene(
+        name="clean_nearby_vsx",
+        description=(
+            "Isolated star with a periodic VSX entry 22 arcsec away, beyond "
+            "the WARN radius, so it is not a match (category 5, clean "
+            "negative)."
+        ),
+        ra=12.875,
+        dec=33.5,
+        gaia=(Star(1181, 0.0, 0.0, g_mag=13.4, pm=(9.0, -3.0)),),
+        vsx=(
+            Entry(
+                900181,
+                "TEST J005132.0+333022",
+                0.0,
+                22.0,
+                var_type="RRC",
+                period=0.3311,
+            ),
+        ),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
 )
 
 

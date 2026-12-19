@@ -1,0 +1,41 @@
+id: psf_summed_neighbors_001
+tp_id: TP-27
+description: >
+  Category 3. Two Gaia neighbors inside the 30 arcsec ASAS-SN radius, each
+  3 mag fainter than the target: each flux ratio (0.063) is below
+  flux_ratio_warn, but their sum (0.126) is not, so PSF_CONTAMINATION warns.
+  The 0.5 mag amplitude is far too large for either neighbor to produce.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 58.875
+  dec: -41.25
+  variability_type: SR
+  variability_kind: aperiodic
+  max_mag: 12.0
+  min_mag: 12.5
+  range_band: V
+  peak_epoch_mjd_utc: 61000.25
+  survey: ASAS-SN
+  survey_id: TEST J035530.00-411500.0
+  references: [TEST-REF-0006, "2014ApJ...788...48S", "2018MNRAS.477.3145J"]
+  offline: true
+fixture_bundle: tests/fixtures/psf_summed_neighbors
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION:
+    severity: WARN
+    metrics:
+      n_neighbors: 2
+      flux_ratio_total: {value: 0.1262, abs_tol: 1.0e-4}
+      flux_ratio_brightest: {value: 0.0631, abs_tol: 1.0e-4}
+      required_neighbor_fractional_variation: {value: 6.59, abs_tol: 0.01}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: PASS
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: WARN
+expected_exit_code: 0

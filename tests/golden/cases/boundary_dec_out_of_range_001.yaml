@@ -1,0 +1,9 @@
+id: boundary_dec_out_of_range_001
+tp_id: TP-27
+description: Category 10. A declination beyond +90 degrees is invalid input.
+input:
+  ra: 10.0
+  dec: 91.0
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

@@ -1,0 +1,23 @@
+{
+  "description": "A 290 mas/yr star, given at its J2000 position 4.7 arcsec from its Gaia 2016 position; nothing in VSX, no neighbor, no known solar-system object (category 5, high-PM clean negative).",
+  "files": {
+    "gaia.csv": "c4842530a8b47517e0f37299f278f96225d04cc308749154242742ddc52d6643",
+    "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "skybot": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "skybot.txt"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

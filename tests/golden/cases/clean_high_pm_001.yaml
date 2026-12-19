@@ -1,0 +1,38 @@
+id: clean_high_pm_001
+tp_id: TP-27
+description: >
+  Category 5, high-PM clean negative across every check: a complete periodic
+  ZTF submission for a 290 mas/yr star given at its J2000 position, 4.7
+  arcsec from its Gaia 2016 position. Target resolution follows the proper
+  motion; nothing in VSX, no Gaia neighbor within 4 arcsec, no known
+  solar-system object, no window alias. Overall PASS.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 243.625
+  dec: -3.375
+  variability_type: BY
+  variability_kind: periodic
+  period_days: 2.731
+  ephemeris_epoch_hjd_utc: 2460600.4321
+  max_mag: 14.0
+  min_mag: 14.3
+  range_band: r
+  peak_epoch_mjd_utc: 61000.25
+  survey: ZTF
+  survey_id: TEST J161430.00-032230.0
+  references: [TEST-REF-0008, "2019PASP..131a8003M"]
+  offline: true
+fixture_bundle: tests/fixtures/clean_high_pm
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0, high_pm: true}}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD, trap_hits: []}}
+  SSO_SKYBOT: {severity: PASS, metrics: {objects: []}}
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: PASS
+expected_exit_code: 0

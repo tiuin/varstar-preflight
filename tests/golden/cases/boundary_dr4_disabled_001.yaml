@@ -1,0 +1,10 @@
+id: boundary_dr4_disabled_001
+tp_id: TP-27
+description: Category 10. Gaia DR4 is refused while it is disabled in the config.
+input:
+  ra: 10.0
+  dec: 20.0
+  gaia_release: DR4
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

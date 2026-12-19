@@ -1,0 +1,44 @@
+id: alias_window_sidereal_001
+tp_id: TP-27
+description: >
+  Category 4. VSX lists a 0.3 d variable 8 arcsec away (a WARN match); the
+  candidate's period, 0.4291 d, is that period's sidereal-day window alias
+  (1/|1/0.3 - 1/0.99727| = 0.42907 d), so PERIOD_ALIAS asks for manual
+  review (WINDOW_ALIAS). The period is no trap value itself. Run through the
+  CLI (exit code 4).
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 161.125
+  dec: -20.75
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.4291
+  ephemeris_epoch_hjd_utc: 2460400.1234
+  max_mag: 13.0
+  min_mag: 13.4
+  range_band: c
+  peak_epoch_mjd_utc: 61000.25
+  survey: ATLAS
+  survey_id: TEST J104430.00-204500.0
+  references: [TEST-REF-0007, "2018PASP..130f4505T", "2018AJ....156..241H"]
+  offline: true
+fixture_bundle: tests/fixtures/alias_window_sidereal
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: WARN, metrics: {vsx_name: TEST J104430.0-204452}}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS:
+    severity: MANUAL_REVIEW
+    metrics:
+      catalog_test: RUN
+      vsx_relation: WINDOW_ALIAS
+      vsx_period_days: {value: 0.3, abs_tol: 1.0e-9}
+      trap_hits: []
+  SSO_SKYBOT: PASS
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: MANUAL_REVIEW
+expected_exit_code: 4

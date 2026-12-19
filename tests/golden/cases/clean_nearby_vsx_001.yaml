@@ -1,0 +1,43 @@
+id: clean_nearby_vsx_001
+tp_id: TP-27
+description: >
+  Category 5, clean negative across every check: a complete periodic ATLAS
+  submission for an isolated star whose nearest VSX entry, a periodic
+  variable, is 22 arcsec away, beyond vsx_warn_arcsec: not a match, so its
+  period is not compared. No neighbor, no known solar-system object.
+  Overall PASS.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 12.875
+  dec: 33.5
+  variability_type: EA
+  variability_kind: periodic
+  period_days: 0.6123
+  ephemeris_epoch_hjd_utc: 2460700.5678
+  max_mag: 14.0
+  min_mag: 14.5
+  range_band: o
+  peak_epoch_mjd_utc: 61000.25
+  survey: ATLAS
+  survey_id: TEST J005130.00+333000.0
+  references: [TEST-REF-0010, "2018PASP..130f4505T", "2018AJ....156..241H"]
+  offline: true
+fixture_bundle: tests/fixtures/clean_nearby_vsx
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH:
+    severity: PASS
+    metrics:
+      n_vsx_entries: 1
+      vsx_name: null
+      sep_raw_arcsec: {value: 22.0, abs_tol: 0.05}
+  PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
+  PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
+  SSO_SKYBOT: PASS
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: PASS
+expected_exit_code: 0

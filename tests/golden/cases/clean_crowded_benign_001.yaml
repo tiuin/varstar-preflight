@@ -1,0 +1,41 @@
+id: clean_crowded_benign_001
+tp_id: TP-27
+description: >
+  Category 5, crowded-but-benign clean negative across every check: a
+  complete aperiodic ASAS-SN submission for a G = 11 star with six G = 17.5
+  Gaia neighbors inside the 30 arcsec radius. Their summed flux ratio
+  (0.015) is far below flux_ratio_warn, and none could produce the 0.3 mag
+  amplitude. Every check with its inputs passes; PERIOD_ALIAS needs a
+  period, which an aperiodic star does not have, so overall is NOT_CHECKED.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 271.25
+  dec: -24.125
+  variability_type: L
+  variability_kind: aperiodic
+  max_mag: 11.2
+  min_mag: 11.5
+  range_band: V
+  peak_epoch_mjd_utc: 61000.25
+  survey: ASAS-SN
+  survey_id: TEST J180500.00-240730.0
+  references: [TEST-REF-0009, "2014ApJ...788...48S", "2019MNRAS.485..961J"]
+  offline: true
+fixture_bundle: tests/fixtures/clean_crowded_benign
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION:
+    severity: PASS
+    metrics:
+      n_neighbors: 6
+      flux_ratio_total: {value: 0.01507, abs_tol: 1.0e-5}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: PASS
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: NOT_CHECKED
+expected_exit_code: 0

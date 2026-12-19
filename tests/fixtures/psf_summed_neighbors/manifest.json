@@ -1,0 +1,23 @@
+{
+  "description": "Two Gaia neighbors inside the ASAS-SN radius, each 3 mag fainter than the target: each ratio (0.063) is below WARN, their sum (0.126) is not (category 3, WARN).",
+  "files": {
+    "gaia.csv": "ad06a92dc7a083892d1d6d51fb57de93b1df4afef8be25d685d60e3ba21a8e64",
+    "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "skybot": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "skybot.txt"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

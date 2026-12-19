@@ -1,8 +1,8 @@
 id: clean_vsx_negative_003
 tp_id: TP-15
 description: >
-  Clean negative for VSX_CROSSMATCH and PSF_CONTAMINATION (category 5 also
-  needs SkyBoT, TP-17). As clean_vsx_negative_001 with a custom 30 arcsec
+  Category 5, clean negative for VSX_CROSSMATCH and PSF_CONTAMINATION. As
+  clean_vsx_negative_001 with a custom 30 arcsec
   blending radius: the only other Gaia source is 40 arcsec away, so there are
   no neighbors.
 now_utc: "2026-12-01T00:00:00Z"

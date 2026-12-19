@@ -1,9 +1,10 @@
 id: clean_vsx_negative_001
 tp_id: TP-27
 description: >
-  Clean negative for VSX_CROSSMATCH (category 5 needs PSF and SkyBoT too,
-  which land with TP-15 and TP-17). Complete aperiodic submission; the only
-  VSX entry is 50 arcsec away, so VSX_CROSSMATCH passes.
+  Category 5, clean negative for VSX_CROSSMATCH (clean_negative_all_001,
+  clean_high_pm_001, clean_crowded_benign_001 and clean_nearby_vsx_001 cover
+  every check). Complete aperiodic submission; the only VSX entry is 50
+  arcsec away, so VSX_CROSSMATCH passes.
 now_utc: "2026-12-01T00:00:00Z"
 input:
   ra: 95.75

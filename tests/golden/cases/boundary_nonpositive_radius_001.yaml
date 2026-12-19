@@ -1,0 +1,10 @@
+id: boundary_nonpositive_radius_001
+tp_id: TP-27
+description: Category 10. A blending radius of zero is invalid input.
+input:
+  ra: 10.0
+  dec: 20.0
+  radius_arcsec: 0.0
+  offline: true
+expected_error: ValueError
+expected_exit_code: 2

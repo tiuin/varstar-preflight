@@ -1,0 +1,35 @@
+id: psf_missing_g_001
+tp_id: TP-27
+description: >
+  Category 3. A complete aperiodic ZTF submission whose only Gaia neighbor
+  inside the 4 arcsec radius has no G magnitude: its flux is unknown, not
+  zero, so PSF_CONTAMINATION asks for manual review. Run through the CLI
+  (exit code 4).
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 212.375
+  dec: 7.625
+  variability_type: UV
+  variability_kind: aperiodic
+  max_mag: 15.3
+  min_mag: 15.8
+  range_band: g
+  peak_epoch_mjd_utc: 61000.25
+  survey: ZTF
+  survey_id: TEST J140930.00+073730.0
+  references: [TEST-REF-0005, "2019PASP..131a8002B"]
+  offline: true
+fixture_bundle: tests/fixtures/psf_missing_g
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+  skybot: skybot
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  PSF_CONTAMINATION: {severity: MANUAL_REVIEW, metrics: {n_neighbors: 1}}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: PASS
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: MANUAL_REVIEW
+expected_exit_code: 4

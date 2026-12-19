@@ -1,0 +1,23 @@
+{
+  "description": "Isolated star with a periodic VSX entry 22 arcsec away, beyond the WARN radius, so it is not a match (category 5, clean negative).",
+  "files": {
+    "gaia.csv": "bafba132439165ae3c7433367ee6cd26502fea07c1530e86148baf9a6d2bbf3e",
+    "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vsx.tsv": "409b8607638ddc16b8cc52368d120b1efe53ae0d0e03156768ff88fc24bea164"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "skybot": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "skybot.txt"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

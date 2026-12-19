@@ -1,0 +1,30 @@
+id: incomplete_survey_fields_001
+tp_id: TP-27
+description: >
+  Category 6. An aperiodic candidate found in ZTF, complete except that it
+  gives neither the ZTF ID nor any reference: COMPLETENESS lists exactly
+  those two. The catalog checks are offline misses.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 212.375
+  dec: 7.625
+  variability_type: UV
+  variability_kind: aperiodic
+  max_mag: 15.3
+  min_mag: 15.8
+  range_band: g
+  peak_epoch_mjd_utc: 61000.25
+  survey: ZTF
+  offline: true
+fixture_bundle: tests/fixtures/empty
+expected:
+  VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS:
+    severity: WARN
+    metrics: {missing_fields: [references, survey_id], missing_survey_references: []}
+expected_overall: WARN
+expected_exit_code: 0

@@ -56,7 +56,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 - [ ] **TP-44:** Real-object reference cases: `tests/real/` runner (`@pytest.mark.real_data`, skips without `VARSTAR_PREFLIGHT_REAL_DATA_DIR`, fails on checksum mismatch) and at least one case per golden category 1-5 (TESTING §6)
 - [ ] **TP-28:** Opt-in live-API smoke tests (`@pytest.mark.network`, excluded from default PR CI)
 - [ ] **TP-29:** Regression checks on frozen report outputs (schema, severities, provenance)
-- [ ] **TP-30:** GitHub Actions CI matrix (Ubuntu, Windows, macOS: `ruff`, `mypy`, `pytest -m "not network"`)
+- [ ] **TP-30:** GitHub Actions CI on Ubuntu (`ruff`, `mypy`, `pytest -m "not network"`). Ubuntu only (decided 2026-12-19): the maintainer tests on Ubuntu; Windows and macOS are TP-58
 
 ### 7. Documentation
 - [ ] **TP-31:** Keep `README.md`, `SPEC.md`, `TESTING.md`, and `AGENTS.md` synchronized with implementation
@@ -84,6 +84,7 @@ Mandatory is only what lints a candidate or makes the checks more accurate befor
 - [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 - [ ] **TP-49:** Plot requirements: varstar-preflight's own plots follow the guidelines (time plot with brightest at the top; phase plot for periodic stars; jpg/png/gif, never bmp or FITS: guidelines IV.d-e). A convenience, not a check (decided 2026-12-19): `light_curve_plot` stays in `unchecked_requirements` even if plots return, since a plot on disk does not show that the submission includes one
 - [ ] **TP-47:** Validate `variability_type` and passbands against the VSX lists ([Variability Types](https://vsx.aavso.org/index.php?view=about.vartypes), [Passbands](https://vsx.aavso.org/index.php?view=about.passbands)); note unfiltered passbands (guidelines II.b: discouraged, more evidence requested). **Not in scope (decided 2026-12-19):** it needs copies of AAVSO's type and passband lists, and the [VSX copyright terms](https://vsx.aavso.org/index.php?view=about.copyright) allow its material for personal, non-commercial use only, without modification, and not mirrored on another server without AAVSO's permission; downloading the pages at runtime would scrape aavso.org. It remains an optional future feature only if AAVSO, or another official organization, wishes to fork or extend the repository in that direction with AAVSO's written permission. Until then `variability_type` stays free text and `variability_type_in_vsx_list` stays an unchecked requirement
+- [ ] **TP-58:** Windows and macOS: add them to the CI matrix and fix what fails. Left to contributors (decided 2026-12-19: the maintainer tests on Ubuntu only); a merge request is welcome
 - [ ] **TP-33:** Helper command to build/update a local VSX snapshot
 - [ ] **TP-34:** CSV batch audit mode (`varstar-preflight batch targets.csv`), caveated 2026-12-19: for vetting one's own candidate list locally only. VSX limits first-time submitters to 1 submission until approved and everyone to 5 per week (VSX guidelines I; blog post 2026-11-24), so batch output must say so and must not produce anything submission-ready in bulk
 - [ ] **TP-35:** Thin local web UI (Streamlit or FastAPI) over `varstar_preflight.audit()`

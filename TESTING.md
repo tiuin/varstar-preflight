@@ -143,7 +143,7 @@ VARSTAR_PREFLIGHT_REAL_DATA_DIR=/path/to/real-data pytest tests/real/ -m real_da
 
 ## 7. Release & CI Gates
 
-- CI matrix runs on **Ubuntu**, **Windows**, and **macOS** with `pathlib` and UTF-8.
+- CI runs on **Ubuntu** only, which is the platform the maintainer tests. Code stays portable (`pathlib`, UTF-8, per-OS cache and config directories), but Windows and macOS are untested until a contributor adds them (BACKLOG TP-58).
 - Identical inputs, injected `now`, `config_hash`, and pinned fixture snapshots produce byte-identical `AuditReport` JSON (a test serializes twice and compares). `tool_version` is the one field masked in frozen-report regression files.
 - Frozen-report regression files (TP-29) are regenerated only by an explicit `--update-golden` flag and the diff is reviewed; they never auto-update in CI.
 - Boundary rules in `AGENTS.md` are enforced by an AST test that runs in the default suite.

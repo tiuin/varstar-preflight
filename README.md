@@ -116,7 +116,7 @@ Every report records the catalog releases, query times, thresholds and configura
 
 Nothing is sent unless you pass `--online`, on every run that may query a service; the choice is never saved. Each `--online` run first prints the providers' data terms in brief (see [Data sources and credit](#data-sources-and-credit)), which you are responsible for following. The Python library is offline too unless you pass `offline=False` to `audit()`.
 
-The services (Gaia at ESA, VizieR at CfA, IDIA and CDS for VSX, SkyBoT at IMCCE/LTE) are free and public, so varstar-preflight is a polite client: requests to each service are at least 15 seconds apart, at most 50 a day, and paused for 10 to 30 minutes after any error. These limits are shared by every run on your account, kept in the cache directory, and can be made stricter in your config but not looser than fixed bounds (SPEC §5).
+The services (Gaia at ESA, VizieR at CfA, IDIA and CDS for VSX, SkyBoT at IMCCE/LTE) are online publicly, so varstar-preflight tries to be a polite client: requests to each service are at least 15 seconds apart, at most 50 requests a day, and paused for 10 to 30 minutes after any error. These limits are shared by every run on your account, kept in the cache directory, and can be made stricter in your config but not looser than fixed bounds (SPEC §5).
 
 Official mirrors are asked first, to spare the main servers: VSX goes to the VizieR mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues): it may be down for longer, have moved, or have closed. The `mirrors` setting can reorder or drop the known hosts, but not add others.
 
@@ -154,10 +154,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Thank you
 
-This hobbyist project stands on the shoulders of the many people and organizations who made the study of variable stars a science, and on the ongoing work of the public services listed in [DATA_SOURCES.md](DATA_SOURCES.md).
+This hobbyist project builds on the work of the many experts and organizations who made the study of variable stars a science, such as in [DATA_SOURCES.md](DATA_SOURCES.md).
 
 As an 'aside':
-
 - **[Friedrich Wilhelm Argelander](https://en.wikipedia.org/wiki/Friedrich_Wilhelm_Argelander)** (1799-1875), who compiled the Bonner Durchmusterung, devised the step method for estimating a variable star's brightness by eye, and began the letter scheme (R, S, T, ...) still used to name variable stars.
 - **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Reading about her careful work was part of the inspiration for this project.
 

@@ -131,6 +131,13 @@ VSX, Gaia, and SkyBoT data remain under their providers' own terms and citation 
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## In honour of the pioneers
+
+This project stands on the work of the people who made variable stars a science:
+
+- **[Friedrich Wilhelm Argelander](https://en.wikipedia.org/wiki/Friedrich_Wilhelm_Argelander)** (1799-1875), who compiled the Bonner Durchmusterung, devised the step method for estimating a variable star's brightness by eye, and began the letter scheme (R, S, T, ...) still used to name variable stars.
+- **[Henrietta Swan Leavitt](https://en.wikipedia.org/wiki/Henrietta_Swan_Leavitt)** (1868-1921), who found thousands of variable stars on the Harvard plates and discovered the period-luminosity relation of Cepheids, which made them standard candles for measuring the distances of galaxies. Her careful work with variable stars was part of the inspiration for this hobbyist project.
+
 ## License
 
 Apache License 2.0. The software is provided "as is", with **no warranty of any kind, not even of fitness for a particular purpose, and no liability** for any use of it: see [DISCLAIMER.md](DISCLAIMER.md) and sections 7-8 of the [LICENSE](LICENSE). varstar-preflight is an independent hobbyist project, not affiliated with or endorsed by the AAVSO in any way, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.

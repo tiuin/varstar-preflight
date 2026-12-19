@@ -2,6 +2,8 @@ varstar-preflight
 Copyright 2026 The varstar-preflight Authors
 
 This product is licensed under the Apache License, Version 2.0.
+It is provided "AS IS", without warranties or conditions of any kind, and
+without liability; see LICENSE (sections 7 and 8) and DISCLAIMER.md.
 
 varstar-preflight queries external astronomical catalogs and services at runtime.
 Their data is not part of this product, is not licensed under the Apache

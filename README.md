@@ -133,4 +133,4 @@ Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Apache License 2.0. varstar-preflight is an independent hobbyist project, not affiliated with or endorsed by the AAVSO in any way, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.
+Apache License 2.0. The software is provided "as is", with **no warranty of any kind, not even of fitness for a particular purpose, and no liability** for any use of it: see [DISCLAIMER.md](DISCLAIMER.md) and sections 7-8 of the [LICENSE](LICENSE). varstar-preflight is an independent hobbyist project, not affiliated with or endorsed by the AAVSO in any way, and the license grants no rights to the AAVSO or VSX names. "VSX" and "The International Variable Star Index" are trademarks of the AAVSO.

@@ -11,11 +11,14 @@ they reach the network only for an audit with ``offline=False`` (TP-53).
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from varstar_preflight import plotting
+from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
 from varstar_preflight.adapters.services import CatalogServices
 from varstar_preflight.checks import (
     psf_contamination,
@@ -51,6 +54,8 @@ from varstar_preflight.provenance import (
     resolve_now,
     tool_version,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def audit(
@@ -119,6 +124,49 @@ def audit(
     data = CatalogServices.for_user(effective_config) if services is None else services
     context = QueryContext(now=generated_at, offline=audit_input.offline)
     return _run(audit_input, effective_config, data, context)
+
+
+PLOTS_INSTALL_HINT = plotting.INSTALL_HINT
+
+
+def plots_available() -> bool:
+    """Whether ``write_plots`` can run (the optional ``plots`` extra)."""
+    return plotting.available()
+
+
+def write_plots(report: AuditReport, directory: Path | str) -> tuple[Path, ...]:
+    """Write the diagnostic PNGs for ``report`` into ``directory``; returns them.
+
+    TP-24: the phase-folded light curve, only when the audit was given both
+    ``lightcurve_csv`` and ``period_days`` (the CSV is read again, from the
+    path in the report). ``directory`` is created if needed and an existing
+    plot file is replaced. Plots never change the report. Raises
+    ``ValueError`` if the CSV is no longer valid or a file cannot be written,
+    and ``ModuleNotFoundError`` without the ``plots`` extra.
+    """
+    audit_input = report.input_summary.input
+    written: list[Path] = []
+    if audit_input.lightcurve_csv is None or audit_input.period_days is None:
+        logger.info("no phase plot: it needs lightcurve_csv and period_days")
+        return ()
+    points = read_lightcurve_csv(audit_input.lightcurve_csv)
+    if not points:
+        logger.warning("no phase plot: the light curve has no data rows")
+        return ()
+    folded = plotting.fold(points, audit_input.period_days)
+    position = audit_input.position
+    title = f"RA {position.ra_input}, Dec {position.dec_input}"
+    if audit_input.survey_id is not None:
+        title = f"{audit_input.survey_id} ({title})"
+    out = Path(directory)
+    path = out / plotting.PHASE_PLOT_FILE
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        plotting.write_phase_plot(folded, path, title=title)
+    except OSError as exc:
+        raise ValueError(f"cannot write {path}: {exc.strerror or exc}") from exc
+    written.append(path)
+    return tuple(written)
 
 
 def _run(

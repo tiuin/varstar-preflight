@@ -15,7 +15,17 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Any, Final, Generic, Literal, Protocol, Self, TypeVar
+from typing import (
+    Annotated,
+    Any,
+    Final,
+    Generic,
+    Literal,
+    NamedTuple,
+    Protocol,
+    Self,
+    TypeVar,
+)
 
 import astropy.units as u
 from astropy.coordinates import Angle
@@ -159,6 +169,14 @@ class SkyPosition(FrozenModel):
 # radius (TESS 120"), and small enough that the Gaia neighbor query stays a
 # light request for the service.
 MAX_BLENDING_RADIUS_ARCSEC: Final = 300.0
+
+
+class LightCurvePoint(NamedTuple):
+    """One row of the user's light-curve CSV (SPEC 2.1), as read (TP-43)."""
+
+    time_mjd_utc: float
+    mag: float
+    mag_err: float | None
 
 
 class AuditInput(FrozenModel):

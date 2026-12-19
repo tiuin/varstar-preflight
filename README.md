@@ -69,6 +69,8 @@ varstar-preflight --ra 08:13:49.44 --dec -45:40:40.8 --online \
         --json report.json
 ```
 
+Add `--lightcurve-csv lc.csv --plots plots/` to also get a phase-folded plot of your light curve at `--period-days` (CSV columns `time_mjd_utc`, `mag`, optional `mag_err`; times as MJD on the UTC scale). Plots need the optional extra: `pip install -e '.[plots]'`.
+
 The same audit from Python:
 
 ```python

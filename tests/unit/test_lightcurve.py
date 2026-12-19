@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from varstar_preflight.adapters.lightcurve import LightCurvePoint, read_lightcurve_csv
+from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
+from varstar_preflight.models import LightCurvePoint
 
 HEADER = "time_mjd_utc,mag,mag_err\n"
 

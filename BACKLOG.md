@@ -54,7 +54,7 @@ Items are ordered for a thin-vertical-slice path to MVP.
 
 ### 5. Optional Plots (`--plots`)
 - [ ] **TP-23:** Gaia-overlay finder chart with survey PSF circle (`matplotlib` in optional `plots` extra, lazy import)
-- [ ] **TP-24:** Phase-folded light-curve plot (only when CSV light curve + period are provided)
+- [x] **TP-24:** Phase-folded light-curve plot (only when CSV light curve + period are provided). Landed as `varstar_preflight.plotting` (`fold`, `write_phase_plot`; Agg canvas, no pyplot, reproducible bytes), `api.write_plots`/`api.plots_available`, CLI `--plots DIR`; `matplotlib>=3.11` as the `plots` extra and in the `dev` group
 - [ ] **TP-25:** Enforce MVP plot cap (at most two PNG files / plot types; plotting never mutates severities)
 
 ### 6. Testing & CI

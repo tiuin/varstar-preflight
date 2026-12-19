@@ -15,7 +15,12 @@ from collections.abc import Sequence
 from importlib import metadata
 from pathlib import Path
 
-from varstar_preflight.api import audit
+from varstar_preflight.api import (
+    PLOTS_INSTALL_HINT,
+    audit,
+    plots_available,
+    write_plots,
+)
 from varstar_preflight.models import (
     AuditInput,
     AuditReport,
@@ -179,6 +184,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="also write the report as JSON",
     )
     run.add_argument(
+        "--plots",
+        type=Path,
+        dest="plots_dir",
+        metavar="DIR",
+        help=(
+            "also write diagnostic PNGs into DIR: the phase-folded light curve "
+            "when --lightcurve-csv and --period-days are given (needs the "
+            "plots extra)"
+        ),
+    )
+    run.add_argument(
         "-v",
         "--verbose",
         action="count",
@@ -198,10 +214,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         for name in AuditInput.model_fields
         if name != "position"
     }
+    if args.plots_dir is not None and not plots_available():
+        _error(f"--plots needs the optional matplotlib extra: {PLOTS_INSTALL_HINT}")
+        return EXIT_INVALID_INPUT
+    plots: tuple[Path, ...] | None = None
     try:
         report = audit(args.ra, args.dec, config=args.config, **fields)
         if args.json_path is not None:
             _write_json(args.json_path, report)
+        if args.plots_dir is not None:
+            plots = write_plots(report, args.plots_dir)
     except ValueError as exc:
         _error(f"invalid input: {describe_input_error(exc)}")
         return EXIT_INVALID_INPUT
@@ -212,7 +234,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.exception("internal error; please report it with the command used")
         return EXIT_INTERNAL_ERROR
     sys.stdout.write(format_summary(report))
+    if plots is not None:
+        sys.stdout.write(_plots_line(plots))
     return exit_code(report)
+
+
+def _plots_line(plots: tuple[Path, ...]) -> str:
+    if plots:
+        return f"Plots: wrote {', '.join(str(path) for path in plots)}\n"
+    return (
+        "Plots: none written (the phase plot needs --lightcurve-csv with data "
+        "rows and --period-days)\n"
+    )
 
 
 def _join_signed_values(argv: Sequence[str] | None) -> list[str]:

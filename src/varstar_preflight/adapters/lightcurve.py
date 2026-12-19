@@ -13,8 +13,16 @@ import io
 import math
 import re
 from pathlib import Path
+from typing import NamedTuple
 
-from varstar_preflight.models import LightCurvePoint
+
+class LightCurvePoint(NamedTuple):
+    """One row of the user's light-curve CSV, as read."""
+
+    time_mjd_utc: float
+    mag: float
+    mag_err: float | None
+
 
 TIME_COLUMN = "time_mjd_utc"
 MAG_COLUMN = "mag"
@@ -27,7 +35,7 @@ OTHER_TIME_COLUMN = re.compile(
     r"^(time|date|epoch|t|[hbmr]?jd)(?:[_\W]|$)", re.IGNORECASE
 )
 # An MJD this large is a JD (MJD = JD - 2400000.5): refuse the 2.4-million-day
-# slip instead of carrying it into a plot.
+# slip instead of accepting a mislabelled time column.
 FIRST_JD_AS_MJD = 2400000.5
 
 

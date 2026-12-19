@@ -71,13 +71,9 @@ RULES: dict[str, Rule] = {
         forbidden_internal=frozenset(
             {
                 "varstar_preflight.cli",
-                "varstar_preflight.plotting",
                 "varstar_preflight.checks",
             }
         ),
-    ),
-    "varstar_preflight.plotting": Rule(
-        allowed_internal=frozenset({"varstar_preflight.models"})
     ),
     "varstar_preflight.api": Rule(
         allowed_internal=None, forbidden_internal=frozenset({"varstar_preflight.cli"})
@@ -173,30 +169,19 @@ def resolve_from(module: str, is_package: bool, node: ast.ImportFrom) -> str:
 
 def imported_names(
     module: str, is_package: bool, tree: ast.Module, known: frozenset[str]
-) -> list[tuple[str, int, bool]]:
-    """``(imported module, line, at import time)`` for every import in ``tree``.
-
-    Imports inside function bodies are not executed at import time (lazy).
-    """
-    found: list[tuple[str, int, bool]] = []
-
-    def visit(node: ast.AST, in_function: bool) -> None:
+) -> list[tuple[str, int]]:
+    """``(imported module, line)`` for every import in ``tree``, lazy ones too."""
+    found: list[tuple[str, int]] = []
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                found.append((alias.name, node.lineno, not in_function))
+                found.append((alias.name, node.lineno))
         elif isinstance(node, ast.ImportFrom):
             source = resolve_from(module, is_package, node)
             for alias in node.names:
                 candidate = f"{source}.{alias.name}"
                 target = candidate if candidate in known else source
-                found.append((target, node.lineno, not in_function))
-        in_function = in_function or isinstance(
-            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)
-        )
-        for child in ast.iter_child_nodes(node):
-            visit(child, in_function)
-
-    visit(tree, False)
+                found.append((target, node.lineno))
     return found
 
 
@@ -232,16 +217,9 @@ def find_violations(
     for call, line in clock_uses(tree):
         if call not in allowed_clock:
             violations.append(f"{module}:{line} uses {call}: inject the clock instead")
-    for target, line, eager in imported_names(module, is_package, tree, known):
+    for target, line in imported_names(module, is_package, tree, known):
         top = target.split(".")[0]
         where = f"{module}:{line} imports {target}"
-        if top == "matplotlib":
-            if not within(module, "varstar_preflight.plotting"):
-                violations.append(
-                    f"{where}: matplotlib is for varstar_preflight.plotting only"
-                )
-            elif eager:
-                violations.append(f"{where}: matplotlib must be imported lazily")
         importers = RUNTIME_DEPENDENCIES.get(top)
         if importers is not None and not any(within(module, m) for m in importers):
             violations.append(f"{where}: not listed for {top} in SPEC 6.1")
@@ -291,7 +269,6 @@ KNOWN = frozenset(
         "varstar_preflight.cli",
         "varstar_preflight.config",
         "varstar_preflight.models",
-        "varstar_preflight.plotting",
         "varstar_preflight.report",
         "varstar_preflight.checks",
         "varstar_preflight.checks.alias",
@@ -310,7 +287,6 @@ KNOWN = frozenset(
         ("varstar_preflight.cli", "import requests"),
         ("varstar_preflight.checks.alias", "from ..adapters import gaia"),
         ("varstar_preflight.checks.alias", "import urllib.request"),
-        ("varstar_preflight.checks.alias", "from varstar_preflight import plotting"),
         (
             "varstar_preflight.adapters.gaia",
             "from varstar_preflight.checks import alias",
@@ -319,8 +295,6 @@ KNOWN = frozenset(
         ("varstar_preflight.models", "from varstar_preflight import config"),
         ("varstar_preflight.config", "from . import models"),
         ("varstar_preflight.report", "from varstar_preflight import api"),
-        ("varstar_preflight.plotting", "import matplotlib.pyplot as plt"),
-        ("varstar_preflight.api", "def f():\n    import matplotlib\n"),
         ("varstar_preflight.provenance", "from varstar_preflight import api"),
         ("varstar_preflight.api", "from datetime import datetime\nx = datetime.now()"),
         ("varstar_preflight.api", "import datetime\nx = datetime.datetime.utcnow()"),
@@ -351,11 +325,7 @@ def test_checker_flags_violation(module: str, source: str) -> None:
         ),
         (
             "varstar_preflight.api",
-            "from varstar_preflight import adapters, checks, plotting",
-        ),
-        (
-            "varstar_preflight.plotting",
-            "def plot():\n    import matplotlib.pyplot as plt\n",
+            "from varstar_preflight import adapters, checks",
         ),
         ("varstar_preflight.models", "import math"),
         (

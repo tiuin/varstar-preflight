@@ -5,15 +5,14 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 
 ## Module Boundaries (Forbidden Imports)
 - `varstar_preflight.cli`: may import `varstar_preflight.api`, `varstar_preflight.report`, `varstar_preflight.models`. Forbidden: `varstar_preflight.adapters.*`, `astroquery`, `requests`, `urllib`.
-- `varstar_preflight.checks.*`: may import `varstar_preflight.models`, `varstar_preflight.config`, other `varstar_preflight.checks` modules (shared helpers), `astropy.*`. Forbidden: `varstar_preflight.cli`, `varstar_preflight.plotting`, `varstar_preflight.adapters.*`, network/HTTP clients.
-- `varstar_preflight.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `varstar_preflight.cli`, `varstar_preflight.plotting`, `varstar_preflight.checks.*`.
-- `varstar_preflight.plotting`: optional (`--plots`); `matplotlib` is an optional extra (`plots`), imported lazily. May import `varstar_preflight.models` only; data is passed in by `api`. `AuditReport`/`Finding` are frozen, so severities cannot be mutated.
-- `varstar_preflight.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks and plotting. Forbidden: `varstar_preflight.cli`.
+- `varstar_preflight.checks.*`: may import `varstar_preflight.models`, `varstar_preflight.config`, other `varstar_preflight.checks` modules (shared helpers), `astropy.*`. Forbidden: `varstar_preflight.cli`, `varstar_preflight.adapters.*`, network/HTTP clients.
+- `varstar_preflight.adapters.*`: owns all external I/O (network, cache, and user files such as `lightcurve_csv`) and cache reads/writes. Forbidden: `varstar_preflight.cli`, `varstar_preflight.checks.*`.
+- `varstar_preflight.api`: the only module that calls adapters. Resolves the target, passes typed adapter results into checks. Forbidden: `varstar_preflight.cli`.
 - `varstar_preflight.report`: formatting only; may import `varstar_preflight.models`.
 - `varstar_preflight.__main__`: `python -m varstar_preflight`; may import `varstar_preflight.cli` only.
 - `varstar_preflight.provenance`: tool version, the clock seam (`system_now`, the only wall-clock read), canonical query parameters, citations; may import `varstar_preflight.models`, `varstar_preflight.config`. Used by `api` and adapters.
 - `varstar_preflight.models`, `varstar_preflight.config`: leaf modules; import nothing else from `varstar_preflight`.
-- `matplotlib` is imported only in `varstar_preflight.plotting`, inside functions. Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
+- Network clients (listed in the boundary test) are forbidden in `cli` and `checks`. Every new module needs a rule in `tests/unit/test_module_boundaries.py`.
 
 ## Validity: One Source Each (TP-50)
 - Per-field input and report rules (types, ranges, enums): the Pydantic models in `varstar_preflight.models`. `schemas/<format>/<version>.schema.json` are generated from them (`.venv/bin/python -m tests.tools.write_schemas`) and drift-tested; never edit them by hand. A format change bumps its version first (`SCHEMA_VERSION` for input and report, `PROFILE_FORMAT_VERSION` for profiles; semver per SPEC §4), adding a new file; every schema file is pinned by SHA-256 in `tests/unit/test_schemas.py`. A rule a custom validator enforces is also declared via `json_schema_extra` from the same constant.
@@ -73,6 +72,6 @@ Docs-only exemption: if the diff touches only `*.md`, `LICENSE`, or `NOTICE` (re
 
 Stop conditions:
 - If a test fails, fix the code or document the exact failure; do not weaken assertions or delete golden cases to pass.
-- Do not add runtime dependencies, new plot types, or new check IDs without updating `SPEC.md` (dependencies: §6.1 table and `pyproject.toml`) and `TESTING.md` in the same diff.
+- Do not add runtime dependencies, plots, or new check IDs without updating `SPEC.md` (dependencies: §6.1 table and `pyproject.toml`) and `TESTING.md` in the same diff.
 - Dev-tool versions change only by regenerating `dev-constraints.txt` (command in its header), never by hand-editing pins.
 - Every PR/commit note must cite its `TP-NN` ID from `BACKLOG.md`.

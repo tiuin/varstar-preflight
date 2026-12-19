@@ -92,7 +92,7 @@ ref = "guidelines IX (\"Provide the proper survey references\"); each survey's o
 [[unchecked]]
 id = "light_curve_plot"
 ref = "guidelines IV.d; FAQ"
-note = "a time plot always, a phase plot for periodic stars (TP-49)"
+note = "a time plot always, a phase plot for periodic stars; what is attached to a submission cannot be seen"
 
 [[unchecked]]
 id = "literature_check"

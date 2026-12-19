@@ -1,0 +1,66 @@
+id: real_clean_001
+description: 'Category 5, clean negative: a G = 12.6 star in a quiet high-latitude field with
+  every input supplied, as a periodic ASAS-SN candidate.'
+object: Gaia DR3 743994236676147584
+sources:
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+150.03223%2C+30.001278%2C+0.0005595482546200338%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:45:36Z'
+  sha256: ff417f6a96bad9b1072d30287ce66a0f8ee878fed88cb4a09573c5173a7b7162
+  file: gaia_1.csv
+- source: vsx
+  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
+  query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=150.03223+%2B30.001278&-c.rs=30.524442052637347&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
+  retrieved_at_utc: '2026-12-19T19:45:36Z'
+  sha256: 789fa1c3bc6c7eb673fddc0613901bd1f9f1e622648e944fa965c1ccd0463621
+  file: vsx_1.tsv
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+150.03223%2C+30.001278%2C+0.008333333333333333%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:45:36Z'
+  sha256: ff417f6a96bad9b1072d30287ce66a0f8ee878fed88cb4a09573c5173a7b7162
+  file: gaia_2.csv
+- source: skybot
+  release_or_snapshot: skybot
+  query_url: https://ssp.imcce.fr/webservices/skybot/api/conesearch.php?-ep=2461000.75&-ra=150.03223&-dec=30.001278&-rd=0.008333333333333333&-mime=text&-output=object&-loc=500&-filter=0&-objFilter=111&-refsys=EQJ2000&-from=varstar-preflight
+  retrieved_at_utc: '2026-12-19T19:45:36Z'
+  sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  file: skybot_1.txt
+input:
+  ra: 150.03223
+  dec: 30.001278
+  coord_epoch_mjd_utc: 57388.0
+  variability_type: ROT
+  variability_kind: periodic
+  period_days: 3.172
+  ephemeris_epoch_hjd_utc: 2460000.5
+  peak_epoch_mjd_utc: 61000.25
+  max_mag: 12.6
+  min_mag: 12.9
+  range_band: V
+  survey: ASAS-SN
+  survey_id: TEST-ID-0005
+  references:
+  - 2014ApJ...788...48S
+  - 2018MNRAS.477.3145J
+expected:
+  VSX_CROSSMATCH:
+    severity: PASS
+    metrics:
+      n_vsx_entries: 0
+  PSF_CONTAMINATION:
+    severity: PASS
+    metrics:
+      n_neighbors: 0
+  PERIOD_ALIAS:
+    severity: PASS
+    metrics:
+      catalog_test: NO_CATALOG_PERIOD
+  SSO_SKYBOT:
+    severity: PASS
+    metrics:
+      objects: []
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: PASS

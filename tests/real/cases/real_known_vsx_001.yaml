@@ -1,0 +1,54 @@
+id: real_known_vsx_001
+description: 'Category 1, positive control: a periodic submission at the catalogue position
+  of a known VSX eclipsing binary, with its catalogue period.'
+object: NSVS 10078774
+sources:
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+120.0712%2C+17.38313%2C+0.04722222222222222%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:44:24Z'
+  sha256: a5eb38e714d674377266e2441416b06cdcaf0889d8566206d79a5e9af1b3121e
+  file: gaia_1.csv
+- source: vsx
+  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
+  query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=120.0712+%2B17.38313&-c.rs=30.569283827292217&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
+  retrieved_at_utc: '2026-12-19T19:44:24Z'
+  sha256: dbc60b25a2143ee3c491eb1b84ba318edf5a21347390a758b7a0c009902d0dae
+  file: vsx_1.tsv
+input:
+  ra: 120.0712
+  dec: 17.38313
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.285216
+  ephemeris_epoch_hjd_utc: 2460000.5
+  max_mag: 12.85
+  min_mag: 13.35
+  range_band: V
+  radius_arcsec: 15.0
+expected:
+  VSX_CROSSMATCH:
+    severity: FAIL
+    metrics:
+      vsx_name: NSVS 10078774
+      matched_only_after_propagation: false
+      vsx_period_days:
+        value: 0.285216
+        abs_tol: 1.0e-09
+  PSF_CONTAMINATION:
+    severity: PASS
+    metrics:
+      n_neighbors: 0
+  PERIOD_ALIAS:
+    severity: PASS
+    metrics:
+      catalog_test: RUN
+      vsx_relation: null
+  SSO_SKYBOT:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  SURVEY_MAG_LIMITS:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  COMPLETENESS: PASS
+expected_overall: FAIL

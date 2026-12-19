@@ -130,6 +130,7 @@ def load_note(path: Path) -> dict[str, Any]:
         raise ValueError(f"{path}: missing {', '.join(missing)}")
     if note["id"] != path.stem:
         raise ValueError(f"{path}: id {note['id']!r} must equal the file name")
+    note["description"] = " ".join(str(note["description"]).split())
     if "lightcurve_csv" in note["input"]:
         raise ValueError(f"{path}: light curves are not recorded; drop lightcurve_csv")
     return note

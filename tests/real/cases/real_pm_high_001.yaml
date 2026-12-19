@@ -1,0 +1,58 @@
+id: real_pm_high_001
+description: 'Category 2, high proper motion: Barnard''s Star (about 10.4 arcsec/yr) given
+  at its position for epoch 2016.0, some 166 arcsec from the J2000 position VSX lists, so
+  the VSX entry is matched only along its proper-motion track.'
+object: V2500 Oph (Barnard's Star)
+sources:
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+269.448503%2C+4.73942%2C+0.0005595482546200338%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:46:21Z'
+  sha256: 354512c81bc00f3b2c343522fb13de77b64d1f466313e7f9731f7501363b36a4
+  file: gaia_1.csv
+- source: vsx
+  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
+  query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=269.448503+%2B4.73942&-c.rs=300.22659323032946&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
+  retrieved_at_utc: '2026-12-19T19:46:21Z'
+  sha256: fa5907a954e997a3b8eb5bdd617dfc640bd506fbe68d3c2e513042b4cfdc35bd
+  file: vsx_1.tsv
+input:
+  ra: 269.448503
+  dec: 4.73942
+  coord_epoch_mjd_utc: 57388.0
+expected:
+  VSX_CROSSMATCH:
+    severity: FAIL
+    metrics:
+      vsx_name: V2500 Oph
+      matched_only_after_propagation: true
+      high_pm: true
+      sep_raw_arcsec:
+        value: 166.3
+        abs_tol: 0.5
+      sep_track_arcsec:
+        value: 0.0
+        abs_tol: 0.5
+      best_match_epoch_jyear:
+        value: 2000.0
+        abs_tol: 0.1
+  PSF_CONTAMINATION:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  PERIOD_ALIAS:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  SSO_SKYBOT:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  SURVEY_MAG_LIMITS:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  COMPLETENESS:
+    severity: WARN
+    metrics:
+      missing_fields:
+      - magnitude_range
+      - variability_kind
+      - variability_type
+expected_overall: FAIL

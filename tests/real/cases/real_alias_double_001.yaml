@@ -1,0 +1,53 @@
+id: real_alias_double_001
+description: 'Category 4, period alias: a known VSX eclipsing binary (catalogue period 0.44933
+  d) supplied with twice its period.'
+object: CSS_J075622.0+193510
+sources:
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+119.092%2C+19.58644%2C+0.04722222222222222%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:45:20Z'
+  sha256: 87d6f5b65f016b74798c18b20b174bdc43c7f8f789e0026ba8cd3984dded4ae4
+  file: gaia_1.csv
+- source: vsx
+  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
+  query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=119.092+%2B19.58644&-c.rs=30.444070807275683&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
+  retrieved_at_utc: '2026-12-19T19:45:20Z'
+  sha256: a9335450b0013030141255ae83af3222576861c22873a5f0d099d595e7400926
+  file: vsx_1.tsv
+input:
+  ra: 119.092
+  dec: 19.58644
+  variability_type: EW
+  variability_kind: periodic
+  period_days: 0.89866
+  ephemeris_epoch_hjd_utc: 2460000.5
+  max_mag: 13.28
+  min_mag: 13.53
+  range_band: V
+  radius_arcsec: 15.0
+expected:
+  VSX_CROSSMATCH:
+    severity: FAIL
+    metrics:
+      vsx_name: CSS_J075622.0+193510
+  PSF_CONTAMINATION:
+    severity: PASS
+    metrics:
+      n_neighbors: 1
+  PERIOD_ALIAS:
+    severity: MANUAL_REVIEW
+    metrics:
+      catalog_test: RUN
+      vsx_relation: DOUBLE
+      vsx_period_days:
+        value: 0.44933
+        abs_tol: 1.0e-09
+  SSO_SKYBOT:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  SURVEY_MAG_LIMITS:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  COMPLETENESS: PASS
+expected_overall: FAIL

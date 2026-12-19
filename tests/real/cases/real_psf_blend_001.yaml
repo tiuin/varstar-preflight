@@ -1,0 +1,60 @@
+id: real_psf_blend_001
+description: 'Category 3, blend: a G = 15.2 star with a brighter Gaia neighbour (G = 14.7)
+  1.9 arcsec away, well inside the 4 arcsec ZTF radius.'
+object: Gaia DR3 4320684052690075648
+sources:
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+289.97216%2C+15.001321%2C+0.0005595482546200338%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:44:43Z'
+  sha256: 6dbbece8c70b21d4ab5dc64665e58779e1c02c0b800cab58fbc9ef978618b3bb
+  file: gaia_1.csv
+- source: vsx
+  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
+  query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=289.97216+%2B15.001321&-c.rs=30.12615294889021&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
+  retrieved_at_utc: '2026-12-19T19:44:43Z'
+  sha256: fc43c523ad1a622166be8646a658c93ffde6d3b6e5f6c77e17ae1a204f73cbf8
+  file: vsx_1.tsv
+- source: gaia
+  release_or_snapshot: gaiadr3
+  query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+289.97216%2C+15.001321%2C+0.0011111111111111111%29%29+ORDER+BY+source_id
+  retrieved_at_utc: '2026-12-19T19:44:43Z'
+  sha256: 89520967144372284d824392bf3d364b3722c194ad7172ee638af3f1635bb653
+  file: gaia_2.csv
+input:
+  ra: 289.97216
+  dec: 15.001321
+  coord_epoch_mjd_utc: 57388.0
+  variability_type: SR
+  variability_kind: aperiodic
+  max_mag: 15.3
+  min_mag: 15.6
+  range_band: g
+  survey: ZTF
+  survey_id: TEST-ID-0003
+  references:
+  - 2019PASP..131a8002B
+expected:
+  VSX_CROSSMATCH:
+    severity: PASS
+    metrics:
+      n_vsx_entries: 0
+  PSF_CONTAMINATION:
+    severity: FAIL
+    metrics:
+      n_neighbors: 2
+      flux_ratio_brightest:
+        value: 1.537
+        abs_tol: 0.01
+      delta_mag_brightest:
+        value: -0.467
+        abs_tol: 0.01
+  PERIOD_ALIAS:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  SSO_SKYBOT:
+    severity: NOT_CHECKED
+    reason_code: INPUT_MISSING
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: FAIL

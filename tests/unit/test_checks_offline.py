@@ -209,6 +209,13 @@ ZTF_LABELS = (
             ),
         ),
         ("ASAS-SN", ("2014apj...788...48s", "2019MNRAS.485..961J"), ()),
+        # Papers II and X: the page links arXiv; the journal DOI counts too.
+        (
+            "ASAS-SN",
+            ("2014ApJ...788...48S", "https://doi.org/10.1093/mnras/stac3801"),
+            (),
+        ),
+        ("ASAS-SN", ("2014ApJ...788...48S", "doi:10.1093/MNRAS/stz844"), ()),
         # TESS names no paper to cite, so nothing is asked.
         ("TESS", ("TEST-REF-1",), ()),
     ],

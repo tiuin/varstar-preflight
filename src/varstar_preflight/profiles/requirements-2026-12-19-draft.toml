@@ -1,6 +1,9 @@
 # varstar-preflight requirements profile (SPEC 3.2 #5; BACKLOG TP-50).
 #
-# varstar-preflight's own reading of which fields a VSX submission needs.
+# varstar-preflight's own reading of which fields a VSX submission needs: the
+# maintainer's best-effort reading of public VSX and survey pages, not reviewed
+# by VSX moderators or AAVSO. The pages and the moderators always take
+# precedence over this file.
 # VSX publishes no versioned submission schema, so the reading is versioned
 # here: the file name is the profile id, and every COMPLETENESS finding records
 # it. Nothing below is copied from the guidelines; `ref` points at the section.
@@ -110,7 +113,10 @@ note = "needs AAVSO's written permission to use its type list (TP-47, out of sco
 # acknowledgement sentence for TESS data, not a paper to cite.
 
 # "When using ASAS-SN light curves in publications cite: Shappee et al. (2014)
-# and either:" one of the ASAS-SN Catalog of Variable Stars papers.
+# and either:" one of the ASAS-SN Catalog of Variable Stars papers. The page
+# links papers II and X by their arXiv bibcodes; their journal DOIs, from the
+# "Related DOI" on each arXiv record (arXiv:1809.07329, arXiv:2205.02239,
+# read 2026-12-19), count too, so a citation of either version matches.
 [[survey_references]]
 survey = "ASAS-SN"
 source = "https://asas-sn.osu.edu/variables"
@@ -129,6 +135,8 @@ any_of = [
     "2020MNRAS.491...13J",
     "2021MNRAS.503..200J",
     "2022arXiv220502239C",
+    "10.1093/mnras/stz844",
+    "10.1093/mnras/stac3801",
 ]
 
 # "If you use these data in a publication you must cite Tonry et al. (2018)
@@ -149,8 +157,10 @@ any_of = ["2018AJ....156..241H"]
 
 # IRSA lists two "Canonical Papers" for ZTF, linked by DOI: "ZTF Science Data
 # Processing System: Masci et al. (2019)" and "ZTF Technical Specifications
-# and Survey Design: Bellm et al. (2019)". Either counts. Their ADS bibcodes
-# (not shown on that page) are accepted too, so either form is recognised.
+# and Survey Design: Bellm et al. (2019)". The page only lists them; it does
+# not say to cite both or either. Our reading: either counts (the milder one,
+# as the page asks for nothing explicitly). Their ADS bibcodes (not shown on
+# that page) are accepted too, so either form is recognised.
 [[survey_references]]
 survey = "ZTF"
 source = "https://irsa.ipac.caltech.edu/Missions/ztf.html"

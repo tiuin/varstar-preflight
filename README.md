@@ -25,6 +25,8 @@ Anyone preparing a VSX submission who wants a second opinion first: amateur and 
 
 varstar-preflight assists; it does not decide. It is a checker only: it never submits anything to VSX (or anywhere else), never logs in on your behalf, and never declares a discovery. It only reads public catalogs, and submitting is always something you do yourself on the VSX site. A clean report does not mean a submission will be accepted. When it cannot check something (a service is down, an input is missing), it says so rather than passing quietly. VSX moderators have the final word.
 
+It is a hobbyist's best effort. What it treats as required for a VSX submission is the maintainer's own reading of AAVSO's public VSX pages and the surveys' pages, not reviewed by VSX moderators or AAVSO, and it can be wrong or out of date. The VSX guidelines and the moderators always take precedence; see [DATA_SOURCES.md](DATA_SOURCES.md) for the pages read and how each was interpreted.
+
 ## Before you submit
 
 varstar-preflight covers only part of what VSX asks for. Read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) and the [FAQ](https://vsx.aavso.org/index.php?view=about.faq) before your first submission. Points the VSX moderators stress (guidelines; [forum post, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856); [blog post, 2026-11-24](https://aavso.org/blog/ai-and-vsx/)):

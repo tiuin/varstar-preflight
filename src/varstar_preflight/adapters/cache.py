@@ -193,6 +193,7 @@ def cached_query(
     policy: CachePolicy,
     fetch: Callable[[], Fetched | FetchFailed],
     parse: Callable[[str], tuple[RowT, ...]],
+    release_of: Callable[[str], str] | None = None,
 ) -> CatalogResult[RowT] | Unavailable:
     """Serve ``key`` from the cache or by fetching, per SPEC 5.
 
@@ -206,6 +207,10 @@ def cached_query(
     ``parse`` raises ``ResponseError`` for a body it cannot read; a fetched
     body that fails is ``BAD_RESPONSE`` and is not stored. A record's
     ``query_timestamp_utc`` is when its data was fetched.
+
+    ``release_of`` reads the release a payload came from (e.g. a mirror's
+    table version) for ``release_or_snapshot``; without it, or for records
+    with no data, the key's release is used.
     """
     entry = cache.read(key)
     cached_rows: tuple[RowT, ...] = ()
@@ -217,19 +222,28 @@ def cached_query(
             entry = None
 
     def result(
-        rows: tuple[RowT, ...], status: CacheStatus, at: datetime, attempts: int
+        rows: tuple[RowT, ...],
+        status: CacheStatus,
+        at: datetime,
+        attempts: int,
+        payload: str,
     ) -> CatalogResult[RowT]:
-        return CatalogResult(rows=rows, record=_record(key, status, at, attempts))
+        release = key.release if release_of is None else release_of(payload)
+        return CatalogResult(
+            rows=rows, record=_record(key, status, at, attempts, release)
+        )
 
     def unavailable(code: ReasonCode, reason: str, attempts: int) -> Unavailable:
         return Unavailable(
             reason_code=code,
             reason=reason,
-            record=_record(key, CacheStatus.MISS, None, attempts),
+            record=_record(key, CacheStatus.MISS, None, attempts, key.release),
         )
 
     if entry is not None and context.now - entry.fetched_at_utc <= policy.ttl:
-        return result(cached_rows, CacheStatus.HIT, entry.fetched_at_utc, 0)
+        return result(
+            cached_rows, CacheStatus.HIT, entry.fetched_at_utc, 0, entry.payload
+        )
 
     if context.offline:
         if entry is None:
@@ -245,7 +259,13 @@ def cached_query(
                 "TTL (allow_stale_offline is false)",
                 0,
             )
-        return result(cached_rows, CacheStatus.STALE_OFFLINE, entry.fetched_at_utc, 0)
+        return result(
+            cached_rows,
+            CacheStatus.STALE_OFFLINE,
+            entry.fetched_at_utc,
+            0,
+            entry.payload,
+        )
 
     outcome = fetch()
     if isinstance(outcome, Fetched):
@@ -263,7 +283,13 @@ def cached_query(
                 cache.write(key, CacheEntry(outcome.payload, context.now))
             except OSError as exc:
                 logger.warning("could not write cache entry: %s", exc)
-            return result(rows, CacheStatus.FETCHED, context.now, outcome.attempts)
+            return result(
+                rows,
+                CacheStatus.FETCHED,
+                context.now,
+                outcome.attempts,
+                outcome.payload,
+            )
 
     if entry is not None:
         logger.warning(
@@ -276,16 +302,21 @@ def cached_query(
             CacheStatus.STALE_FALLBACK,
             entry.fetched_at_utc,
             outcome.attempts,
+            entry.payload,
         )
     return unavailable(outcome.reason_code, outcome.reason, outcome.attempts)
 
 
 def _record(
-    key: CacheKey, status: CacheStatus, at: datetime | None, attempts: int
+    key: CacheKey,
+    status: CacheStatus,
+    at: datetime | None,
+    attempts: int,
+    release: str,
 ) -> SourceRecord:
     return SourceRecord(
         source=key.source,
-        release_or_snapshot=key.release,
+        release_or_snapshot=release,
         query_timestamp_utc=at,
         cache_status=status,
         attempts=attempts,

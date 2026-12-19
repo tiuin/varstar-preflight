@@ -280,15 +280,19 @@ class VsxRows(EmptyOfflineCache):
         return CatalogResult[VsxEntry](rows=(), record=record(Source.VSX))
 
 
-@pytest.mark.parametrize(
-    ("services", "fields", "task"),
-    [(GaiaRows(), {"survey": "ZTF"}, "TP-15"), (VsxRows(), {}, "TP-14")],
-)
-def test_data_paths_are_not_implemented_yet(
-    services: Any, fields: dict[str, Any], task: str
-) -> None:
-    with pytest.raises(NotImplementedError, match=task):
-        run(services=services, **fields)
+def test_psf_on_gaia_rows_is_not_implemented_yet() -> None:
+    with pytest.raises(NotImplementedError, match="TP-15"):
+        run(services=GaiaRows(), survey="ZTF")
+
+
+def test_vsx_answer_without_gaia_target_needs_manual_review() -> None:
+    """VSX answered (no entries) but Gaia did not: never PASS (SPEC 3.2)."""
+    findings = by_id(run(services=VsxRows()))
+    vsx = findings[CheckId.VSX_CROSSMATCH]
+    assert vsx.severity is Severity.MANUAL_REVIEW
+    assert vsx.metrics["n_vsx_entries"] == 0
+    assert vsx.metrics["vsx_period_days"] is None
+    assert findings[CheckId.PERIOD_ALIAS].reason_code is ReasonCode.INPUT_MISSING
 
 
 def test_target_is_resolved_from_gaia_rows() -> None:

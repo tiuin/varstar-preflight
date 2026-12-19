@@ -196,7 +196,7 @@ def test_vsx_request_and_record(tmp_path: Path) -> None:
     )
     assert [entry.oid for entry in result.rows] == [11]
     assert result.record.source is Source.VSX
-    assert result.record.release_or_snapshot == "vizier:B/vsx/vsx"
+    assert result.record.release_or_snapshot == "vizier:B/vsx/vsx@2099-01-01"
     assert result.record.cache_status is CacheStatus.FETCHED
     assert result.record.attempts == 1
     sent = dict(transport.sent[0].request.params)
@@ -211,6 +211,26 @@ def test_vsx_request_and_record(tmp_path: Path) -> None:
         "-out": "OID,Name,V,RAJ2000,DEJ2000,Type,l_Period,Period,u_Period",
         "-out.max": "unlimited",
     }
+
+
+def test_vsx_release_without_version_line() -> None:
+    from varstar_preflight.adapters.vsx import vsx_release
+
+    assert vsx_release(vsx_body().replace("Version 2099-01-01 ", "")) == (
+        "vizier:B/vsx/vsx"
+    )
+
+
+def test_vsx_release_is_kept_on_cache_hit_and_dropped_on_miss(tmp_path: Path) -> None:
+    polite, _ = client(Source.VSX, [ok(vsx_body(ROW_PERIODIC))])
+    adapter = VsxAdapter(DiskCache(tmp_path), polite, CONFIG)
+    adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
+    hit = rows(adapter.cone(OFFLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0))
+    assert hit.record.release_or_snapshot == "vizier:B/vsx/vsx@2099-01-01"
+    miss = unavailable(
+        adapter.cone(OFFLINE, ra_deg=11.0, dec_deg=10.0, radius_arcsec=30.0)
+    )
+    assert miss.record.release_or_snapshot == "vizier:B/vsx/vsx"
 
 
 def test_vsx_negative_dec_is_signed(tmp_path: Path) -> None:

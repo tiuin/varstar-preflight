@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
-from varstar_preflight.checks import target
+from varstar_preflight.checks import target, vsx_crossmatch
 from varstar_preflight.checks.completeness import check_completeness
 from varstar_preflight.checks.period_alias import check_period_alias
 from varstar_preflight.config import Config, load_config, load_requirements_profile
@@ -47,14 +47,6 @@ from varstar_preflight.provenance import (
     tool_version,
 )
 
-VSX_THRESHOLD_KEYS = (
-    "high_pm_mas_yr",
-    "vsx_fail_arcsec",
-    "vsx_search_radius_arcsec",
-    "vsx_track_epoch_range_jyear.end",
-    "vsx_track_epoch_range_jyear.start",
-    "vsx_warn_arcsec",
-)
 PSF_THRESHOLD_KEYS = (
     "flux_ratio_fail",
     "flux_ratio_warn",
@@ -148,6 +140,7 @@ def _run(
         dec_deg=position.dec_deg,
         radius_arcsec=cone.radius_arcsec,
     )
+    resolution: target.TargetResolution | None = None
     if isinstance(gaia, CatalogResult):
         resolution = target.resolve_target(
             gaia.rows,
@@ -169,23 +162,38 @@ def _run(
         )
     target_keys = target.threshold_keys(release)
 
-    # VSX_CROSSMATCH: one cone at the raw input (no track without a target).
+    # VSX_CROSSMATCH: one cone at the raw input, widened to cover the track.
+    vsx_query = vsx_crossmatch.plan_vsx_query(
+        resolution, position.ra_deg, position.dec_deg, config
+    )
     vsx = data.vsx_cone(
         context,
         ra_deg=position.ra_deg,
         dec_deg=position.dec_deg,
-        radius_arcsec=config.vsx_search_radius_arcsec,
+        radius_arcsec=vsx_query.radius_arcsec,
     )
+    vsx_thresholds = config.values_for((*target_keys, *vsx_crossmatch.THRESHOLD_KEYS))
     if isinstance(vsx, CatalogResult):
-        raise NotImplementedError("VSX_CROSSMATCH on catalog rows lands with TP-14")
-    vsx_finding = _not_checked(
-        CheckId.VSX_CROSSMATCH,
-        vsx,
-        records=(gaia.record, vsx.record),
-        thresholds=config.values_for((*target_keys, *VSX_THRESHOLD_KEYS)),
-        summary="VSX could not be checked",
-        reason=f"{vsx.reason}; {target_note}",
-    )
+        vsx_finding = vsx_crossmatch.check_vsx_crossmatch(
+            ra_deg=position.ra_deg,
+            dec_deg=position.dec_deg,
+            target_status=target_summary.status,
+            target_note=target_note,
+            query=vsx_query,
+            vsx=vsx,
+            records=(gaia.record, vsx.record),
+            thresholds=vsx_thresholds,
+            config=config,
+        )
+    else:
+        vsx_finding = _not_checked(
+            CheckId.VSX_CROSSMATCH,
+            vsx,
+            records=(gaia.record, vsx.record),
+            thresholds=vsx_thresholds,
+            summary="VSX could not be checked",
+            reason=f"{vsx.reason}; {target_note}",
+        )
 
     # PSF_CONTAMINATION: needs a radius, then the target's Gaia G.
     psf_keys = (*target_keys, *PSF_THRESHOLD_KEYS)

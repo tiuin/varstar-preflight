@@ -14,6 +14,7 @@ tab-separated line per entry. Anything else is ``ResponseError``.
 from __future__ import annotations
 
 import logging
+import re
 
 from varstar_preflight.adapters.cache import (
     CacheKey,
@@ -57,6 +58,17 @@ COLUMNS = (
 )
 UNITS = ("", "", "", "deg", "deg", "", "", "d", "")
 TABLE_MARKER = "#Table\tB_vsx_vsx:"
+# The table title carries the mirror's VSX version, e.g. "Version 2026-10-18".
+VERSION_PATTERN = re.compile(r"^#Title: .*\bVersion (\d{4}-\d{2}-\d{2})\b", re.M)
+
+
+def vsx_release(text: str) -> str:
+    """``vizier:B/vsx/vsx@<table version>``, or the bare name if none is given.
+
+    VizieR may lag live VSX, so reports name the mirror release they used.
+    """
+    match = VERSION_PATTERN.search(text)
+    return VSX_CATALOG if match is None else f"{VSX_CATALOG}@{match.group(1)}"
 
 
 class VsxAdapter:
@@ -111,6 +123,7 @@ class VsxAdapter:
             self._policy,
             lambda: self._client.fetch(request),
             parse_vsx_tsv,
+            vsx_release,
         )
 
 

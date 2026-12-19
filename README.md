@@ -137,7 +137,7 @@ Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(con
 
 VSX, Gaia, and SkyBoT data remain under their providers' own terms and citation requirements, not under this project's license. See [DATA_SOURCES.md](DATA_SOURCES.md) and [NOTICE](NOTICE).
 
-**Data terms in brief.** The code is free to use under Apache-2.0, but several of the data sources it queries limit commercial use. Every `--online` run shows these terms first, and you are responsible for following each provider's terms; this table is a summary, not legal advice, and the providers' own pages are the authoritative source and govern (not this page); See [DATA_SOURCES.md](DATA_SOURCES.md).
+**Data terms in brief.** The code is free to use under Apache-2.0, but several of the data sources it queries limit commercial use. Every `--online` run shows these terms first, and you are responsible for following each provider's terms; this table is a summary, not legal advice, and the providers' own pages are the authoritative source and govern; See [DATA_SOURCES.md](DATA_SOURCES.md).
 
 | Source | Provider | Credit | Commercial use |
 | --- | --- | --- | --- |

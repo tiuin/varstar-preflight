@@ -1,0 +1,398 @@
+"""VSX (TP-08) and Gaia (TP-09) adapters on synthetic responses.
+
+Responses imitate each service's format but every value and identifier is
+invented (``TEST J...`` names, small fake OIDs and Gaia source_ids). Requests
+go through the real cache and retry client with a scripted transport and a
+fake clock; no socket is opened.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TypeVar
+
+import pytest
+
+from tests.unit.test_http_client import FakeClock, ScriptedTransport, Step
+from varstar_preflight.adapters import gaia as gaia_module
+from varstar_preflight.adapters.cache import DiskCache, ResponseError
+from varstar_preflight.adapters.gaia import GaiaAdapter, parse_gaia_csv
+from varstar_preflight.adapters.http_client import (
+    HttpResponse,
+    PoliteClient,
+    RetrySettings,
+)
+from varstar_preflight.adapters.vsx import VsxAdapter, parse_vsx_tsv
+from varstar_preflight.config import load_config
+from varstar_preflight.models import (
+    CacheStatus,
+    CatalogResult,
+    GaiaRelease,
+    GaiaSource,
+    QueryContext,
+    ReasonCode,
+    Source,
+    Unavailable,
+    VsxEntry,
+)
+
+CONFIG = load_config(None)
+NOW = datetime(2026, 12, 1, tzinfo=UTC)
+RowT = TypeVar("RowT")
+ONLINE = QueryContext(now=NOW, offline=False)
+OFFLINE = QueryContext(now=NOW, offline=True)
+
+VSX_HEAD = (
+    "#\n#   VizieR Astronomical Server (synthetic)\n#\n"
+    "#RESOURCE=yCat_000000\n#Name: B/vsx\n"
+    "#Table\tB_vsx_vsx:\n#Name: B/vsx/vsx\n"
+    "#Title: Variable Star indeX, Version 2099-01-01 (synthetic)\n"
+)
+VSX_COLUMNS = (
+    "OID\tName\tV\tRAJ2000\tDEJ2000\tType\tl_Period\tPeriod\tu_Period\n"
+    " \t \t \tdeg\tdeg\t \t \td\t \n"
+    "--------\t-----\t-\t---------\t---------\t-----\t-\t-------\t-\n"
+)
+
+
+def vsx_body(*rows: str) -> str:
+    return VSX_HEAD + ("\n" + VSX_COLUMNS + "\n".join(rows) + "\n" if rows else "")
+
+
+ROW_PERIODIC = (
+    "      11\tTEST J123456.7+123456   \t0\t123.45678\t+12.58222"
+    "\tEA   \t \t  0.712345600000\t "
+)
+ROW_FLAGGED = (
+    "      12\tMOCK_OBJ_001\t1\t123.45000\t+12.58000\tUGSS:\t(\t 30.000000000000\t)"
+)
+ROW_NO_PERIOD = "      13\tMOCK_OBJ_002\t2\t359.99999\t-89.99990\t\t \t \t "
+
+
+def ok(text: str) -> HttpResponse:
+    return HttpResponse(200, {}, text.encode("utf-8"))
+
+
+def client(source: Source, steps: list[Step]) -> tuple[PoliteClient, ScriptedTransport]:
+    clock = FakeClock()
+    transport = ScriptedTransport(clock, steps)
+    polite = PoliteClient(
+        source,
+        RetrySettings.for_source(CONFIG, source),
+        transport,
+        clock=clock,
+        sleep=clock.sleep,
+        version="0.0.0",
+    )
+    return polite, transport
+
+
+def rows(outcome: CatalogResult[RowT] | Unavailable) -> CatalogResult[RowT]:
+    assert isinstance(outcome, CatalogResult), outcome
+    return outcome
+
+
+def unavailable(outcome: object) -> Unavailable:
+    assert isinstance(outcome, Unavailable), outcome
+    return outcome
+
+
+# --- VSX parsing -------------------------------------------------------------
+
+
+def test_vsx_rows_are_parsed_raw() -> None:
+    entries = parse_vsx_tsv(vsx_body(ROW_PERIODIC, ROW_FLAGGED, ROW_NO_PERIOD))
+    assert entries == (
+        VsxEntry(
+            oid=11,
+            name="TEST J123456.7+123456",
+            variability_flag=0,
+            ra_deg=123.45678,
+            dec_deg=12.58222,
+            variability_type="EA",
+            period_days=0.7123456,
+        ),
+        VsxEntry(
+            oid=12,
+            name="MOCK_OBJ_001",
+            variability_flag=1,
+            ra_deg=123.45,
+            dec_deg=12.58,
+            variability_type="UGSS:",
+            period_days=30.0,
+            period_limit_flag="(",
+            period_uncertainty_flag=")",
+        ),
+        VsxEntry(
+            oid=13,
+            name="MOCK_OBJ_002",
+            variability_flag=2,
+            ra_deg=359.99999,
+            dec_deg=-89.9999,
+            variability_type=None,
+            period_days=None,
+        ),
+    )
+
+
+def test_vsx_empty_cone_has_no_header() -> None:
+    assert parse_vsx_tsv(vsx_body()) == ()
+
+
+def test_vsx_ra_360_wraps_to_zero() -> None:
+    row = "      14\tMOCK_OBJ_003\t0\t360.00000\t+00.00000\tEW\t \t 0.3\t "
+    assert parse_vsx_tsv(vsx_body(row))[0].ra_deg == 0.0
+
+
+@pytest.mark.parametrize("period", ["0.000000000000", "-1.5"])
+def test_vsx_non_positive_period_is_missing(period: str) -> None:
+    row = f"      15\tMOCK_OBJ_004\t0\t10.00000\t+10.00000\tEW\t \t{period}\t "
+    assert parse_vsx_tsv(vsx_body(row))[0].period_days is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "<html><body>Page unavailable</body></html>",
+        "",
+        vsx_body(ROW_PERIODIC).replace("RAJ2000", "_RAJ2000"),
+        vsx_body(ROW_PERIODIC).replace("\tdeg\tdeg", "\th:m:s\td:m:s"),
+        vsx_body(ROW_PERIODIC).replace("--------\t", "========\t"),
+        vsx_body("      16\tMOCK_OBJ_005\t0\t10.0"),
+        vsx_body(ROW_PERIODIC.replace("      11", "  eleven")),
+        vsx_body(ROW_PERIODIC.replace("+12.58222", "+92.00000")),
+        vsx_body(ROW_PERIODIC.replace("\t0\t", "\t7\t", 1)),
+        vsx_body(ROW_PERIODIC.replace("0.712345600000", "inf")),
+        VSX_HEAD + "\nOID\tName\n",
+    ],
+    ids=[
+        "html",
+        "empty",
+        "renamed-column",
+        "sexagesimal-units",
+        "no-separator",
+        "short-row",
+        "bad-oid",
+        "dec-out-of-range",
+        "unknown-flag",
+        "infinite-period",
+        "truncated-header",
+    ],
+)
+def test_vsx_unexpected_responses_are_rejected(text: str) -> None:
+    with pytest.raises(ResponseError):
+        parse_vsx_tsv(text)
+
+
+# --- VSX adapter -------------------------------------------------------------
+
+
+def test_vsx_request_and_record(tmp_path: Path) -> None:
+    polite, transport = client(Source.VSX, [ok(vsx_body(ROW_PERIODIC))])
+    adapter = VsxAdapter(DiskCache(tmp_path), polite, CONFIG)
+    result = rows(
+        adapter.cone(ONLINE, ra_deg=123.4567891, dec_deg=12.5, radius_arcsec=30.0)
+    )
+    assert [entry.oid for entry in result.rows] == [11]
+    assert result.record.source is Source.VSX
+    assert result.record.release_or_snapshot == "vizier:B/vsx/vsx"
+    assert result.record.cache_status is CacheStatus.FETCHED
+    assert result.record.attempts == 1
+    sent = dict(transport.sent[0].request.params)
+    assert transport.sent[0].request.method == "GET"
+    assert (
+        transport.sent[0].request.url == "https://vizier.cds.unistra.fr/viz-bin/asu-tsv"
+    )
+    assert sent == {
+        "-source": "B/vsx/vsx",
+        "-c": "123.456789 +12.5",
+        "-c.rs": "30.0",
+        "-out": "OID,Name,V,RAJ2000,DEJ2000,Type,l_Period,Period,u_Period",
+        "-out.max": "unlimited",
+    }
+
+
+def test_vsx_negative_dec_is_signed(tmp_path: Path) -> None:
+    polite, transport = client(Source.VSX, [ok(vsx_body())])
+    VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+        ONLINE, ra_deg=0.0, dec_deg=-45.25, radius_arcsec=30.0
+    )
+    assert dict(transport.sent[0].request.params)["-c"] == "0.0 -45.25"
+
+
+def test_vsx_second_query_is_a_cache_hit(tmp_path: Path) -> None:
+    polite, transport = client(Source.VSX, [ok(vsx_body(ROW_PERIODIC))])
+    adapter = VsxAdapter(DiskCache(tmp_path), polite, CONFIG)
+    adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
+    again = rows(adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0))
+    assert again.record.cache_status is CacheStatus.HIT
+    assert len(transport.sent) == 1
+
+
+def test_vsx_offline_miss_sends_nothing(tmp_path: Path) -> None:
+    polite, transport = client(Source.VSX, [])
+    outcome = unavailable(
+        VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+            OFFLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
+        )
+    )
+    assert outcome.reason_code is ReasonCode.OFFLINE_MISS
+    assert transport.sent == []
+
+
+def test_vsx_error_page_is_bad_response(tmp_path: Path) -> None:
+    page = HttpResponse(404, {"content-type": "text/html"}, b"<html>unavailable</html>")
+    polite, _ = client(Source.VSX, [page])
+    outcome = unavailable(
+        VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+            ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
+        )
+    )
+    assert outcome.reason_code is ReasonCode.BAD_RESPONSE
+    assert outcome.record.attempts == 1
+
+
+def test_vsx_needs_the_vsx_client(tmp_path: Path) -> None:
+    polite, _ = client(Source.GAIA, [])
+    with pytest.raises(ValueError, match="VSX client"):
+        VsxAdapter(DiskCache(tmp_path), polite, CONFIG)
+
+
+# --- Gaia parsing ------------------------------------------------------------
+
+GAIA_HEADER = "source_id,ra,dec,ref_epoch,pmra,pmdec,parallax,phot_g_mean_mag\n"
+GAIA_FIVE_PARAM = "1,123.45678901234,12.582221234,2016.0,-150.25,40.5,12.75,14.2531\n"
+GAIA_TWO_PARAM = "2,123.4571,12.5824,2016.0,,,,20.12\n"
+GAIA_NO_G = "3,123.4569,12.5821,2016.0,1.0,-2.0,0.5,\n"
+
+
+def test_gaia_rows_keep_missing_values_missing() -> None:
+    sources = parse_gaia_csv(GAIA_HEADER + GAIA_FIVE_PARAM + GAIA_TWO_PARAM + GAIA_NO_G)
+    assert sources[0] == GaiaSource(
+        source_id=1,
+        ra_deg=123.45678901234,
+        dec_deg=12.582221234,
+        ref_epoch_jyear=2016.0,
+        pmra_mas_yr=-150.25,
+        pmdec_mas_yr=40.5,
+        parallax_mas=12.75,
+        phot_g_mean_mag=14.2531,
+    )
+    two = sources[1]
+    assert (two.pmra_mas_yr, two.pmdec_mas_yr, two.parallax_mas) == (None, None, None)
+    assert sources[2].phot_g_mean_mag is None
+
+
+def test_gaia_nan_is_missing() -> None:
+    sources = parse_gaia_csv(GAIA_HEADER + "4,1.0,2.0,2016.0,NaN,nan,,15.0\n")
+    assert sources[0].pmra_mas_yr is None
+    assert sources[0].pmdec_mas_yr is None
+
+
+def test_gaia_header_only_is_empty() -> None:
+    assert parse_gaia_csv(GAIA_HEADER) == ()
+
+
+def test_gaia_crlf_line_endings() -> None:
+    text = (GAIA_HEADER + GAIA_FIVE_PARAM).replace("\n", "\r\n")
+    assert len(parse_gaia_csv(text)) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        '<?xml version="1.0"?><VOTABLE/>',
+        GAIA_HEADER.replace("ref_epoch", "epoch") + GAIA_FIVE_PARAM,
+        GAIA_HEADER + "5,1.0,2.0\n",
+        GAIA_HEADER + "5,1.0,2.0,,1,1,1,1\n",
+        GAIA_HEADER + "x,1.0,2.0,2016.0,1,1,1,1\n",
+        GAIA_HEADER + "5,1.0,2.0,2016.0,inf,1,1,1\n",
+        GAIA_HEADER + "5,400.0,2.0,2016.0,1,1,1,1\n",
+    ],
+    ids=[
+        "empty",
+        "votable",
+        "renamed-column",
+        "short-row",
+        "missing-ref-epoch",
+        "bad-source-id",
+        "infinite-pm",
+        "ra-out-of-range",
+    ],
+)
+def test_gaia_unexpected_responses_are_rejected(text: str) -> None:
+    with pytest.raises(ResponseError):
+        parse_gaia_csv(text)
+
+
+def test_gaia_too_many_rows_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(gaia_module, "MAX_ROWS", 2)
+    with pytest.raises(ResponseError, match="more than 2"):
+        parse_gaia_csv(GAIA_HEADER + GAIA_FIVE_PARAM + GAIA_TWO_PARAM + GAIA_NO_G)
+
+
+# --- Gaia adapter ------------------------------------------------------------
+
+
+def test_gaia_request_and_record(tmp_path: Path) -> None:
+    polite, transport = client(Source.GAIA, [ok(GAIA_HEADER + GAIA_FIVE_PARAM)])
+    adapter = GaiaAdapter(DiskCache(tmp_path), polite, CONFIG)
+    result = rows(
+        adapter.cone(
+            ONLINE,
+            release=GaiaRelease.DR3,
+            ra_deg=123.4567891,
+            dec_deg=-12.5,
+            radius_arcsec=36.0,
+        )
+    )
+    assert [source.source_id for source in result.rows] == [1]
+    assert result.record.release_or_snapshot == "gaiadr3"
+    assert result.record.cache_status is CacheStatus.FETCHED
+    request = transport.sent[0].request
+    assert request.method == "POST"
+    assert request.url == "https://gea.esac.esa.int/tap-server/tap/sync"
+    sent = dict(request.params)
+    assert {k: sent[k] for k in ("REQUEST", "LANG", "FORMAT")} == {
+        "REQUEST": "doQuery",
+        "LANG": "ADQL",
+        "FORMAT": "csv",
+    }
+    assert sent["QUERY"] == (
+        "SELECT TOP 20001 source_id, ra, dec, ref_epoch, pmra, pmdec, parallax, "
+        "phot_g_mean_mag FROM gaiadr3.gaia_source "
+        "WHERE 1 = CONTAINS(POINT('ICRS', ra, dec), "
+        "CIRCLE('ICRS', 123.456789, -12.5, 0.01)) ORDER BY source_id"
+    )
+
+
+def test_gaia_dr4_is_not_enabled(tmp_path: Path) -> None:
+    polite, transport = client(Source.GAIA, [])
+    adapter = GaiaAdapter(DiskCache(tmp_path), polite, CONFIG)
+    with pytest.raises(ValueError, match="DR4"):
+        adapter.cone(
+            ONLINE, release=GaiaRelease.DR4, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+        )
+    assert transport.sent == []
+
+
+def test_gaia_server_errors_are_retried_then_served(tmp_path: Path) -> None:
+    polite, transport = client(
+        Source.GAIA,
+        [HttpResponse(503, {}, b""), ok(GAIA_HEADER + GAIA_TWO_PARAM)],
+    )
+    result = rows(
+        GaiaAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+            ONLINE, release=GaiaRelease.DR3, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+        )
+    )
+    assert result.record.attempts == 2
+    assert len(transport.sent) == 2
+
+
+def test_gaia_needs_the_gaia_client(tmp_path: Path) -> None:
+    polite, _ = client(Source.VSX, [])
+    with pytest.raises(ValueError, match="Gaia client"):
+        GaiaAdapter(DiskCache(tmp_path), polite, CONFIG)

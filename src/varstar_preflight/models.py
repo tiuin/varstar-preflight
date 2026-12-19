@@ -625,11 +625,24 @@ class GaiaSource(FrozenModel):
 
 
 class VsxEntry(FrozenModel):
+    """One VSX entry as catalogued (VizieR ``B/vsx/vsx``); values are raw.
+
+    ``variability_flag``: 0 variable, 1 suspected, 2 constant or non-existing,
+    3 possible duplicate. ``period_limit_flag`` (``<``, ``>``, ``(``) and
+    ``period_uncertainty_flag`` (``:``, ``)``, ``*``, ``/``) qualify
+    ``period_days``, which is kept as given: checks decide how far to trust
+    a flagged period.
+    """
+
+    oid: Annotated[int, Field(gt=0)]
     name: NonEmptyStr
+    variability_flag: Annotated[int, Field(ge=0, le=3)]
     ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
     dec_deg: Annotated[float, Field(ge=-90.0, le=90.0)]
+    variability_type: NonEmptyStr | None
     period_days: PositiveFloat | None
-    variability_type: str | None
+    period_limit_flag: NonEmptyStr | None = None
+    period_uncertainty_flag: NonEmptyStr | None = None
 
 
 class SsoObject(FrozenModel):

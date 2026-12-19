@@ -61,6 +61,7 @@ Step = HttpResponse | Exception
 
 @dataclass
 class Sent:
+    request: HttpRequest
     at: float
     headers: Mapping[str, str]
     timeout_s: float
@@ -78,7 +79,7 @@ class ScriptedTransport:
     def __call__(
         self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
     ) -> HttpResponse:
-        self.sent.append(Sent(self.clock.now, dict(headers), timeout_s))
+        self.sent.append(Sent(request, self.clock.now, dict(headers), timeout_s))
         self.clock.now += self.duration_s
         step = self.steps.pop(0)
         if isinstance(step, Exception):

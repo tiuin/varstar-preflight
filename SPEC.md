@@ -89,7 +89,7 @@ Schema changes follow semver: removing/renaming a key is major, adding one is mi
 
 ## 5. Data Access, Caching & Resilience
 
-- **Sources:** VizieR `B/vsx/vsx` cone query (local snapshot backend is post-MVP, TP-33), Gaia TAP (`DR3` default; `DR4` selectable only once enabled per TP-09), IMCCE SkyBoT.
+- **Sources:** VizieR `B/vsx/vsx` cone query (local snapshot backend is post-MVP, TP-33), Gaia TAP (`DR3` default; `DR4` selectable only once enabled per TP-09), IMCCE SkyBoT. Endpoints: VizieR's ASU tab-separated interface (`https://vizier.cds.unistra.fr/viz-bin/asu-tsv`, decimal-degree `RAJ2000`/`DEJ2000`), the Gaia Archive TAP sync service (`https://gea.esac.esa.int/tap-server/tap/sync`, ADQL, CSV). `release_or_snapshot` is `vizier:B/vsx/vsx` for VSX and `gaia<release>` (e.g. `gaiadr3`) for Gaia. VSX entries keep the catalog's variability flag and period flags as given; a non-positive catalog period is missing. A response whose columns or units differ from the expected ones, or a Gaia cone with more than 20000 sources, is `BAD_RESPONSE`.
 - **Failure model:** adapters return `Unavailable(reason_code, reason, record)` (one source record; `reason_code` is never `INPUT_MISSING`, which means no query was made) instead of raising for timeouts/429/5xx/offline misses; `api` maps it to `NOT_CHECKED`.
 - **No scraping:** Zero `aavso.org` HTML scraping or parsing. Use standard VO/service endpoints (VizieR, Gaia TAP, SkyBoT cone search).
 - **Polite clients:** every request sends `User-Agent: varstar-preflight/<version> (+https://github.com/tiuin/varstar-preflight)`, with no user or machine details, and waits at least `min_request_interval_s.<source>` since the previous request to that source (enforced in the shared retry helper).

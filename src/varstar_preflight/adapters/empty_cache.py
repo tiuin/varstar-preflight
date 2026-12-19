@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from varstar_preflight.adapters.gaia import gaia_release_id
+from varstar_preflight.adapters.vsx import VSX_CATALOG
 from varstar_preflight.config import Config
 from varstar_preflight.models import (
     CacheStatus,
@@ -29,13 +31,8 @@ from varstar_preflight.models import (
 )
 from varstar_preflight.provenance import canonical_parameters
 
-# What each source's record names as its release when no data was obtained.
-VSX_CATALOG = "vizier:B/vsx/vsx"
+# What the SkyBoT record names as its release (the adapter lands with TP-10).
 SKYBOT_SERVICE = "skybot"
-
-
-def gaia_release_id(release: GaiaRelease) -> str:
-    return f"gaia{release.value.lower()}"
 
 
 class EmptyOfflineCache:

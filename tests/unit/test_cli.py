@@ -162,10 +162,15 @@ def test_bad_position_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
     assert "sexagesimal RA is read as hours" in capsys.readouterr().err
 
 
-def test_online_is_not_supported_yet(capsys: pytest.CaptureFixture[str]) -> None:
-    code = main(["--ra", "123.456", "--dec", "-45.678"])
-    assert code == EXIT_INTERNAL_ERROR
-    assert "not supported yet" in capsys.readouterr().err
+def test_default_run_is_offline(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--ra", "123.456", "--dec", "-45.678"]) == EXIT_OK
+    assert "Offline (the default)" in capsys.readouterr().out
+
+
+def test_online_and_offline_together_are_rejected() -> None:
+    with pytest.raises(SystemExit) as exc:
+        main(["--ra", "1", "--dec", "1", "--online", "--offline"])
+    assert exc.value.code == 2
 
 
 def test_unexpected_error_exits_3(

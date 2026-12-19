@@ -18,7 +18,7 @@ REGENERATE = "run `.venv/bin/python -m tests.tools.write_schemas`"
 # SHA-256 of every schema file ever written, by path below schemas/. Each
 # version's file is immutable: a format change bumps its version (SPEC 4),
 # which adds a new file and a new entry; existing entries never change.
-# Before the first release the 1.0.0 entries may still be updated, saying so
+# Before the first release, unreleased entries may still be updated, saying so
 # in the commit message.
 PINNED_SHA256 = {
     "varstar-preflight-input/1.0.0.schema.json": (
@@ -30,12 +30,12 @@ PINNED_SHA256 = {
     "varstar-preflight-report/1.0.0.schema.json": (
         "441afcf9a6282edb95774209aa574c6e3e064ef229b845b84061a04a077632d3"
     ),
-    # 2.0.0 (TP-52): radius_arcsec at most 300 arcsec.
+    # 2.0.0: radius_arcsec at most 300 arcsec (TP-52); offline by default (TP-53).
     "varstar-preflight-input/2.0.0.schema.json": (
-        "1e1c044999285926ca71e2c63d9971982c53dcd6aeaf5fbcaaede935fdb60cb2"
+        "a7f9ee56c2a77f15e7703b423f3870f785b20856f0a8e680d178503438541486"
     ),
     "varstar-preflight-report/2.0.0.schema.json": (
-        "9c1d81905a4adf0eacf0a8811cffa579ccc8d74ef7ac8cd61905ebc23a6aa088"
+        "5b7cce39c7d9bca4e53e5339491f9b8375121e94244ab87d569c15103518a2e0"
     ),
 }
 

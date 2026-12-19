@@ -209,9 +209,44 @@ def test_config_override_changes_hash_and_thresholds(tmp_path: Path) -> None:
 # --- Not yet implemented paths ------------------------------------------------
 
 
-def test_online_is_not_implemented_yet() -> None:
-    with pytest.raises(NotImplementedError, match="TP-08"):
-        audit(RA, DEC, offline=False, now=NOW)
+def test_default_is_offline_with_the_real_services(isolated_cache_dir: Path) -> None:
+    """No services injected: the real ones, offline, and nothing is written."""
+    report = audit(RA, DEC, now=NOW, survey="ZTF")
+    assert report.offline_mode is True
+    vsx = by_id(report)[CheckId.VSX_CROSSMATCH]
+    assert vsx.reason_code is ReasonCode.OFFLINE_MISS
+    assert not isolated_cache_dir.exists()
+
+
+def test_online_goes_through_cache_and_service_limits(
+    isolated_cache_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``offline=False`` sends real requests (here to a stub transport) under
+    the shared service limits, and caches the answers."""
+    from varstar_preflight.adapters import http_client
+
+    sent: list[str] = []
+
+    def answer(self: object, request: Any, headers: Any, timeout_s: float) -> Any:
+        sent.append(request.url)
+        return http_client.HttpResponse(503, {}, b"")
+
+    monkeypatch.setattr(http_client.UrllibTransport, "__call__", answer)
+    monkeypatch.setattr(http_client, "system_sleep", lambda seconds: None)
+    from varstar_preflight.adapters import services
+
+    monkeypatch.setattr(services, "system_sleep", lambda seconds: None)
+
+    def gaia_requests() -> int:
+        return len([url for url in sent if "gea.esac.esa.int" in url])
+
+    first = by_id(audit(RA, DEC, now=NOW, offline=False))[CheckId.VSX_CROSSMATCH]
+    assert first.reason_code is ReasonCode.SERVER_ERROR
+    assert gaia_requests() == 3  # max_attempts, then a cool-down
+    assert (isolated_cache_dir / "services" / "gaia.json").exists()
+    again = by_id(audit(RA, DEC, now=NOW, offline=False))[CheckId.VSX_CROSSMATCH]
+    assert again.reason_code is ReasonCode.RATE_LIMITED  # cooling down: not sent
+    assert gaia_requests() == 3
 
 
 def test_lightcurve_reading_is_not_implemented_yet(tmp_path: Path) -> None:

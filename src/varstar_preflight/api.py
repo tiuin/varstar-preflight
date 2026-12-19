@@ -4,8 +4,9 @@ Resolves the target, passes typed adapter results into checks and plotting,
 and maps adapter ``Unavailable`` results to ``NOT_CHECKED`` findings.
 Must not import ``varstar_preflight.cli``. See AGENTS.md (Module Boundaries).
 
-The default data services are still an empty offline cache, so without
-injected ``services`` every catalog check is ``NOT_CHECKED``.
+Without injected ``services`` the real ones are used
+(``CatalogServices.for_user``: the user's cache, the service limits of SPEC 5);
+they reach the network only for an audit with ``offline=False`` (TP-53).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from varstar_preflight.adapters.empty_cache import EmptyOfflineCache
+from varstar_preflight.adapters.services import CatalogServices
 from varstar_preflight.checks import (
     psf_contamination,
     sso_skybot,
@@ -115,7 +116,7 @@ def audit(
     audit_input = AuditInput.from_user(ra, dec, **given)
     effective_config = load_config(config)
     generated_at = resolve_now(now)
-    data = EmptyOfflineCache(effective_config) if services is None else services
+    data = CatalogServices.for_user(effective_config) if services is None else services
     context = QueryContext(now=generated_at, offline=audit_input.offline)
     return _run(audit_input, effective_config, data, context)
 

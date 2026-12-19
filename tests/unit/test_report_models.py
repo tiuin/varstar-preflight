@@ -112,7 +112,7 @@ def report(**changes: Any) -> AuditReport:
         "tool_version": "0.1.0.dev0",
         "config_hash": HASH,
         "generated_at_utc": NOW,
-        "offline_mode": False,
+        "offline_mode": True,
         "overall_severity": S.WARN,
         "input_summary": InputSummary.of(
             audit_input, TargetSummary(status=TargetStatus.RESOLVED, source_id=42)
@@ -317,7 +317,7 @@ def test_overall_must_be_worst(overall: Severity) -> None:
 
 def test_offline_mode_must_match_input() -> None:
     with pytest.raises(ValueError):
-        report(offline_mode=True)
+        report(offline_mode=False)
 
 
 @pytest.mark.parametrize(

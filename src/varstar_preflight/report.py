@@ -28,8 +28,7 @@ def format_summary(report: AuditReport) -> str:
         f"(ICRS, epoch MJD {summary.input.coord_epoch_mjd_utc} UTC)",
         f"Gaia target: {_target(report)}",
     ]
-    if report.offline_mode:
-        lines.append("Offline mode: cached data only")
+    lines.append(_network(report))
     lines.append("")
     for finding in report.findings:
         lines.extend(_finding_lines(finding))
@@ -39,6 +38,24 @@ def format_summary(report: AuditReport) -> str:
             lines += _wrap(f"{citation.source}: {citation.acknowledgment}", "  ")
     lines += ["", *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
+
+
+def _network(report: AuditReport) -> str:
+    """Whether services could be contacted, and which were (SPEC 6, TP-53)."""
+    if report.offline_mode:
+        return "Offline (the default): cached data only; --online queries services"
+    sent: dict[str, int] = {}
+    for finding in report.findings:
+        for record in finding.provenance.sources:
+            if record.attempts:
+                name = record.source.value
+                sent[name] = max(sent.get(name, 0), record.attempts)
+    if not sent:
+        return "Online: every answer came from the cache; no service contacted"
+    contacted = ", ".join(
+        f"{name} ({n} request(s))" for name, n in sorted(sent.items())
+    )
+    return f"Online: contacted {contacted}"
 
 
 def _target(report: AuditReport) -> str:

@@ -235,6 +235,10 @@ def services_for(case: GoldenCase) -> DataServices:
 def cli_argv(inputs: dict[str, Any]) -> list[str]:
     argv: list[str] = []
     for name, value in inputs.items():
+        if name == "offline":  # the CLI is offline unless --online is given
+            if value is False:
+                argv.append("--online")
+            continue
         flag = "--" + name.replace("_", "-")
         if value is None or value is False:
             continue

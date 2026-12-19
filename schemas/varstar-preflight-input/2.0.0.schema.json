@@ -176,7 +176,7 @@
       "title": "Min Mag"
     },
     "offline": {
-      "default": false,
+      "default": true,
       "title": "Offline",
       "type": "boolean"
     },

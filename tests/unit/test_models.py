@@ -99,7 +99,7 @@ def test_defaults() -> None:
     audit_input = make()
     assert audit_input.coord_epoch_mjd_utc == J2000_MJD_UTC
     assert audit_input.gaia_release is GaiaRelease.DR3
-    assert audit_input.offline is False
+    assert audit_input.offline is True
     assert audit_input.survey is None
     assert audit_input.variability_kind is None
 

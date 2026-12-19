@@ -199,7 +199,8 @@ class AuditInput(FrozenModel):
     ) = Field(default=None, strict=False)
     lightcurve_csv: Annotated[Path | None, Field(strict=False)] = None
     gaia_release: Annotated[GaiaRelease, Field(strict=False)] = GaiaRelease.DR3
-    offline: bool = False
+    # Network access is opt-in (SPEC 2.1, TP-53): only offline=False queries services.
+    offline: bool = True
 
     @classmethod
     def from_user(cls, ra: float | str, dec: float | str, **fields: Any) -> Self:

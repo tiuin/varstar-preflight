@@ -35,7 +35,7 @@ Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md` > 
 
 ## Failure & Severity Rules
 - Caller contract bugs (bad types, impossible schema states): raise exceptions.
-- Missing optional inputs, HTTP timeouts/429/5xx, cache misses under `--offline`: return `Finding(..., severity="NOT_CHECKED", reason=...)` with provenance. Never return `PASS` on missing/failed lookups.
+- Missing optional inputs, HTTP timeouts/429/5xx, cache misses offline: return `Finding(..., severity="NOT_CHECKED", reason=...)` with provenance. Never return `PASS` on missing/failed lookups.
 - Ambiguous matches: `MANUAL_REVIEW` or `WARN`.
 - Adapters return `Unavailable(reason_code, reason, record)` for expected failures (timeout, 429/5xx, offline miss, stale disallowed, bad response); they do not raise. Invalid user files (`lightcurve_csv`) are input errors and raise `ValueError`. `api` maps it to `NOT_CHECKED`.
 - Per-check severity rules and threshold key names: `SPEC.md` §3. Do not invent severities or defaults in code.

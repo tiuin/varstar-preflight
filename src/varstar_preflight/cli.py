@@ -151,11 +151,22 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--gaia-release", choices=[release.value for release in GaiaRelease]
     )
-    run.add_argument(
+    network = run.add_mutually_exclusive_group()
+    network.add_argument(
+        "--online",
+        action="store_false",
+        dest="offline",
+        default=None,
+        help="query Gaia, VizieR (VSX) and SkyBoT for data not in the cache, "
+        "within the per-service limits (request spacing, daily budget); "
+        "without it only cached data is used",
+    )
+    network.add_argument(
         "--offline",
         action="store_true",
+        dest="offline",
         default=None,
-        help="use cached data only; uncached queries are NOT_CHECKED",
+        help="use cached data only (the default); uncached queries are NOT_CHECKED",
     )
     run.add_argument(
         "--config", type=Path, help="TOML file overriding default thresholds"

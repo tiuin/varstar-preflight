@@ -36,7 +36,7 @@ varstar-preflight covers only part of what VSX asks for. Read the [VSX submissio
 
 ## Status
 
-Early development. The specification is settled and the core library is being built. The command and library run today, but only with `--offline` (`offline=True`), and with nothing cached yet, so the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED`. The period-alias and completeness checks already work. Nothing is published on PyPI or conda-forge.
+Early development. The specification is settled and the core library is being built. All five checks work. The command and library are offline by default: they use only data already in the local cache, so on a fresh install the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library). Nothing is published on PyPI or conda-forge.
 
 ## Install from source
 
@@ -60,8 +60,8 @@ For development, install the pinned tools as well:
 Give the position in decimal degrees or sexagesimal (RA in hours, Dec in degrees), plus whatever you know about the candidate:
 
 ```bash
-varstar-preflight --ra 123.456 --dec -45.678 --survey ASAS-SN --offline
-varstar-preflight --ra 08:13:49.44 --dec -45:40:40.8 --offline \
+varstar-preflight --ra 123.456 --dec -45.678 --survey ASAS-SN    # cached data only
+varstar-preflight --ra 08:13:49.44 --dec -45:40:40.8 --online \
         --survey ZTF --survey-id "ZTF18abcdefg" --references 2019PASP..131a8003M \
         --variability-type EW --variability-kind periodic \
         --period-days 0.42 --ephemeris-epoch-hjd-utc 2460000.4321 \
@@ -90,7 +90,7 @@ report = audit(
     max_mag=14.10,
     min_mag=14.45,
     range_band="g",
-    offline=True,
+    offline=False,  # query the services; the default is cached data only
 )
 print(format_summary(report))
 Path("report.json").write_text(report.to_json(), encoding="utf-8")
@@ -108,7 +108,11 @@ Each check ends with one verdict:
 
 The command's exit code summarizes the run for scripts: `0` nothing needs attention beyond warnings, `1` at least one `FAIL`, `4` manual review needed, `2` invalid input, `3` internal error.
 
-Every report records the catalog releases, query times, thresholds, and configuration hash it used, so a result can be reproduced and explained later. Queries are cached, and `--offline` reruns an audit from the cache alone.
+Every report records the catalog releases, query times, thresholds, and configuration hash it used, so a result can be reproduced and explained later. Queries are cached, and a run without `--online` rereads the cache alone.
+
+### Network use
+
+varstar-preflight queries free public services (Gaia at ESA, VizieR at CDS for VSX, SkyBoT at IMCCE/LTE), so it is built to be a polite client. Nothing is sent unless you ask with `--online`. Even then, requests to each service are spaced at least 15 s apart, capped at 50 per service per day, and paused for 10 to 30 minutes after any error. These limits are shared by every varstar-preflight run on your account and are kept in the cache directory. Your config can make them stricter but not looser than fixed bounds (SPEC §5).
 
 ### Known limits
 

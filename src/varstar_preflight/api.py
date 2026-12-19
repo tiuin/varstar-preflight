@@ -12,10 +12,9 @@ they reach the network only for an audit with ``offline=False`` (TP-53).
 from __future__ import annotations
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 from varstar_preflight.adapters.services import CatalogServices
 from varstar_preflight.checks import (
@@ -37,6 +36,7 @@ from varstar_preflight.models import (
     Finding,
     GaiaSource,
     InputSummary,
+    ParameterValue,
     QueryContext,
     ReasonCode,
     TargetStatus,
@@ -320,7 +320,7 @@ def _psf_finding(
     cone_radius_arcsec: float,
     resolution: target.TargetResolution,
     target_note: str,
-    thresholds: dict[str, Any],
+    thresholds: Mapping[str, ParameterValue],
 ) -> Finding:
     """PSF_CONTAMINATION once the target query answered (SPEC 3.2 #2).
 

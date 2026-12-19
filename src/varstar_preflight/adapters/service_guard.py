@@ -27,13 +27,13 @@ import json
 import logging
 import os
 import sys
-import tempfile
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from varstar_preflight.adapters.cache import write_text_atomic
 from varstar_preflight.config import Config
 from varstar_preflight.models import Source
 
@@ -280,15 +280,7 @@ class ServiceGuard:
             return _State()
 
     def _write(self, state: _State) -> None:
-        directory = self._state_path.parent
-        fd, temp = tempfile.mkstemp(dir=directory, suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(state.to_json() + "\n")
-            os.replace(temp, self._state_path)
-        except BaseException:
-            Path(temp).unlink(missing_ok=True)
-            raise
+        write_text_atomic(self._state_path, state.to_json())
 
     @contextmanager
     def _locked(self) -> Iterator[None]:

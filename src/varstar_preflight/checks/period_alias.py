@@ -151,8 +151,9 @@ def check_period_alias(
         if record.source is Source.VSX
     )
     provenance = Provenance(thresholds=thresholds, sources=vsx_sources)
-    severity = stale_capped(worst((trap_severity, catalog_severity)), provenance)
-    if severity is Severity.WARN and provenance.is_stale and not trap_hits:
+    uncapped = worst((trap_severity, catalog_severity))
+    severity = stale_capped(uncapped, provenance)
+    if severity is not uncapped:
         reasons.append("VSX data came from an expired cache entry")
 
     return Finding(

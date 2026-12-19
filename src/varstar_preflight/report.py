@@ -1,4 +1,4 @@
-"""Formatting of an ``AuditReport``: the terminal summary.
+"""Terminal text: the ``AuditReport`` summary and the ``--online`` terms notice.
 
 Formatting only. May import only ``varstar_preflight.models``. JSON is
 ``AuditReport.to_json``.
@@ -7,10 +7,14 @@ Formatting only. May import only ``varstar_preflight.models``. JSON is
 from __future__ import annotations
 
 import textwrap
+from collections.abc import Mapping
 
 from varstar_preflight.models import AuditReport, Finding
 
 WIDTH = 88
+DATA_SOURCES_URL = (
+    "https://github.com/tiuin/varstar-preflight/blob/main/DATA_SOURCES.md"
+)
 _SEVERITY_COLUMN = 13  # len("MANUAL_REVIEW")
 _INDENT = " " * (2 + _SEVERITY_COLUMN + 1)
 
@@ -41,6 +45,25 @@ def format_summary(report: AuditReport) -> str:
             lines += _wrap(f"terms: {citation.terms}", "    ")
     lines += ["", *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
+
+
+def format_terms_notice(terms: Mapping[str, str]) -> str:
+    """Each source's data terms in brief, shown on every ``--online`` run (SPEC 2.1).
+
+    ``terms`` maps source names to their summary (``api.data_terms()``).
+    """
+    lines = [
+        "--online: data fetched from these services stays under each "
+        "provider's terms. In brief:",
+    ]
+    for name, summary in terms.items():
+        lines += _wrap(f"{name}: {summary}", "  ", subsequent="    ")
+    lines += _wrap(
+        "You are responsible for following these terms. Full terms and their "
+        f"sources: {DATA_SOURCES_URL}",
+        "",
+    )
+    return "\n".join(lines) + "\n\n"
 
 
 def _network(report: AuditReport) -> str:

@@ -139,15 +139,25 @@ class DiskCache:
             ensure_ascii=False,
             allow_nan=False,
         )
-        fd, tmp_name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-        tmp = Path(tmp_name)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(text + "\n")
-            os.replace(tmp, path)
-        except BaseException:
-            tmp.unlink(missing_ok=True)
-            raise
+        write_text_atomic(path, text)
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    """Write ``text`` plus a newline to ``path`` as UTF-8 with ``\\n`` endings.
+
+    Readers see the old file or the new one, never a partial write: the text
+    goes to a temporary file in the same directory, which then replaces
+    ``path``. The directory must exist.
+    """
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    tmp = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text + "\n")
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 @dataclass(frozen=True)

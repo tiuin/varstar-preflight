@@ -16,7 +16,7 @@ import tomllib
 from collections.abc import Iterable
 from importlib import resources
 from pathlib import Path
-from typing import Annotated, Any, Generic, Literal, Self, TypeVar
+from typing import Annotated, Any, Generic, Literal, Self, TypeGuard, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -26,6 +26,12 @@ Positive = Annotated[float, Field(gt=0.0)]
 PositiveInt = Annotated[int, Field(gt=0)]
 NonBlank = Annotated[str, Field(pattern=r"\S")]
 T = TypeVar("T")
+
+# A config value as recorded in a finding's provenance.thresholds. Mirrors
+# models.ParameterValue, which this leaf module may not import.
+ConfigScalar = float | int | str | bool | None
+ThresholdValue = ConfigScalar | tuple[ConfigScalar, ...]
+_SCALAR_TYPES = (float, int, str, bool)
 
 # Service limits (SPEC 5, TP-52): bounds no configuration may pass, so that
 # varstar-preflight stays a polite client of the services it queries however
@@ -297,7 +303,7 @@ class Config(FrozenConfigModel):
         """Decimal places that coordinates in cache keys are rounded to."""
         return round(-math.log10(self.cache_coord_precision_deg))
 
-    def values_for(self, keys: Iterable[str]) -> dict[str, Any]:
+    def values_for(self, keys: Iterable[str]) -> dict[str, ThresholdValue]:
         """Snapshot of config values for a finding's ``provenance.thresholds``.
 
         Keys are SPEC names; per-source and per-survey values use a dotted
@@ -305,7 +311,7 @@ class Config(FrozenConfigModel):
         scalars or tuples of scalars, as provenance requires.
         """
         data = self.model_dump(mode="python", by_alias=True)
-        snapshot: dict[str, Any] = {}
+        snapshot: dict[str, ThresholdValue] = {}
         for key in keys:
             name, _, member = key.partition(".")
             if name not in data:
@@ -317,6 +323,8 @@ class Config(FrozenConfigModel):
                 value = value[member]
             elif isinstance(value, dict):
                 raise KeyError(f"{key} needs a member, e.g. {key}.{next(iter(value))}")
+            if not _is_threshold_value(value):
+                raise TypeError(f"{key} is not a scalar or a tuple of scalars")
             snapshot[key] = value
         return dict(sorted(snapshot.items()))
 
@@ -342,6 +350,12 @@ class Config(FrozenConfigModel):
             allow_nan=False,
         )
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _is_threshold_value(value: object) -> TypeGuard[ThresholdValue]:
+    if isinstance(value, tuple):
+        return all(isinstance(item, _SCALAR_TYPES) for item in value)
+    return value is None or isinstance(value, _SCALAR_TYPES)
 
 
 def _parse_toml(text: str, origin: str) -> dict[str, Any]:

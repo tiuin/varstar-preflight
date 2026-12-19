@@ -44,9 +44,9 @@ MAX_QUERY_RADIUS_ARCSEC = 600.0
 # subset of these; nothing else is ever contacted. Adding a host is a SPEC
 # change, after checking it answers like the others.
 KNOWN_HOSTS: dict[str, tuple[str, ...]] = {
-    # VizieR at CfA (verified 2026-12-19), then at CDS. Only these two hosts
-    # are used.
-    "vsx": ("vizier.cfa.harvard.edu", "vizier.cds.unistra.fr"),
+    # VizieR at CfA and at IDIA (each verified 2026-12-19 to serve B/vsx/vsx
+    # alike), then at CDS. Only these three hosts are used.
+    "vsx": ("vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr"),
     "gaia": ("gea.esac.esa.int",),  # the ESA Gaia archive has no mirror
     "skybot": ("ssp.imcce.fr",),  # no SkyBoT mirror is known
 }

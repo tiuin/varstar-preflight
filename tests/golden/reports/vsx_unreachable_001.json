@@ -9,7 +9,7 @@
       "source": "gaia"
     }
   ],
-  "config_hash": "fcd9546d9adb1dfa0b6ae89154e10ada3d94c73e7d720e73ab45d1a1affd5416",
+  "config_hash": "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
   "findings": [
     {
@@ -30,7 +30,7 @@
             "source": "gaia"
           },
           {
-            "attempts": 4,
+            "attempts": 5,
             "cache_status": "MISS",
             "parameters": {
               "dec_deg": 2.5,
@@ -56,7 +56,7 @@
           "vsx_warn_arcsec": 16.0
         }
       },
-      "reason": "vizier.cfa.harvard.edu: vsx unreachable: golden fixtures have no network; vizier.cds.unistra.fr: vsx unreachable: golden fixtures have no network; target Gaia 1071, 0.12\" from the input",
+      "reason": "vizier.cfa.harvard.edu: vsx unreachable: golden fixtures have no network; vizier.idia.ac.za: vsx unreachable: golden fixtures have no network; vizier.cds.unistra.fr: vsx unreachable: golden fixtures have no network; target Gaia 1071, 0.12\" from the input",
       "reason_code": "SERVER_ERROR",
       "severity": "NOT_CHECKED",
       "summary": "VSX could not be checked"
@@ -116,7 +116,7 @@
       "provenance": {
         "sources": [
           {
-            "attempts": 4,
+            "attempts": 5,
             "cache_status": "MISS",
             "parameters": {
               "dec_deg": 2.5,

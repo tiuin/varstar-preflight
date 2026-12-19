@@ -272,14 +272,14 @@ def test_vsx_offline_miss_sends_nothing(tmp_path: Path) -> None:
 
 def test_vsx_error_page_is_bad_response(tmp_path: Path) -> None:
     page = HttpResponse(404, {"content-type": "text/html"}, b"<html>unavailable</html>")
-    polite, transport = client(Source.VSX, [page, page])
+    polite, transport = client(Source.VSX, [page] * len(CONFIG.mirrors.vsx))
     outcome = unavailable(
         VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
             ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
         )
     )
     assert outcome.reason_code is ReasonCode.BAD_RESPONSE
-    assert outcome.record.attempts == 2  # one per mirror
+    assert outcome.record.attempts == len(CONFIG.mirrors.vsx)  # one per mirror
     for host in CONFIG.mirrors.vsx:
         assert f"{host}: vsx answered HTTP 404" in outcome.reason
     assert [host_of(sent.request.url) for sent in transport.sent] == list(
@@ -290,14 +290,16 @@ def test_vsx_error_page_is_bad_response(tmp_path: Path) -> None:
 def test_vsx_falls_back_to_the_next_mirror(tmp_path: Path) -> None:
     """TP-56: an unusable answer from one mirror moves on to the next."""
     page = ok("<html>maintenance</html>")
-    polite, transport = client(Source.VSX, [page, ok(vsx_body(ROW_PERIODIC))])
+    hosts = len(CONFIG.mirrors.vsx)
+    answers = [page] * (hosts - 1) + [ok(vsx_body(ROW_PERIODIC))]
+    polite, transport = client(Source.VSX, answers)
     result = rows(
         VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
             ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
         )
     )
     assert [entry.oid for entry in result.rows] == [11]
-    assert result.record.attempts == 2
+    assert result.record.attempts == hosts
     assert [host_of(sent.request.url) for sent in transport.sent] == list(
         CONFIG.mirrors.vsx
     )

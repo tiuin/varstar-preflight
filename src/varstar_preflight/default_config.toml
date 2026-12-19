@@ -245,7 +245,7 @@ skybot = 600.0
 # Only hosts varstar-preflight knows are allowed (SPEC 5); reorder or drop
 # them freely, e.g. to put the mirror nearest you first.
 [mirrors]
-vsx = ["vizier.cfa.harvard.edu", "vizier.cds.unistra.fr"]
+vsx = ["vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr"]
 gaia = ["gea.esac.esa.int"]
 skybot = ["ssp.imcce.fr"]
 

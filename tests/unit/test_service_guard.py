@@ -290,7 +290,7 @@ def test_any_other_failure_starts_the_error_cool_down(
 
 def test_unparseable_answer_starts_the_error_cool_down(tmp_path: Path) -> None:
     page = ok("<html>maintenance</html>")
-    client, transport, _ = guarded(tmp_path, [page, page])
+    client, transport, _ = guarded(tmp_path, [page] * len(CONFIG.mirrors.vsx))
     adapter = VsxAdapter(DiskCache(tmp_path / "cache"), client, CONFIG)
     outcome = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
     assert isinstance(outcome, Unavailable)

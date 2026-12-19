@@ -20,7 +20,7 @@ from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "fcd9546d9adb1dfa0b6ae89154e10ada3d94c73e7d720e73ab45d1a1affd5416"
+PINNED_DEFAULT_HASH = "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -268,9 +268,13 @@ def test_a_service_needs_a_mirror(tmp_path: Path) -> None:
 
 
 def test_default_mirrors_put_the_main_server_last() -> None:
-    """Be a good citizen: a well-known mirror first, CDS VizieR as fallback."""
+    """Be a good citizen: well-known mirrors first, CDS VizieR as fallback."""
     config = load_config()
-    assert config.mirrors.vsx == ("vizier.cfa.harvard.edu", "vizier.cds.unistra.fr")
+    assert config.mirrors.vsx == (
+        "vizier.cfa.harvard.edu",
+        "vizier.idia.ac.za",
+        "vizier.cds.unistra.fr",
+    )
     for source, hosts in KNOWN_HOSTS.items():
         assert set(config.mirrors.get(source)) == set(hosts)
 

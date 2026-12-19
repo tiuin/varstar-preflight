@@ -1,0 +1,68 @@
+# CI (TP-30): Ubuntu only, offline. Live API tests (-m network) and real-object
+# cases (data outside the repository) never run here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pinned:
+    # The four handoff checks (AGENTS.md) with the exact dev-tool versions.
+    # Frozen golden reports are byte-exact for this environment.
+    name: checks (Python 3.14, pinned)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . --group dev -c dev-constraints.txt
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format --check
+        run: ruff format --check .
+      - name: mypy
+        run: mypy src/varstar_preflight
+      - name: pytest
+        run: pytest -m "not network"
+
+  oldest:
+    # The oldest supported Python with the minimum runtime versions SPEC 6.1
+    # names. Older numpy/astropy may differ in a float's last digits, so the
+    # byte-exact frozen reports are left to the pinned job; golden severities
+    # and toleranced metrics still run.
+    name: tests (Python 3.11, minimum dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install
+        # Pin each runtime dependency to its lower bound in pyproject.toml.
+        run: |
+          python -m pip install --upgrade pip
+          python - > minimum-constraints.txt <<'PY'
+          import tomllib
+          with open("pyproject.toml", "rb") as handle:
+              project = tomllib.load(handle)["project"]
+          for requirement in project["dependencies"]:
+              name, bound = requirement.split(">=")
+              print(f"{name.strip()}=={bound.strip()}")
+          PY
+          cat minimum-constraints.txt
+          python -m pip install -e . --group dev -c minimum-constraints.txt
+      - name: pytest
+        run: pytest -m "not network" -k "not test_frozen_report"

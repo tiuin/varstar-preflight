@@ -31,12 +31,6 @@ It is a hobbyist's best effort. What it treats as required for a VSX submission 
 
 varstar-preflight covers only part of what VSX asks for. Read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) and the [FAQ](https://vsx.aavso.org/index.php?view=about.faq) before your first submission. Points the VSX moderators stress (guidelines; [forum post, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856); [blog post, 2026-11-24](https://aavso.org/blog/ai-and-vsx/)):
 
-- **Check the literature, not just VSX.** VSX is not complete; search VizieR and SIMBAD too. varstar-preflight does not do this yet.
-- **Give the survey ID and references** for survey data (ZTF, TESS, ASAS-SN, ...).
-- **Keep remarks short.** Remarks are only for facts the form fields cannot hold. Do not paste varstar-preflight output or explanations of your method into them.
-- **Submit slowly.** First-time submitters get one submission until it is approved; after that, at most five stars per week. Wait for feedback before submitting more.
-- **VSX 2.0** (announced for 2027) will add mandatory fields and automated checks of its own; varstar-preflight will follow it with a new requirements profile.
-
 ## Status
 
 Early development. The specification is settled and the core library is being built. All six checks work. The command and library are offline by default: they use only data already in the local cache, so on a fresh install the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library). Nothing is published on PyPI or conda-forge.

@@ -6,19 +6,26 @@ sources:
 - source: gaia
   release_or_snapshot: gaiadr3
   query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+289.97216%2C+15.001321%2C+0.0005595482546200338%29%29+ORDER+BY+source_id
-  retrieved_at_utc: '2026-12-19T19:44:43Z'
+  retrieved_at_utc: '2026-12-23T12:05:10Z'
   sha256: 6dbbece8c70b21d4ab5dc64665e58779e1c02c0b800cab58fbc9ef978618b3bb
   file: gaia_1.csv
 - source: vsx
   release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
   query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=289.97216+%2B15.001321&-c.rs=30.12615294889021&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
-  retrieved_at_utc: '2026-12-19T19:44:43Z'
-  sha256: fc43c523ad1a622166be8646a658c93ffde6d3b6e5f6c77e17ae1a204f73cbf8
+  retrieved_at_utc: '2026-12-23T12:05:10Z'
+  sha256: cd43ee0824ebe671e047efcbbe6fca671f489affa352fa01699892748888612c
   file: vsx_1.tsv
+- source: known_variables
+  release_or_snapshot: vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021
+    (vizier.cfa.harvard.edu)
+  query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F358%2Fvclassre+J%2FApJS%2F249%2F18%2Ftable2+J%2FAJ%2F156%2F241%2Ftable4+II%2F366%2Fcatv2021&-c=289.97216+%2B15.001321&-c.rs=16.0&-out=_RAJ%2C_DEJ%2CSource%2CClass%2CID%2CPer%2CType%2CATOID%2CASASSN-V&-out.max=unlimited
+  retrieved_at_utc: '2026-12-23T12:05:10Z'
+  sha256: cf5bc82effd0f46a801df91f3c8a32f27a1220d4364cc1a5d6b7d1ac5b9046bf
+  file: known_variables_1.tsv
 - source: gaia
   release_or_snapshot: gaiadr3
   query_url: https://gea.esac.esa.int/tap-server/tap/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv&QUERY=SELECT+TOP+20001+source_id%2C+ra%2C+dec%2C+ref_epoch%2C+pmra%2C+pmdec%2C+parallax%2C+phot_g_mean_mag+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+289.97216%2C+15.001321%2C+0.0011111111111111111%29%29+ORDER+BY+source_id
-  retrieved_at_utc: '2026-12-19T19:44:43Z'
+  retrieved_at_utc: '2026-12-23T12:05:10Z'
   sha256: 89520967144372284d824392bf3d364b3722c194ad7172ee638af3f1635bb653
   file: gaia_2.csv
 input:
@@ -39,9 +46,10 @@ expected:
     severity: PASS
     metrics:
       n_vsx_entries: 0
-  KNOWN_VARIABLES:  # recorded before TP-45: no catalog answer yet
-    severity: NOT_CHECKED
-    reason_code: OFFLINE_MISS
+  KNOWN_VARIABLES:
+    severity: PASS
+    metrics:
+      n_entries: 0
   PSF_CONTAMINATION:
     severity: FAIL
     metrics:

@@ -1,5 +1,21 @@
 # Data Sources & Terms
 
+varstar-preflight checks a variable-star candidate against public astronomical catalogs before you submit it to VSX. It owns no data: each check asks one public service one question, and the answer decides the finding. This page lists those services, what each is used for, under which terms its data may be used, and how to credit it when you publish.
+
+| Source | Provider | Question it answers | Check |
+| --- | --- | --- | --- |
+| Gaia DR3 | ESA | Which star is at this position, how does it move, and how bright are its neighbours? | target, `VSX_CROSSMATCH`, `PSF_CONTAMINATION` |
+| VSX, through VizieR | AAVSO, via CDS | Is the star already in the International Variable Star Index? | `VSX_CROSSMATCH`, `PERIOD_ALIAS` |
+| Known-variable catalogs, through VizieR | ESA, ZTF, ATLAS and ASAS-SN teams, via CDS | Is it already in another published catalog of variable stars? | `KNOWN_VARIABLES` |
+| SkyBoT | IMCCE / LTE | Was a known asteroid or comet there at the time of the event? | `SSO_SKYBOT` |
+| Survey pages | ASAS-SN, ATLAS, ZTF | Which papers does a survey ask you to cite? (read once by the maintainer, never queried) | `COMPLETENESS` |
+
+The other checks use only your input. Nothing is queried unless you run with `--online`, and every answer is cached on your machine. The rest of this page is the record behind each row: what the provider's terms say, the date each page was read, and the exact credit lines that reports copy into `citations`.
+
+SIMBAD, the CDS database of published objects, is not used yet: CDS's servers in Strasbourg have been down since a security incident in November 2026 (CDS's notice at https://vizier.unistra.fr/), and SIMBAD's mirrors could not be reached (checked 2026-12-22). VizieR's mirrors still answer, so VSX and the known-variable catalogs are unaffected. SIMBAD will be added to `KNOWN_VARIABLES` once it is reachable again (BACKLOG TP-45).
+
+## Licences and credit
+
 varstar-preflight's code is licensed under Apache-2.0. The catalogs and services it queries at runtime are not: their data stays under each provider's own terms, copyright, and database rights, and requires the provider's acknowledgment when results are published or redistributed. varstar-preflight is independent and not affiliated with or endorsed by any provider below.
 
 This repository contains no data from these sources. Tests use synthetic data; real-object test cases are stored outside the repository and referenced only by query URL and checksum (see `TESTING.md` §5).

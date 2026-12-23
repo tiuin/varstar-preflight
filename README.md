@@ -38,6 +38,8 @@ varstar-preflight covers only part of what VSX asks for. Before your first submi
 
 Early development, not yet on PyPI or conda-forge. All seven checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, known-variable catalogs, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
 
+Not yet complete, pending CDS: SIMBAD is not searched yet, and CDS's recommended citation sentences are not yet confirmed. CDS's servers in Strasbourg have been down since a security incident in November 2026; VizieR's mirrors still answer, so the VSX and known-variable checks work. Both items will be completed once CDS is reachable again ([DATA_SOURCES.md](DATA_SOURCES.md), BACKLOG TP-45 and TP-03).
+
 ## Install from source
 
 Requires Python 3.11 or newer.
@@ -116,9 +118,9 @@ Every report records the catalog releases, query times, thresholds and configura
 
 Nothing is sent unless you pass `--online`, on every run that may query a service; the choice is never saved. Each `--online` run first prints the providers' data terms in brief (see [Data sources and credit](#data-sources-and-credit)), which you are responsible for following. The Python library is offline too unless you pass `offline=False` to `audit()`.
 
-The services (Gaia at ESA, VizieR at CfA, IDIA and CDS for VSX, SkyBoT at IMCCE/LTE) are online publicly, so varstar-preflight tries to be a polite client: requests to each service are at least 15 seconds apart, at most 50 requests a day, and paused for 10 to 30 minutes after any error. These limits are shared by every run on your account, kept in the cache directory, and can be made stricter in your config but not looser than fixed bounds (SPEC §5).
+The services (Gaia at ESA; VizieR at CfA, IDIA and CDS for VSX and the known-variable catalogs; SkyBoT at IMCCE/LTE) are online publicly, so varstar-preflight tries to be a polite client: requests to each service are at least 15 seconds apart, at most 50 requests a day, and paused for 10 to 30 minutes after any error. These limits are shared by every run on your account, kept in the cache directory, and can be made stricter in your config but not looser than fixed bounds (SPEC §5).
 
-Official mirrors are asked first, to spare the main servers: VSX goes to the VizieR mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues): it may be down for longer, have moved, or have closed. The `mirrors` setting can reorder or drop the known hosts, but not add others.
+Official mirrors are asked first, to spare the main servers: VizieR queries go to the mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues): it may be down for longer, have moved, or have closed. The `mirrors` setting can reorder or drop the known hosts, but not add others.
 
 ### Offline use and the cache
 

@@ -231,12 +231,15 @@ skybot = 120.0
 
 # Minimum spacing between requests to the same service (seconds), across all
 # varstar-preflight processes of this user (tracked in the cache directory).
-# One audit sends at most two requests to a service (VizieR: VSX and the
-# known-variable catalogs), so 15 s costs little and keeps a scripted loop of
-# audits to at most 4 requests a minute. Minimum 5 s.
+# Services: VizieR (all its hosts), the ESA Gaia archive (`gaia`), IRSA and
+# SkyBoT. One audit sends at most four requests to VizieR (VSX, the
+# known-variable catalogs, and one or two Gaia cones when VizieR answers for
+# Gaia) and two to any other service, so 15 s keeps a scripted loop of audits
+# to at most 4 requests a minute per service. Minimum 5 s.
 [min_request_interval_s]
 vizier = 15.0
 gaia = 15.0
+irsa = 15.0
 skybot = 15.0
 
 # After a query ends rate-limited (HTTP 429, too many requests), send the
@@ -245,6 +248,7 @@ skybot = 15.0
 [cooldown_after_rate_limit_s]
 vizier = 1800.0
 gaia = 1800.0
+irsa = 1800.0
 skybot = 1800.0
 
 # After any other failed query, send the service nothing for this long
@@ -255,23 +259,34 @@ skybot = 1800.0
 [cooldown_after_error_s]
 vizier = 600.0
 gaia = 600.0
+irsa = 600.0
 skybot = 600.0
 
-# Hosts to query, in order (TP-56): well-known official mirrors first, the
-# service's main server last, to spare the main server. A query tries each
-# host once while others remain (the last gets the full retry policy); a
-# host that fails is rested for its cool-down while the others are used.
-# Only hosts varstar-preflight knows are allowed (SPEC 5); reorder or drop
-# them freely, e.g. to put the mirror nearest you first.
+# Hosts to query, in order, per kind of data (TP-56): well-known official
+# mirrors first, the main server after them, to spare the main server. A
+# query tries each host once while others remain (the last gets the full
+# retry policy); a host that fails is rested for its cool-down while the
+# others are used. Only hosts varstar-preflight knows are allowed (SPEC 5);
+# reorder or drop them freely, e.g. to put the mirror nearest you first.
+# `gaia` (TP-57): Gaia DR3 from VizieR's copy (I/355/gaiadr3) at CfA and
+# IDIA, then the ESA Gaia archive, then IRSA (NASA/IPAC). Gaia DR4 is asked
+# only of the ESA archive. Each host counts against its own service's limits
+# above, whatever it is asked for.
 [mirrors]
 vizier = ["vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr"]
-gaia = ["gea.esac.esa.int"]
+gaia = [
+    "vizier.cfa.harvard.edu",
+    "vizier.idia.ac.za",
+    "gea.esac.esa.int",
+    "irsa.ipac.caltech.edu",
+]
 skybot = ["ssp.imcce.fr"]
 
 # Requests per service per UTC day, across all varstar-preflight processes of
 # this user; cached answers do not count. Checking one candidate takes at
-# most two per service. Maximum 500.
+# most four VizieR requests and two of any other service. Maximum 500.
 [daily_request_budget]
-vizier = 50
+vizier = 100
 gaia = 50
+irsa = 50
 skybot = 50

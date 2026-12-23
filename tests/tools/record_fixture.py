@@ -63,9 +63,14 @@ SUFFIX = {
     Source.KNOWN_VARIABLES: "tsv",
     Source.SKYBOT: "txt",
 }
-HOST_SERVICE = {
-    host: service for service, hosts in KNOWN_HOSTS.items() for host in hosts
-}
+ALL_HOSTS = frozenset(host for hosts in KNOWN_HOSTS.values() for host in hosts)
+
+
+def suffix(source: Source, payload: str) -> str:
+    """File suffix: Gaia answers are CSV from TAP, tab-separated from VizieR."""
+    if source is Source.GAIA and payload.lstrip().startswith("#"):
+        return "tsv"
+    return SUFFIX[source]
 
 
 @dataclass(frozen=True)
@@ -82,10 +87,10 @@ def query_url(request: HttpRequest) -> str:
 
 
 class RecordingTransport:
-    """Passes requests on, remembering each service's last successful URL.
+    """Passes requests on, remembering each host's last successful URL.
 
-    A response is cached as soon as it is fetched, so the service's last
-    successful URL is the one the cached response came from.
+    A response is cached as soon as it is fetched, with the host it came
+    from, so that host's last successful URL is the one it was fetched by.
     """
 
     def __init__(self, inner: Transport) -> None:
@@ -97,8 +102,8 @@ class RecordingTransport:
     ) -> HttpResponse:
         response = self._inner(request, headers, timeout_s)
         host = urllib.parse.urlsplit(request.url).hostname or ""
-        if 200 <= response.status < 300 and host in HOST_SERVICE:
-            self.last_ok[HOST_SERVICE[host]] = query_url(request)
+        if 200 <= response.status < 300 and host in ALL_HOSTS:
+            self.last_ok[host] = query_url(request)
         return response
 
 
@@ -114,7 +119,7 @@ class RecordingCache(DiskCache):
         return None
 
     def write(self, key: CacheKey, entry: CacheEntry) -> None:
-        url = self._transport.last_ok.get(key.source.service)
+        url = None if entry.host is None else self._transport.last_ok.get(entry.host)
         if url is None:
             raise AssertionError(f"a {key.source} response with no request seen")
         self.recorded.append(Recorded(key, entry, url))
@@ -186,7 +191,7 @@ def record(
     for item in cache.recorded:
         counts[item.key.source] = counts.get(item.key.source, 0) + 1
         name = f"{item.key.source.value}_{counts[item.key.source]}"
-        name += f".{SUFFIX[item.key.source]}"
+        name += f".{suffix(item.key.source, item.entry.payload)}"
         body = item.entry.payload.encode("utf-8")
         (out / name).write_bytes(body)
         responses.append(
@@ -199,6 +204,7 @@ def record(
                 ),
                 "sha256": hashlib.sha256(body).hexdigest(),
                 "file": name,
+                "host": item.entry.host,
                 "key": item.key.as_json(),
             }
         )

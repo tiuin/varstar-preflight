@@ -66,6 +66,18 @@ def format_summary(report: AuditReport) -> str:
                 + "; ".join(citation.retrieved_from),
                 "    ",
             )
+            for credit in citation.via:
+                head = f"served via {credit.service}:"
+                if credit.acknowledgment is not None:
+                    head += f" {credit.acknowledgment}"
+                lines += _wrap(head, "    ", subsequent="      ")
+                for reference in credit.references:
+                    lines += _wrap(f"cite: {reference}", "      ")
+                lines += _wrap(
+                    f"text retrieved {credit.retrieved} from: "
+                    + "; ".join(credit.retrieved_from),
+                    "      ",
+                )
     lines += ["", *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
 

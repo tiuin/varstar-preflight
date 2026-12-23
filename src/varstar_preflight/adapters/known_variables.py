@@ -90,7 +90,7 @@ UNITS = {"_RAJ2000": "deg", "_DEJ2000": "deg", "Per": "d"}
 CATALOG = "vizier:" + "+".join(table.name for table in TABLES)
 
 
-def known_variables_release(text: str) -> str:
+def known_variables_release(text: str, host: str | None = None) -> str:
     """``vizier:<tables> (<mirror>)``: the published catalogs do not change,
     so only the answering mirror is added, when the answer names it."""
     server = SERVER_PATTERN.search(text)

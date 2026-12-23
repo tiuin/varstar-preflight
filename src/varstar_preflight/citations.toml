@@ -28,6 +28,27 @@ retrieved_from = [
     "https://www.cosmos.esa.int/web/gaia-users/license",
 ]
 
+# Gaia DR3 served by a mirror (TP-57): the service's own credit is added
+# when it answered. CDS asks for "CDS/VizieR" and the dataset DOI, which
+# VizieR's metadata for I/355 gives; IRSA asks for its sentence and the DOI
+# of its copy.
+[gaia.by_service.vizier]
+references = ["CDS/VizieR, catalogue I/355/gaiadr3, doi:10.26093/cds/vizier.1355"]
+retrieved = "2026-12-23"
+retrieved_from = [
+    "https://cds.unistra.fr/legals/",
+    "VizieR's metadata for I/355",
+]
+
+[gaia.by_service.irsa]
+acknowledgment = "This research has made use of the NASA/IPAC Infrared Science Archive, which is funded by the National Aeronautics and Space Administration and operated by the California Institute of Technology."
+references = ["IRSA, Gaia Source Catalogue DR3, doi:10.26131/IRSA544"]
+retrieved = "2026-12-23"
+retrieved_from = [
+    "https://irsa.ipac.caltech.edu/ack.html",
+    "https://www.ipac.caltech.edu/dois",
+]
+
 # DR4 (experimental, TP-09): same acknowledgment and licence; its own release
 # paper, listed by ESA as submitted (no journal reference yet).
 [gaia.by_release.DR4]

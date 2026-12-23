@@ -118,7 +118,7 @@ Every report records the catalog releases, query times, thresholds and configura
 
 Nothing is sent unless you pass `--online`, on every run that may query a service; the choice is never saved. Each `--online` run first prints the providers' data terms in brief (see [Data sources and credit](#data-sources-and-credit)), which you are responsible for following. The Python library is offline too unless you pass `offline=False` to `audit()`.
 
-The services (Gaia at ESA; VizieR at CfA, IDIA and CDS for VSX and the known-variable catalogs; SkyBoT at IMCCE/LTE) are online publicly, so varstar-preflight tries to be a polite client: requests to each service are at least 15 seconds apart, at most 50 requests a day, and paused for 10 to 30 minutes after any error. These limits are shared by every run on your account, kept in the cache directory, and can be made stricter in your config but not looser than fixed bounds (SPEC §5).
+The services (VizieR at CfA, IDIA and CDS for VSX, the known-variable catalogs and Gaia DR3; the ESA Gaia archive, and IRSA last, for Gaia; SkyBoT at IMCCE/LTE) are online publicly, so varstar-preflight tries to be a polite client: requests to each service are at least 15 seconds apart, at most 100 a day for VizieR and 50 for the others, and paused for 10 to 30 minutes after any error. These limits are shared by every run on your account, kept in the cache directory, and can be made stricter in your config but not looser than fixed bounds (SPEC §5).
 
 Official mirrors are asked first, to spare the main servers: VizieR queries go to the mirrors at CfA (Harvard) and IDIA (Cape Town), and to CDS only if both fail. A failing host is rested and the next one tried. If a host keeps failing for a day or more, the report asks you to [open an issue](https://github.com/tiuin/varstar-preflight/issues): it may be down for longer, have moved, or have closed. The `mirrors` setting can reorder or drop the known hosts, but not add others.
 
@@ -128,7 +128,7 @@ Every answer from a service is cached on your machine, one small JSON file per q
 
 - **Where:** `$VARSTAR_PREFLIGHT_CACHE_DIR` if set (an absolute path), otherwise your user cache directory (`~/.cache/varstar-preflight` on Linux). The shared service limits live there too, under `services/`.
 - **How long:** each service has its own freshness period, `ttl_days` (VSX changes often and is refreshed soonest; a Gaia release never changes). Online, an expired entry is fetched again; if that fails, the old one is used and the report says so (`STALE_FALLBACK`). Offline, an expired entry is used but marked `STALE_OFFLINE`, and the check cannot report `PASS`; set `allow_stale_offline = false` to get `NOT_CHECKED` instead.
-- **Clearing it:** delete the `gaia/`, `vsx/` and `skybot/` folders; the next `--online` run fetches the answers again. Keep `services/`: it holds the shared service limits.
+- **Clearing it:** delete the `gaia/`, `vsx/`, `known_variables/` and `skybot/` folders; the next `--online` run fetches the answers again. Keep `services/`: it holds the shared service limits.
 
 Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(config=...)` in Python); [`default_config.toml`](src/varstar_preflight/default_config.toml) lists every key and its default.
 

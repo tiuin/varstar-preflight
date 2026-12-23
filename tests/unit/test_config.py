@@ -13,6 +13,7 @@ import pytest
 from varstar_preflight.config import (
     DEFAULT_CONFIG_RESOURCE,
     KNOWN_HOSTS,
+    SERVICE_OF_HOST,
     Config,
     load_config,
 )
@@ -20,7 +21,7 @@ from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "98914a19af8c5d63bc528ed9068d71f2b184f2ec48c158a0c31b53835d7e08a6"
+PINNED_DEFAULT_HASH = "0dda0d521d8f2a2d089303bf930b194e3e2e55d4b22c6cc7eab85d1d962330f9"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -77,11 +78,14 @@ def test_per_source_lookup() -> None:
 def test_per_service_lookup() -> None:
     """Sources read from one service share its limits and hosts (SPEC 5)."""
     config = load_config()
-    assert Source.VSX.service == Source.KNOWN_VARIABLES.service == "vizier"
-    assert Source.GAIA.service == "gaia"
+    assert Source.VSX.hosts == Source.KNOWN_VARIABLES.hosts == "vizier"
+    assert Source.GAIA.hosts == "gaia"
     for source in Source:
-        assert config.mirrors.get(source.service)
-        assert config.daily_request_budget.get(source.service) == 50
+        assert config.mirrors.get(source.hosts)
+    # Every known host belongs to a service with its own limits.
+    for hosts in KNOWN_HOSTS.values():
+        for host in hosts:
+            assert config.daily_request_budget.get(SERVICE_OF_HOST[host]) >= 50
 
 
 def test_hash_ignores_key_order() -> None:
@@ -294,6 +298,7 @@ def test_default_mirrors_put_the_main_server_last() -> None:
 
 def test_defaults_are_stricter_than_the_limits() -> None:
     config = load_config()
-    for service in ("vizier", "gaia", "skybot"):
+    for service in ("vizier", "gaia", "irsa", "skybot"):
         assert config.min_request_interval_s.get(service) >= 15.0
-        assert config.daily_request_budget.get(service) <= 50
+        # VizieR also serves Gaia (TP-57): up to four requests per audit.
+        assert config.daily_request_budget.get(service) <= 100

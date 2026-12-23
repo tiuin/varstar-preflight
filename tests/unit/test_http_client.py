@@ -14,7 +14,15 @@ import urllib.response
 
 import pytest
 
-from tests.fakes import REQUEST, FakeClock, ScriptedTransport, Step, ok, status
+from tests.fakes import (
+    REQUEST,
+    FakeClock,
+    ScriptedTransport,
+    Step,
+    every_service,
+    ok,
+    status,
+)
 from varstar_preflight.adapters.cache import Fetched, FetchFailed
 from varstar_preflight.adapters.http_client import (
     HttpRequest,
@@ -35,7 +43,7 @@ SETTINGS = RetrySettings(
     max_attempts=3,
     backoff_base_s=1.0,
     total_budget_s=100.0,
-    min_request_interval_s=0.0,
+    min_request_interval_s=every_service(0.0),
 )
 EXPECTED_UA = "varstar-preflight/9.9.9 (+https://github.com/tiuin/varstar-preflight)"
 
@@ -53,7 +61,7 @@ def run(
         transport,
         clock=clock,
         sleep=clock.sleep,
-        guard=None,
+        guards=None,
         version="9.9.9",
     )
     return client.fetch(REQUEST), transport, clock
@@ -69,7 +77,7 @@ def failure(outcome: Fetched | FetchFailed) -> FetchFailed:
 
 def test_success_first_attempt() -> None:
     outcome, transport, clock = run([ok("hello")])
-    assert outcome == Fetched("hello", attempts=1)
+    assert outcome == Fetched("hello", attempts=1, host="vizier.cfa.harvard.edu")
     assert clock.sleeps == []
     assert transport.sent[0].timeout_s == SETTINGS.timeout_s
 
@@ -83,7 +91,7 @@ def test_default_user_agent_uses_installed_version() -> None:
     clock = FakeClock()
     transport = ScriptedTransport(clock, [ok()])
     PoliteClient(
-        Source.VSX, SETTINGS, transport, clock=clock, sleep=clock.sleep, guard=None
+        Source.VSX, SETTINGS, transport, clock=clock, sleep=clock.sleep, guards=None
     ).fetch(REQUEST)
     assert transport.sent[0].headers["User-Agent"] == user_agent(tool_version())
 
@@ -99,7 +107,7 @@ def test_default_user_agent_uses_installed_version() -> None:
 def test_success_on_attempt_n(steps: list[Step]) -> None:
     n = len(steps)
     outcome, _, clock = run(steps)
-    assert outcome == Fetched("rows", attempts=n)
+    assert outcome == Fetched("rows", attempts=n, host="vizier.cfa.harvard.edu")
     assert clock.sleeps == [1.0 * 2**i for i in range(n - 1)]
 
 
@@ -108,7 +116,7 @@ def test_charset_from_content_type() -> None:
         200, {"content-type": "text/plain; charset=iso-8859-1"}, "δ".encode()
     )
     outcome, _, _ = run([response])
-    assert outcome == Fetched("Î´", attempts=1)
+    assert outcome == Fetched("Î´", attempts=1, host="vizier.cfa.harvard.edu")
 
 
 # --- Exhaustion --------------------------------------------------------------
@@ -135,7 +143,7 @@ def test_backoff_stops_when_it_would_exceed_budget() -> None:
         max_attempts=5,
         backoff_base_s=4.0,
         total_budget_s=20.0,
-        min_request_interval_s=0.0,
+        min_request_interval_s=every_service(0.0),
     )
     # attempt 1 ends at t=5, sleep 4 -> t=9; attempt 2 ends at t=14; the next
     # backoff (8 s) would end at 22 > 20, so the client stops after 2.
@@ -153,7 +161,7 @@ def test_retry_timeout_shrinks_to_remaining_budget() -> None:
         max_attempts=3,
         backoff_base_s=1.0,
         total_budget_s=15.0,
-        min_request_interval_s=0.0,
+        min_request_interval_s=every_service(0.0),
     )
     _, transport, _ = run([TransportTimeout("t"), ok()], settings, duration_s=10.0)
     assert [sent.timeout_s for sent in transport.sent] == [10.0, 4.0]
@@ -164,7 +172,7 @@ def test_retry_timeout_shrinks_to_remaining_budget() -> None:
 
 def test_retry_after_seconds_is_honoured() -> None:
     outcome, _, clock = run([status(429, {"retry-after": "7"}), ok()])
-    assert outcome == Fetched("rows", attempts=2)
+    assert outcome == Fetched("rows", attempts=2, host="vizier.cfa.harvard.edu")
     assert clock.sleeps == [7.0]
 
 
@@ -243,7 +251,7 @@ def spaced_client(
         max_attempts=3,
         backoff_base_s=1.0,
         total_budget_s=100.0,
-        min_request_interval_s=interval_s,
+        min_request_interval_s=every_service(interval_s),
     )
     client = PoliteClient(
         Source.VSX,
@@ -251,7 +259,7 @@ def spaced_client(
         transport,
         clock=clock,
         sleep=clock.sleep,
-        guard=None,
+        guards=None,
         version="1",
     )
     return client, transport, clock
@@ -282,7 +290,7 @@ def test_spacing_applies_between_retries() -> None:
         max_attempts=3,
         backoff_base_s=1.0,
         total_budget_s=100.0,
-        min_request_interval_s=3.0,
+        min_request_interval_s=every_service(3.0),
     )
     _, transport, clock = run([status(503), ok()], settings)
     assert clock.sleeps == [1.0, 2.0]  # backoff, then the rest of the interval
@@ -297,7 +305,7 @@ def test_settings_from_config() -> None:
         max_attempts=config.max_attempts.skybot,
         backoff_base_s=config.backoff_base_s,
         total_budget_s=config.total_budget_s.skybot,
-        min_request_interval_s=config.min_request_interval_s.skybot,
+        min_request_interval_s={"skybot": config.min_request_interval_s.skybot},
     )
 
 
@@ -415,17 +423,20 @@ def test_every_adapter_endpoint_is_allowed() -> None:
     from varstar_preflight.adapters import gaia, skybot, vsx
     from varstar_preflight.adapters.http_client import ALLOWED_HOSTS, check_allowed_url
     from varstar_preflight.config import KNOWN_HOSTS
+    from varstar_preflight.models import GaiaRelease
 
     # VizieR's endpoint serves both VSX and the known-variable catalogs.
     endpoints = {
         "vizier": vsx.endpoint,
-        "gaia": gaia.endpoint,
+        "gaia": lambda host: (
+            gaia.cone_request(host, GaiaRelease.DR3, 1.0, 1.0, 1.0).url
+        ),
         "skybot": skybot.endpoint,
     }
     assert set(endpoints) == set(KNOWN_HOSTS)
-    for service, hosts in KNOWN_HOSTS.items():
+    for name, hosts in KNOWN_HOSTS.items():
         for host in hosts:
-            check_allowed_url(endpoints[service](host))
+            check_allowed_url(endpoints[name](host))
     # no allowed host without a use
     assert ALLOWED_HOSTS == {h for hosts in KNOWN_HOSTS.values() for h in hosts}
 

@@ -236,16 +236,21 @@ def test_online_goes_through_cache_and_service_limits(
 
     monkeypatch.setattr(services, "system_sleep", lambda seconds: None)
 
-    def gaia_requests() -> int:
-        return len([url for url in sent if "gea.esac.esa.int" in url])
+    def requests_to(host: str) -> int:
+        return len([url for url in sent if f"//{host}/" in url])
 
     first = by_id(audit(RA, DEC, now=NOW, offline=False))[CheckId.VSX_CROSSMATCH]
     assert first.reason_code is ReasonCode.SERVER_ERROR
-    assert gaia_requests() == 3  # max_attempts, then a cool-down
-    assert (isolated_cache_dir / "services" / "gaia.json").exists()
+    # Gaia's hosts in order (TP-57): one attempt each while others remain,
+    # max_attempts on the last, then each cools down.
+    assert requests_to("gea.esac.esa.int") == 1
+    assert requests_to("irsa.ipac.caltech.edu") == 3
+    for service in ("vizier", "gaia", "irsa"):
+        assert (isolated_cache_dir / "services" / f"{service}.json").exists()
+    count = len(sent)
     again = by_id(audit(RA, DEC, now=NOW, offline=False))[CheckId.VSX_CROSSMATCH]
     assert again.reason_code is ReasonCode.RATE_LIMITED  # cooling down: not sent
-    assert gaia_requests() == 3
+    assert len(sent) == count
 
 
 class ReadingSpy(SpyServices):

@@ -87,6 +87,8 @@ class ManifestResponse(Strict):
     retrieved_at_utc: datetime
     sha256: Sha256
     file: str
+    # The answering host (recorded since TP-57; older recordings have none).
+    host: str | None = None
     key: dict[str, Any]
 
 
@@ -142,7 +144,7 @@ def replay(case: RealCase, data_dir: Path) -> AuditReport:
             )
         response = by_file[source.file]
         entries[key_digest(response.key)] = CacheEntry(
-            body.decode("utf-8"), response.retrieved_at_utc
+            body.decode("utf-8"), response.retrieved_at_utc, response.host
         )
     clock = FakeClock()
     now = max(source.retrieved_at_utc for source in case.sources)

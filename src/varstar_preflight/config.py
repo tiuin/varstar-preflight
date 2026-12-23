@@ -44,21 +44,41 @@ MIN_COOLDOWN_AFTER_ERROR_S = 300.0
 MAX_DAILY_REQUEST_BUDGET = 500
 MAX_QUERY_RADIUS_ARCSEC = 600.0
 
-# Hosts each service may be queried at (TP-55, TP-56): the service's own
-# server and its well-known official mirrors, HTTPS only, each verified to
-# serve the same data in the same format. ``mirrors.<service>`` orders a
-# subset of these; nothing else is ever contacted. Adding a host is a SPEC
-# change, after checking it answers like the others.
+# The service each known host belongs to (SPEC 5). A service's traffic
+# limits (spacing, daily budget, cool-downs) cover all its hosts, whatever
+# data is asked of them.
+SERVICE_OF_HOST: dict[str, str] = {
+    "vizier.cfa.harvard.edu": "vizier",
+    "vizier.idia.ac.za": "vizier",
+    "vizier.cds.unistra.fr": "vizier",
+    "gea.esac.esa.int": "gaia",  # the ESA Gaia archive
+    "irsa.ipac.caltech.edu": "irsa",  # NASA/IPAC Infrared Science Archive
+    "ssp.imcce.fr": "skybot",
+}
+
+# Hosts each kind of data may be fetched from (TP-55, TP-56, TP-57), the
+# ``mirrors`` keys: each verified to serve the same data in the same format
+# (Gaia: the same values to well below what any check uses, SPEC 5). HTTPS
+# only. ``mirrors.<key>`` orders a subset of these; nothing else is ever
+# contacted. Adding a host is a SPEC change, after checking it answers like
+# the others.
 KNOWN_HOSTS: dict[str, tuple[str, ...]] = {
     # VizieR at CfA and at IDIA (each verified 2026-12-19 to serve B/vsx/vsx
-    # alike, and 2026-12-23 the known-variable catalogs), then at CDS. Only
-    # these three hosts are used.
+    # alike, and 2026-12-23 the known-variable catalogs), then at CDS.
     "vizier": (
         "vizier.cfa.harvard.edu",
         "vizier.idia.ac.za",
         "vizier.cds.unistra.fr",
     ),
-    "gaia": ("gea.esac.esa.int",),  # the ESA Gaia archive has no mirror
+    # Gaia DR3: VizieR's copy (I/355/gaiadr3) at CfA and IDIA, the ESA
+    # archive, then IRSA (each checked 2026-12-23, TP-57). Gaia DR4 is only
+    # at the ESA archive.
+    "gaia": (
+        "vizier.cfa.harvard.edu",
+        "vizier.idia.ac.za",
+        "gea.esac.esa.int",
+        "irsa.ipac.caltech.edu",
+    ),
     "skybot": ("ssp.imcce.fr",),  # no SkyBoT mirror is known
 }
 
@@ -93,13 +113,15 @@ class PerSource(FrozenConfigModel, Generic[T]):
 class PerService(FrozenConfigModel, Generic[T]):
     """One value per service; every service must be given.
 
-    A service is what answers queries at a set of hosts (``KNOWN_HOSTS``);
-    several sources may be read from one service (``Source.service``):
-    VizieR serves both VSX and the known-variable catalogs.
+    A service is what answers queries at a set of hosts (``SERVICE_OF_HOST``).
+    One service may serve several sources (VizieR serves VSX, the
+    known-variable catalogs and a copy of Gaia DR3), and one source may be
+    read from several services (Gaia: VizieR, the ESA archive, IRSA).
     """
 
     vizier: T
     gaia: T
+    irsa: T
     skybot: T
 
     def get(self, service: str) -> T:
@@ -108,6 +130,24 @@ class PerService(FrozenConfigModel, Generic[T]):
             raise KeyError(service)
         value: T = getattr(self, service)
         return value
+
+
+HostList = Annotated[tuple[str, ...], Field(min_length=1)]
+
+
+class Mirrors(FrozenConfigModel):
+    """The hosts to ask, in order, for each kind of data (``KNOWN_HOSTS``
+    keys, ``Source.hosts``)."""
+
+    vizier: HostList
+    gaia: HostList
+    skybot: HostList
+
+    def get(self, name: str) -> tuple[str, ...]:
+        if name not in type(self).model_fields:
+            raise KeyError(name)
+        hosts: tuple[str, ...] = getattr(self, name)
+        return hosts
 
 
 class PerSurvey(FrozenConfigModel, Generic[T]):
@@ -200,7 +240,7 @@ class Config(FrozenConfigModel):
     cooldown_after_rate_limit_s: PerService[Positive]
     cooldown_after_error_s: PerService[Positive]
     daily_request_budget: PerService[PositiveInt]
-    mirrors: PerService[Annotated[tuple[str, ...], Field(min_length=1)]]
+    mirrors: Mirrors
     allow_stale_offline: bool
     cache_coord_precision_deg: Positive
 
@@ -288,16 +328,16 @@ class Config(FrozenConfigModel):
             )
         for key, radius in radii.items():
             at_most(key, radius, MAX_QUERY_RADIUS_ARCSEC, '"')
-        for service in PerService.model_fields:
-            hosts = self.mirrors.get(service)
-            unknown = [host for host in hosts if host not in KNOWN_HOSTS[service]]
+        for name in Mirrors.model_fields:
+            hosts = self.mirrors.get(name)
+            unknown = [host for host in hosts if host not in KNOWN_HOSTS[name]]
             if unknown:
                 problems.append(
-                    f"mirrors.{service} has unknown host(s) {', '.join(unknown)}; "
-                    f"known: {', '.join(KNOWN_HOSTS[service])}"
+                    f"mirrors.{name} has unknown host(s) {', '.join(unknown)}; "
+                    f"known: {', '.join(KNOWN_HOSTS[name])}"
                 )
             if len(set(hosts)) != len(hosts):
-                problems.append(f"mirrors.{service} lists a host twice")
+                problems.append(f"mirrors.{name} lists a host twice")
         if problems:
             raise ValueError(
                 "configuration outside the service limits varstar-preflight "

@@ -11,11 +11,12 @@ raises for network trouble. Policy:
   ends the retries when it does not;
 - any other status (non-429 4xx, unfollowed 3xx) and an undecodable body are
   ``BAD_RESPONSE`` after one attempt;
-- consecutive requests through one client are at least
-  ``min_request_interval_s`` apart;
-- with a ``ServiceGuard`` (TP-52), every request must also be admitted by the
-  limits shared across processes (spacing, daily budget, cool-downs), and
-  every query that fails for good starts a cool-down for its service: a 429
+- consecutive requests through one client to one service are at least that
+  service's ``min_request_interval_s`` apart;
+- with ``ServiceGuard``s (TP-52), one per service the client's hosts belong
+  to (``config.SERVICE_OF_HOST``), every request must also be admitted by
+  its host's service limits shared across processes (spacing, daily budget,
+  cool-downs), and every query that fails for good starts a cool-down: a 429
   ``cooldown_after_rate_limit_s`` (or ``Retry-After`` if longer), anything
   else (other 4xx, 5xx, timeouts, unreachable, undecodable or, through
   ``fetch_first``, unparseable answers) ``cooldown_after_error_s``; cool-downs
@@ -55,7 +56,7 @@ from typing import IO, Literal, Protocol
 
 from varstar_preflight.adapters.cache import Fetched, FetchFailed, ResponseError
 from varstar_preflight.adapters.service_guard import ServiceGuard
-from varstar_preflight.config import KNOWN_HOSTS, Config
+from varstar_preflight.config import KNOWN_HOSTS, SERVICE_OF_HOST, Config
 from varstar_preflight.models import ReasonCode, Source
 from varstar_preflight.provenance import tool_version
 
@@ -214,15 +215,21 @@ def _lower_headers(items: Iterable[tuple[str, str]]) -> dict[str, str]:
 # --- Retry policy ------------------------------------------------------------
 
 
+def services_of(source: Source) -> frozenset[str]:
+    """The services a source's known hosts belong to (SPEC 5)."""
+    return frozenset(SERVICE_OF_HOST[host] for host in KNOWN_HOSTS[source.hosts])
+
+
 @dataclass(frozen=True)
 class RetrySettings:
-    """Per-source limits from config, and the spacing of its service (SPEC 5)."""
+    """Per-source limits from config, and the spacing of the services it may
+    reach, by service name (SPEC 5)."""
 
     timeout_s: float
     max_attempts: int
     backoff_base_s: float
     total_budget_s: float
-    min_request_interval_s: float
+    min_request_interval_s: Mapping[str, float]
 
     @classmethod
     def for_source(cls, config: Config, source: Source) -> RetrySettings:
@@ -232,7 +239,10 @@ class RetrySettings:
             max_attempts=config.max_attempts.get(name),
             backoff_base_s=config.backoff_base_s,
             total_budget_s=config.total_budget_s.get(name),
-            min_request_interval_s=config.min_request_interval_s.get(source.service),
+            min_request_interval_s={
+                service: config.min_request_interval_s.get(service)
+                for service in sorted(services_of(source))
+            },
         )
 
 
@@ -269,9 +279,10 @@ class PoliteClient:
     """Sends one source's requests under the SPEC 5 retry and spacing rules.
 
     Keep one instance per source for the life of the process: the spacing
-    between requests is tracked per instance. ``guard`` is required so no
-    caller forgets it; ``None`` is only for transports that reach no real
-    service (tests, recorded fixtures).
+    between requests is tracked per instance and service. ``guards`` (one
+    per service in ``services_of(source)``) is required so no caller forgets
+    it; ``None`` is only for transports that reach no real service (tests,
+    recorded fixtures).
     """
 
     def __init__(
@@ -282,13 +293,18 @@ class PoliteClient:
         *,
         clock: Callable[[], float],
         sleep: Callable[[float], None],
-        guard: ServiceGuard | None,
+        guards: Mapping[str, ServiceGuard] | None,
         version: str | None = None,
     ) -> None:
-        if guard is not None and guard.service != source.service:
-            raise ValueError("the guard belongs to another service")
+        if guards is not None:
+            if set(guards) != services_of(source):
+                raise ValueError(
+                    f"{source.value} needs guards for {sorted(services_of(source))}"
+                )
+            if any(guard.service != name for name, guard in guards.items()):
+                raise ValueError("a guard belongs to another service")
         self.source = source
-        self._guard = guard
+        self._guards = guards
         self.settings = settings
         self._transport = transport
         self._clock = clock
@@ -296,7 +312,10 @@ class PoliteClient:
         self._headers = {
             "User-Agent": user_agent(tool_version() if version is None else version)
         }
-        self._last_request_at: float | None = None
+        self._last_request_at: dict[str, float] = {}
+
+    def _guard(self, host: str) -> ServiceGuard | None:
+        return None if self._guards is None else self._guards[SERVICE_OF_HOST[host]]
 
     def fetch_first(
         self, requests: Sequence[HttpRequest], validate: Callable[[str], object]
@@ -332,7 +351,7 @@ class PoliteClient:
                     outcome = FetchFailed(ReasonCode.BAD_RESPONSE, reason, 0)
                     self._cool_down(host, outcome, None)
                 else:
-                    return Fetched(outcome.payload, attempts)
+                    return Fetched(outcome.payload, attempts, host)
             failures.append((host, outcome))
         if not failures:
             return FetchFailed(ReasonCode.TIMEOUT, _NO_TIME_LEFT, attempts)
@@ -348,11 +367,11 @@ class PoliteClient:
         )
 
     def _report_hint(self, hosts: Sequence[str]) -> str:
-        guard = self._guard
-        if guard is None:
-            return ""
-        now = guard.now_utc()
         for host in hosts:
+            guard = self._guard(host)
+            if guard is None:
+                continue
+            now = guard.now_utc()
             since = guard.failing_since(host)
             if since is not None and now - since >= REPORT_FAILING_HOST_AFTER:
                 return (
@@ -387,14 +406,16 @@ class PoliteClient:
         start = self._clock()
         attempts = 0
         last: _Failure | None = None
+        guard = self._guard(host)
+        service = SERVICE_OF_HOST[host]
         while True:
-            self._space_requests()
+            self._space_requests(service)
             remaining = budget - (self._clock() - start)
             if remaining <= 0:
                 logger.warning("%s: retry budget used up after %d", name, attempts)
                 break
-            if self._guard is not None:
-                refusal = self._guard.admit(host, max_wait_s=remaining)
+            if guard is not None:
+                refusal = guard.admit(host, max_wait_s=remaining)
                 if refusal is not None:
                     logger.warning("%s: %s", name, refusal)
                     if last is None:
@@ -404,7 +425,7 @@ class PoliteClient:
                 if remaining <= 0:
                     break
             attempts += 1
-            self._last_request_at = self._clock()
+            self._last_request_at[service] = self._clock()
             logger.debug(
                 "%s: attempt %d %s %s", name, attempts, request.method, request.url
             )
@@ -412,9 +433,9 @@ class PoliteClient:
                 request, min(settings.timeout_s, remaining), attempts
             )
             if isinstance(sent, Fetched):
-                if self._guard is not None:
-                    self._guard.record_success(host)
-                return sent
+                if guard is not None:
+                    guard.record_success(host)
+                return Fetched(sent.payload, sent.attempts, host)
             last = sent
             if not last.retryable:
                 break
@@ -482,7 +503,7 @@ class PoliteClient:
         self, host: str, failure: FetchFailed, retry_after: float | None
     ) -> None:
         """After a query that failed for good, rest that host (TP-52, TP-56)."""
-        guard = self._guard
+        guard = self._guard(host)
         if guard is None:
             return
         limits = guard.limits
@@ -492,12 +513,11 @@ class PoliteClient:
         else:
             guard.cool_down(host, limits.cooldown_after_error_s, failure.reason)
 
-    def _space_requests(self) -> None:
-        if self._last_request_at is None:
+    def _space_requests(self, service: str) -> None:
+        last = self._last_request_at.get(service)
+        if last is None:
             return
-        wait = self.settings.min_request_interval_s - (
-            self._clock() - self._last_request_at
-        )
+        wait = self.settings.min_request_interval_s[service] - (self._clock() - last)
         if wait > 0:
             self._sleep(wait)
 

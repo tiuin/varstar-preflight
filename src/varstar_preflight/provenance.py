@@ -15,12 +15,15 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, Strict
 
+from varstar_preflight.config import SERVICE_OF_HOST
 from varstar_preflight.models import (
     Citation,
     Finding,
     GaiaRelease,
     ParameterValue,
+    ServiceCredit,
     Source,
+    hosts_used,
     require_utc,
     sources_used,
 )
@@ -87,6 +90,17 @@ class ReleaseCitation(BaseModel):
     retrieved_from: tuple[str, ...] = Field(min_length=1, strict=False)
 
 
+class ServiceCreditText(BaseModel):
+    """A service's own credit text, as in ``citations.toml``."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    acknowledgment: str | None = Field(default=None, min_length=1)
+    references: tuple[str, ...] = Field(default=(), strict=False)
+    retrieved: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    retrieved_from: tuple[str, ...] = Field(min_length=1, strict=False)
+
+
 class Acknowledgment(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -102,6 +116,9 @@ class Acknowledgment(BaseModel):
     # Gaia only: a release whose papers differ from the default release's
     # (keyed by release name, e.g. "DR4"); the other fields stay shared.
     by_release: dict[Annotated[GaiaRelease, Strict(False)], ReleaseCitation] = {}
+    # Credit asked by a service that may serve this source's data (keyed by
+    # service, config.SERVICE_OF_HOST), added when it did (TP-57).
+    by_service: dict[str, ServiceCreditText] = {}
 
 
 def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
@@ -121,6 +138,9 @@ def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
     for source, ack in acknowledgments.items():
         if ack.by_release and source is not Source.GAIA:
             raise ValueError(f"{CITATIONS_RESOURCE}: only gaia has by_release")
+        unknown = set(ack.by_service) - set(SERVICE_OF_HOST.values())
+        if unknown:
+            raise ValueError(f"{CITATIONS_RESOURCE}: unknown services {unknown}")
     return MappingProxyType(acknowledgments)
 
 
@@ -131,13 +151,20 @@ def citations_for(
 ) -> tuple[Citation, ...]:
     """One citation per source whose data any finding used, sorted (SPEC 4).
 
-    Gaia's papers and origin follow ``gaia_release`` when it has its own.
+    Gaia's papers and origin follow ``gaia_release`` when it has its own. A
+    service named by the records (``served_by``) that asks for its own
+    credit (``by_service``) is added in ``via``.
     """
+    findings = list(findings)
     citations = []
     for source in sources_used(findings):
         ack = acknowledgments[source]
         release = ack.by_release.get(gaia_release) if source is Source.GAIA else None
         origin = ack if release is None else release
+        services = sorted(
+            {SERVICE_OF_HOST[host] for host in hosts_used(findings, source)}
+            & set(ack.by_service)
+        )
         citations.append(
             Citation(
                 source=source,
@@ -146,6 +173,12 @@ def citations_for(
                 terms=ack.terms,
                 retrieved=origin.retrieved,
                 retrieved_from=origin.retrieved_from,
+                via=tuple(
+                    ServiceCredit(
+                        service=service, **ack.by_service[service].model_dump()
+                    )
+                    for service in services
+                ),
             )
         )
     return tuple(citations)

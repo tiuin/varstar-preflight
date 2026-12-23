@@ -44,6 +44,8 @@ KNOWN = {
     "range_band": "V",
     "radius_arcsec": 15.0,
 }
+# Its Gaia DR3 source, as the ESA archive gave it on 2026-12-23.
+KNOWN_GAIA_DR3_ID = 667368034388042368
 OUTAGES = {ReasonCode.TIMEOUT, ReasonCode.RATE_LIMITED, ReasonCode.SERVER_ERROR}
 
 
@@ -129,3 +131,25 @@ def test_live_audit_with_gaia_dr4() -> None:
     assert releases == {"gaiadr4"}
     gaia = next(c for c in report.citations if c.source is Source.GAIA)
     assert any("Gaia Data Release 4" in ref for ref in gaia.references)
+
+
+@pytest.mark.parametrize("host", KNOWN_HOSTS["gaia"])
+def test_each_gaia_host_answers_alike(host: str, tmp_path: Path) -> None:
+    """Every Gaia DR3 host (TP-57: VizieR's copy, the ESA archive, IRSA)
+    finds the same target star with the same values, to the precision the
+    checks need."""
+    config = tmp_path / "only-this-host.toml"
+    config.write_text(f'[mirrors]\ngaia = ["{host}"]\n', encoding="utf-8")
+    report = audit(
+        KNOWN["ra"], KNOWN["dec"], radius_arcsec=15.0, offline=False, config=config
+    )
+    skip_if_unreachable(report, (CheckId.VSX_CROSSMATCH,))
+    vsx = finding(report, CheckId.VSX_CROSSMATCH)
+    assert vsx.reason_code is not ReasonCode.BAD_RESPONSE, f"{host}: {vsx.reason}"
+    assert report.input_summary.target.source_id == KNOWN_GAIA_DR3_ID, host
+    assert vsx.metrics["vsx_name"] == "NSVS 10078774"
+    releases = {
+        r.release_or_snapshot for r in vsx.provenance.sources if r.source is Source.GAIA
+    }
+    expected = "gaiadr3" if host == "gea.esac.esa.int" else f"gaiadr3 ({host})"
+    assert releases == {expected}

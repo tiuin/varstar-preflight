@@ -73,7 +73,7 @@ VERSION_PATTERN = re.compile(r"^#Title: .*\bVersion (\d{4}-\d{2}-\d{2})\b", re.M
 SERVER_PATTERN = re.compile(r"^#\s*VizieR Astronomical Server\s+(\S+)", re.M)
 
 
-def vsx_release(text: str) -> str:
+def vsx_release(text: str, host: str | None = None) -> str:
     """``vizier:B/vsx/vsx@<table version> (<mirror>)``, parts as given.
 
     VizieR mirrors may lag live VSX and each other, so reports name the

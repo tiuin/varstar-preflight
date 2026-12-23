@@ -1,0 +1,23 @@
+{
+  "description": "As clean_isolated, with Gaia DR3 answered by VizieR's copy (I/355/gaiadr3) at CfA instead of the ESA archive (TP-57).",
+  "files": {
+    "gaia.tsv": "fddb378029bc15a78fee809a494884a4310af9b439be52df2d52343716071621",
+    "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
+    "vsx.tsv": "54283a114086bfbc75b6505ced93f3d6359109365d620912ced40ebbef8ba193"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.tsv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "known_variables.tsv"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

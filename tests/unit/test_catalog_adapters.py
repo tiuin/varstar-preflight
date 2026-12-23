@@ -20,16 +20,17 @@ from tests.fakes import (
     client,
     ok,
     rows,
+    status,
     unavailable,
 )
 from varstar_preflight.adapters import gaia as gaia_module
 from varstar_preflight.adapters.cache import DiskCache, ResponseError
-from varstar_preflight.adapters.gaia import GaiaAdapter, parse_gaia_csv
+from varstar_preflight.adapters.gaia import GaiaAdapter, parse_gaia, parse_gaia_csv
 from varstar_preflight.adapters.http_client import (
     HttpResponse,
 )
 from varstar_preflight.adapters.vsx import VsxAdapter, parse_vsx_tsv
-from varstar_preflight.config import load_config
+from varstar_preflight.config import Config, load_config
 from varstar_preflight.models import (
     CacheStatus,
     GaiaRelease,
@@ -379,9 +380,126 @@ def test_gaia_too_many_rows_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None
 # --- Gaia adapter ------------------------------------------------------------
 
 
+def gaia_hosts(*hosts: str) -> Config:
+    """The default config with ``mirrors.gaia`` set to ``hosts``."""
+    mirrors = CONFIG.mirrors.model_copy(update={"gaia": hosts})
+    return CONFIG.model_copy(update={"mirrors": mirrors})
+
+
+ESA_ONLY = gaia_hosts("gea.esac.esa.int")
+
+# A synthetic VizieR I/355/gaiadr3 answer (invented values), in the layout
+# the CfA and IDIA mirrors send (checked 2026-12-23).
+VIZIER_GAIA_HEAD = (
+    "#\n#   VizieR Astronomical Server vizier.cfa.harvard.edu\n#\n"
+    "#Coosys\tH_2016.000:\tICRS\n"
+    "#Table\tI_355_gaiadr3:\n#Name: I/355/gaiadr3\n"
+    "#Column\tSource\t(I19)\tUnique source identifier\n"
+    "#Column\tRA_ICRS\t(F15.11)\tRight ascension (ICRS) at Ep=2016.0 (ra)\n"
+)
+VIZIER_GAIA_ROWS = (
+    "Source\tRA_ICRS\tDE_ICRS\tpmRA\tpmDE\tPlx\tGmag\n"
+    " \tdeg\tdeg\tmas/yr\tmas/yr\tmas\tmag\n"
+    "----\t----\t----\t----\t----\t----\t----\n"
+    "2\t123.45710000000\t+12.58240000000\t\t\t\t20.120000\n"
+    "1\t123.45678901234\t+12.58222123400\t-150.250\t40.500\t12.7500\t14.253100\n"
+)
+
+
+def test_gaia_hosts_are_asked_in_order_vizier_esa_irsa(tmp_path: Path) -> None:
+    """TP-57: VizieR's copy at CfA and IDIA, then ESA, then IRSA."""
+    polite, transport = client(
+        Source.GAIA, [status(503), status(503), status(503), ok(GAIA_HEADER)]
+    )
+    GaiaAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+        ONLINE, release=GaiaRelease.DR3, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+    )
+    assert [urlsplit(s.request.url).hostname for s in transport.sent] == [
+        "vizier.cfa.harvard.edu",
+        "vizier.idia.ac.za",
+        "gea.esac.esa.int",
+        "irsa.ipac.caltech.edu",
+    ]
+    irsa = dict(transport.sent[3].request.params)["QUERY"]
+    assert " FROM gaia_dr3_source " in irsa
+
+
+def test_gaia_from_vizier(tmp_path: Path) -> None:
+    polite, transport = client(Source.GAIA, [ok(VIZIER_GAIA_HEAD + VIZIER_GAIA_ROWS)])
+    result = rows(
+        GaiaAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+            ONLINE,
+            release=GaiaRelease.DR3,
+            ra_deg=123.4567891,
+            dec_deg=-12.5,
+            radius_arcsec=36.0,
+        )
+    )
+    request = transport.sent[0].request
+    assert request.url == "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
+    assert dict(request.params) == {
+        "-source": "I/355/gaiadr3",
+        "-c": "123.456789 -12.5",
+        "-c.rs": "36.0",
+        "-out": "Source,RA_ICRS,DE_ICRS,pmRA,pmDE,Plx,Gmag",
+        "-out.max": "20001",
+    }
+    assert [s.source_id for s in result.rows] == [1, 2]  # sorted by source ID
+    first, second = result.rows
+    assert first.ref_epoch_jyear == 2016.0
+    assert first.pmra_mas_yr == -150.25
+    assert second.pmra_mas_yr is None and second.parallax_mas is None
+    assert result.record.release_or_snapshot == "gaiadr3 (vizier.cfa.harvard.edu)"
+
+
+def test_gaia_release_names_any_host_but_esa(tmp_path: Path) -> None:
+    """A TAP answer does not name its host: the cache entry keeps it."""
+    polite, _ = client(Source.GAIA, [ok(GAIA_HEADER + GAIA_FIVE_PARAM)])
+    cache = DiskCache(tmp_path)
+    adapter = GaiaAdapter(cache, polite, gaia_hosts("irsa.ipac.caltech.edu"))
+    first = rows(
+        adapter.cone(
+            ONLINE, release=GaiaRelease.DR3, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+        )
+    )
+    assert first.record.release_or_snapshot == "gaiadr3 (irsa.ipac.caltech.edu)"
+    again = rows(
+        adapter.cone(
+            OFFLINE, release=GaiaRelease.DR3, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+        )
+    )
+    assert again.record.cache_status is CacheStatus.HIT
+    assert again.record.release_or_snapshot == "gaiadr3 (irsa.ipac.caltech.edu)"
+
+
+def test_gaia_vizier_answer_must_be_at_epoch_2016() -> None:
+    other_epoch = VIZIER_GAIA_HEAD.replace("Ep=2016.0", "Ep=2000.0")
+    with pytest.raises(ResponseError, match="Ep=2016.0"):
+        parse_gaia(other_epoch + VIZIER_GAIA_ROWS)
+    with pytest.raises(ResponseError, match="units"):
+        parse_gaia(VIZIER_GAIA_HEAD + VIZIER_GAIA_ROWS.replace("mas/yr", "arcsec/yr"))
+    assert parse_gaia(VIZIER_GAIA_HEAD) == ()  # an empty cone
+
+
+def test_gaia_dr4_asks_only_the_esa_archive(tmp_path: Path) -> None:
+    polite, transport = client(Source.GAIA, [ok(GAIA_HEADER)])
+    GaiaAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
+        ONLINE, release=GaiaRelease.DR4, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+    )
+    assert [urlsplit(s.request.url).hostname for s in transport.sent] == [
+        "gea.esac.esa.int"
+    ]
+    polite, _ = client(Source.GAIA, [])
+    adapter = GaiaAdapter(DiskCache(tmp_path), polite, gaia_hosts("vizier.idia.ac.za"))
+    with pytest.raises(ValueError, match="only by gea.esac.esa.int"):
+        adapter.cone(
+            ONLINE, release=GaiaRelease.DR4, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
+        )
+
+
 def test_gaia_request_and_record(tmp_path: Path) -> None:
     polite, transport = client(Source.GAIA, [ok(GAIA_HEADER + GAIA_FIVE_PARAM)])
-    adapter = GaiaAdapter(DiskCache(tmp_path), polite, CONFIG)
+    adapter = GaiaAdapter(DiskCache(tmp_path), polite, ESA_ONLY)
     result = rows(
         adapter.cone(
             ONLINE,
@@ -414,7 +532,7 @@ def test_gaia_request_and_record(tmp_path: Path) -> None:
 def test_gaia_dr4_queries_its_own_table(tmp_path: Path) -> None:
     """DR4 is experimental (TP-09) but queried like DR3, from gaiadr4."""
     polite, transport = client(Source.GAIA, [ok(GAIA_HEADER + GAIA_FIVE_PARAM)])
-    adapter = GaiaAdapter(DiskCache(tmp_path), polite, CONFIG)
+    adapter = GaiaAdapter(DiskCache(tmp_path), polite, ESA_ONLY)
     result = rows(
         adapter.cone(
             ONLINE, release=GaiaRelease.DR4, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0

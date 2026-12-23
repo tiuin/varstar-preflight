@@ -9,8 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from tests.fakes import NOW, default_findings, report
-from varstar_preflight.models import GaiaRelease, ParameterValue, Source
+from tests.fakes import NOW, default_findings, finding, record, report
+from varstar_preflight.models import (
+    CheckId,
+    Finding,
+    GaiaRelease,
+    ParameterValue,
+    Source,
+)
 from varstar_preflight.provenance import (
     canonical_parameters,
     citations_for,
@@ -87,7 +93,8 @@ def test_verified_acknowledgments_match_data_sources_doc() -> None:
         if ack.verified:
             assert ack.acknowledgment in doc, f"{source}: text not in DATA_SOURCES.md"
             release_refs = [r for e in ack.by_release.values() for r in e.references]
-            for reference in (*ack.references, *release_refs):
+            service_refs = [r for e in ack.by_service.values() for r in e.references]
+            for reference in (*ack.references, *release_refs, *service_refs):
                 assert reference in doc, (
                     f"{source}: {reference!r} not in DATA_SOURCES.md"
                 )
@@ -100,7 +107,10 @@ def test_citations_say_when_and_where_their_text_was_read() -> None:
     each page and gives the date (user request, 2026-12-23)."""
     doc = (ROOT / "DATA_SOURCES.md").read_text(encoding="utf-8")
     for source, ack in load_acknowledgments().items():
-        for entry in (ack, *ack.by_release.values()):
+        for credit in ack.by_service.values():
+            if credit.acknowledgment is not None:
+                assert credit.acknowledgment in " ".join(doc.split()), source
+        for entry in (ack, *ack.by_release.values(), *ack.by_service.values()):
             assert entry.retrieved in doc, f"{source}: {entry.retrieved} not in the doc"
             for origin in entry.retrieved_from:
                 assert origin in doc, f"{source}: {origin} not in DATA_SOURCES.md"
@@ -144,3 +154,35 @@ def test_report_time_is_injected_now() -> None:
     assert report(generated_at_utc=resolve_now(NOW)).generated_at_utc == datetime(
         2026, 12, 1, tzinfo=UTC
     )
+
+
+def gaia_from(*releases: str) -> list[Finding]:
+    """Findings whose Gaia data came with these release strings, one each."""
+    return [
+        finding(
+            CheckId.VSX_CROSSMATCH,
+            sources=(
+                record(Source.GAIA).model_copy(update={"release_or_snapshot": r}),
+            ),
+        )
+        for r in releases
+    ]
+
+
+def test_a_mirror_that_served_gaia_is_credited() -> None:
+    """TP-57: data from VizieR's copy cites CDS/VizieR and the dataset DOI;
+    from IRSA, IRSA's sentence and DOI; from the ESA archive, nothing more."""
+    acks = load_acknowledgments()
+    (esa,) = citations_for(gaia_from("gaiadr3"), acks, GaiaRelease.DR3)
+    assert esa.via == ()
+    (both,) = citations_for(
+        gaia_from("gaiadr3 (vizier.idia.ac.za)", "gaiadr3 (irsa.ipac.caltech.edu)"),
+        acks,
+        GaiaRelease.DR3,
+    )
+    assert [credit.service for credit in both.via] == ["irsa", "vizier"]
+    irsa, vizier = both.via
+    assert irsa.acknowledgment is not None and "NASA/IPAC" in irsa.acknowledgment
+    assert any("10.26131/IRSA544" in ref for ref in irsa.references)
+    assert vizier.acknowledgment is None
+    assert any("CDS/VizieR, catalogue I/355/gaiadr3" in r for r in vizier.references)

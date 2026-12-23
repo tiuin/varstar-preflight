@@ -30,6 +30,7 @@ from varstar_preflight.adapters.http_client import (
     RetrySettings,
     Transport,
     UrllibTransport,
+    services_of,
     system_monotonic,
     system_sleep,
 )
@@ -99,16 +100,19 @@ class CatalogServices:
         version: str | None = None,
     ) -> CatalogServices:
         def client(source: Source) -> PoliteClient:
-            guard = (
+            guards = (
                 None
                 if guard_dir is None
-                else ServiceGuard(
-                    guard_dir,
-                    source.service,
-                    GuardLimits.for_service(config, source.service),
-                    now=now,
-                    sleep=sleep,
-                )
+                else {
+                    service: ServiceGuard(
+                        guard_dir,
+                        service,
+                        GuardLimits.for_service(config, service),
+                        now=now,
+                        sleep=sleep,
+                    )
+                    for service in services_of(source)
+                }
             )
             return PoliteClient(
                 source,
@@ -116,7 +120,7 @@ class CatalogServices:
                 transport,
                 clock=clock,
                 sleep=sleep,
-                guard=guard,
+                guards=guards,
                 version=version,
             )
 

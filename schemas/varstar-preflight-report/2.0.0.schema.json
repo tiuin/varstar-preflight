@@ -312,6 +312,14 @@
           "minLength": 1,
           "title": "Terms",
           "type": "string"
+        },
+        "via": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ServiceCredit"
+          },
+          "title": "Via",
+          "type": "array"
         }
       },
       "required": [
@@ -565,6 +573,60 @@
       "title": "ReasonCode",
       "type": "string"
     },
+    "ServiceCredit": {
+      "additionalProperties": false,
+      "description": "Credit asked by a service that served a source's data on another\nprovider's behalf (TP-57: IRSA, or CDS/VizieR, for Gaia), SPEC 4.",
+      "properties": {
+        "acknowledgment": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acknowledgment"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "retrieved": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Retrieved",
+          "type": "string"
+        },
+        "retrieved_from": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Retrieved From",
+          "type": "array"
+        },
+        "service": {
+          "minLength": 1,
+          "title": "Service",
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "retrieved",
+        "retrieved_from"
+      ],
+      "title": "ServiceCredit",
+      "type": "object"
+    },
     "Severity": {
       "enum": [
         "PASS",
@@ -611,7 +673,7 @@
       "type": "object"
     },
     "Source": {
-      "description": "External data sources; values are the per-source config keys (SPEC 5).\n\nEach source is queried through one service (``service``): VSX and the\nknown-variable catalogs are both read from VizieR, so they share its\nhosts and traffic limits.",
+      "description": "External data sources; values are the per-source config keys (SPEC 5).\n\n``hosts`` names the list of hosts a source is read from (the\n``mirrors`` and ``config.KNOWN_HOSTS`` key): VSX and the known-variable\ncatalogs are both read from VizieR. Each host's service, with its own\ntraffic limits, is ``config.SERVICE_OF_HOST``.",
       "enum": [
         "vsx",
         "known_variables",

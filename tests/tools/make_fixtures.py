@@ -113,6 +113,7 @@ class Scene:
     sso: tuple[Sso, ...] | None = None  # None: no SkyBoT response
     fetched: dict[str, str] = field(default_factory=dict)  # source -> time
     gaia_ref_epoch: float = 2016.0  # DR3; DR4 is 2017.5
+    gaia_from_vizier: bool = False  # Gaia DR3 as VizieR's copy answers (TP-57)
 
     def at(self, east: float, north: float) -> tuple[float, float]:
         ra = self.ra + east / 3600.0 / math.cos(math.radians(self.dec))
@@ -133,6 +134,38 @@ def gaia_csv(scene: Scene, stars: tuple[Star, ...]) -> str:
         lines.append(
             f"{star.source_id},{ra:.11f},{dec:.11f},{scene.gaia_ref_epoch!r},"
             f"{pmra},{pmdec},{parallax},{g_mag}"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def gaia_vizier_tsv(scene: Scene, stars: tuple[Star, ...]) -> str:
+    """Gaia DR3 in the layout VizieR's I/355/gaiadr3 answers with (TP-57)."""
+    head = [
+        "#",
+        "#   VizieR Astronomical Server vizier.cfa.harvard.edu",
+        "#",
+        "#Coosys\tH_2016.000:\tICRS",
+        "#Table\tI_355_gaiadr3:",
+        "#Name: I/355/gaiadr3",
+        "#Column\tRA_ICRS\t(F15.11)\tRight ascension (ICRS) at Ep=2016.0 (ra)",
+        "Source\tRA_ICRS\tDE_ICRS\tpmRA\tpmDE\tPlx\tGmag",
+        " \tdeg\tdeg\tmas/yr\tmas/yr\tmas\tmag",
+        "-------------------\t---------------\t---------------"
+        "\t---------\t---------\t---------\t---------",
+    ]
+    lines = list(head)
+    for star in stars:
+        ra, dec = scene.at(star.east, star.north)
+        pmra, pmdec = (
+            ("", "") if star.pm is None else (f"{star.pm[0]:.3f}", f"{star.pm[1]:.3f}")
+        )
+        parallax = (
+            "" if star.pm is None or star.parallax is None else f"{star.parallax:.4f}"
+        )
+        g_mag = "" if star.g_mag is None else f"{star.g_mag:.6f}"
+        lines.append(
+            f"{star.source_id}\t{ra:.11f}\t{dec:+.11f}\t{pmra}\t{pmdec}"
+            f"\t{parallax}\t{g_mag}"
         )
     return "\n".join(lines) + "\n"
 
@@ -334,6 +367,26 @@ SCENES = (
         vsx=(),
         fetched={"gaia": RECENT, "vsx": RECENT},
         gaia_ref_epoch=2017.5,
+    ),
+    Scene(
+        name="clean_isolated_vizier_gaia",
+        description=(
+            "As clean_isolated, with Gaia DR3 answered by VizieR's copy "
+            "(I/355/gaiadr3) at CfA instead of the ESA archive (TP-57)."
+        ),
+        ra=95.75,
+        dec=41.5,
+        gaia=(
+            Star(1031, 0.0, 0.0, g_mag=13.8, pm=(2.5, -1.5)),
+            Star(1032, -35.0, 20.0, g_mag=17.9),
+        ),
+        vsx=(
+            Entry(
+                900031, "TEST J062302.6+413050", 0.0, 50.0, var_type="EA", period=2.4413
+            ),
+        ),
+        fetched={"gaia": RECENT, "vsx": RECENT},
+        gaia_from_vizier=True,
     ),
     Scene(
         name="clean_isolated_stale_vsx",
@@ -615,9 +668,14 @@ def bundle_files(scene: Scene) -> dict[str, str]:
     files: dict[str, str] = {}
     responses: dict[str, dict[str, str]] = {}
     if scene.gaia is not None:
-        files["gaia.csv"] = gaia_csv(scene, scene.gaia)
+        gaia_file = "gaia.tsv" if scene.gaia_from_vizier else "gaia.csv"
+        files[gaia_file] = (
+            gaia_vizier_tsv(scene, scene.gaia)
+            if scene.gaia_from_vizier
+            else gaia_csv(scene, scene.gaia)
+        )
         responses["gaia"] = {
-            "file": "gaia.csv",
+            "file": gaia_file,
             "fetched_at_utc": scene.fetched["gaia"],
         }
     if scene.vsx is not None:

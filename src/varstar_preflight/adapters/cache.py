@@ -100,6 +100,9 @@ class CacheKey:
 class CacheEntry:
     payload: str
     fetched_at_utc: datetime
+    # The host that answered, when known (TP-57: Gaia answers from different
+    # hosts look alike). Entries written before it was recorded have none.
+    host: str | None = None
 
 
 class DiskCache:
@@ -129,22 +132,28 @@ class DiskCache:
             if not isinstance(payload, str):
                 raise TypeError("payload is not text")
             fetched_at = require_utc(datetime.fromisoformat(data["fetched_at_utc"]))
+            host = data.get("host")
+            if host is not None and not isinstance(host, str):
+                raise TypeError("host is not text")
         except (ValueError, TypeError, KeyError) as exc:
             logger.warning("ignoring invalid cache entry %s: %s", path, exc)
             return None
-        return CacheEntry(payload=payload, fetched_at_utc=fetched_at)
+        return CacheEntry(payload=payload, fetched_at_utc=fetched_at, host=host)
 
     def write(self, key: CacheKey, entry: CacheEntry) -> None:
         """Store ``entry`` atomically. Raises ``OSError`` on failure."""
         path = self.path_for(key)
         path.parent.mkdir(parents=True, exist_ok=True)
+        data: dict[str, object] = {
+            "format": ENTRY_FORMAT,
+            "key": key.as_json(),
+            "fetched_at_utc": require_utc(entry.fetched_at_utc).isoformat(),
+            "payload": entry.payload,
+        }
+        if entry.host is not None:
+            data["host"] = entry.host
         text = json.dumps(
-            {
-                "format": ENTRY_FORMAT,
-                "key": key.as_json(),
-                "fetched_at_utc": require_utc(entry.fetched_at_utc).isoformat(),
-                "payload": entry.payload,
-            },
+            data,
             sort_keys=True,
             indent=2,
             ensure_ascii=False,
@@ -188,10 +197,12 @@ class CachePolicy:
 
 @dataclass(frozen=True)
 class Fetched:
-    """A response body obtained after ``attempts`` tries."""
+    """A response body obtained after ``attempts`` tries, and the host that
+    sent it (``None`` where no real host answered, e.g. in tests)."""
 
     payload: str
     attempts: int
+    host: str | None = None
 
 
 @dataclass(frozen=True)
@@ -214,7 +225,7 @@ def cached_query(
     policy: CachePolicy,
     fetch: Callable[[], Fetched | FetchFailed],
     parse: Callable[[str], tuple[RowT, ...]],
-    release_of: Callable[[str], str] | None = None,
+    release_of: Callable[[str, str | None], str] | None = None,
 ) -> CatalogResult[RowT] | Unavailable:
     """Serve ``key`` from the cache or by fetching, per SPEC 5.
 
@@ -230,8 +241,9 @@ def cached_query(
     ``query_timestamp_utc`` is when its data was fetched.
 
     ``release_of`` reads the release a payload came from (e.g. a mirror's
-    table version) for ``release_or_snapshot``; without it, or for records
-    with no data, the key's release is used.
+    table version), given the payload and the host that sent it if known,
+    for ``release_or_snapshot``; without it, or for records with no data,
+    the key's release is used.
     """
     entry = cache.read(key)
     cached_rows: tuple[RowT, ...] = ()
@@ -248,8 +260,9 @@ def cached_query(
         at: datetime,
         attempts: int,
         payload: str,
+        host: str | None,
     ) -> CatalogResult[RowT]:
-        release = key.release if release_of is None else release_of(payload)
+        release = key.release if release_of is None else release_of(payload, host)
         return CatalogResult(
             rows=rows, record=_record(key, status, at, attempts, release)
         )
@@ -263,7 +276,12 @@ def cached_query(
 
     if entry is not None and context.now - entry.fetched_at_utc <= policy.ttl:
         return result(
-            cached_rows, CacheStatus.HIT, entry.fetched_at_utc, 0, entry.payload
+            cached_rows,
+            CacheStatus.HIT,
+            entry.fetched_at_utc,
+            0,
+            entry.payload,
+            entry.host,
         )
 
     if context.offline:
@@ -286,6 +304,7 @@ def cached_query(
             entry.fetched_at_utc,
             0,
             entry.payload,
+            entry.host,
         )
 
     outcome = fetch()
@@ -302,7 +321,7 @@ def cached_query(
 
         else:
             try:
-                cache.write(key, CacheEntry(outcome.payload, context.now))
+                cache.write(key, CacheEntry(outcome.payload, context.now, outcome.host))
             except OSError as exc:
                 logger.warning("could not write cache entry: %s", exc)
             return result(
@@ -311,6 +330,7 @@ def cached_query(
                 context.now,
                 outcome.attempts,
                 outcome.payload,
+                outcome.host,
             )
 
     if entry is not None:
@@ -325,6 +345,7 @@ def cached_query(
             entry.fetched_at_utc,
             outcome.attempts,
             entry.payload,
+            entry.host,
         )
     return unavailable(outcome.reason_code, outcome.reason, outcome.attempts)
 

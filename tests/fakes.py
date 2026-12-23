@@ -24,7 +24,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
-from tests.tools import record_fixture
 from varstar_preflight.adapters.gaia import gaia_release_id
 from varstar_preflight.adapters.http_client import (
     HttpRequest,
@@ -38,7 +37,7 @@ from varstar_preflight.adapters.known_variables import (
 from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
 from varstar_preflight.adapters.skybot import SKYBOT_SERVICE
 from varstar_preflight.adapters.vsx import VSX_CATALOG
-from varstar_preflight.config import Config, load_config
+from varstar_preflight.config import Config, PerService, load_config
 from varstar_preflight.models import (
     AuditInput,
     AuditReport,
@@ -221,7 +220,14 @@ def status(code: int, headers: Mapping[str, str] | None = None) -> HttpResponse:
     return HttpResponse(code, headers or {}, b"")
 
 
-REQUEST = HttpRequest("GET", "https://tap.example.invalid/sync", (("q", "1"),))
+REQUEST = HttpRequest(
+    "GET", "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv", (("q", "1"),)
+)
+
+
+def every_service(seconds: float) -> dict[str, float]:
+    """``RetrySettings.min_request_interval_s`` for every service."""
+    return dict.fromkeys(PerService.model_fields, seconds)
 
 
 # --- Catalog adapters ----------------------------------------------------------
@@ -251,7 +257,7 @@ def client(source: Source, steps: list[Step]) -> tuple[PoliteClient, ScriptedTra
         transport,
         clock=clock,
         sleep=clock.sleep,
-        guard=None,
+        guards=None,
         version="0.0.0",
     )
     return polite, transport
@@ -421,9 +427,12 @@ class BundleTransport:
     ) -> HttpResponse:
         self.requests.append(request)
         host = request.url.split("/")[2]
-        source = record_fixture.HOST_SERVICE[host]
-        if source == "vizier":  # VSX or the known-variable catalogs
-            tables = dict(request.params).get("-source")
+        tables = dict(request.params).get("-source")
+        if host == "ssp.imcce.fr":
+            source = "skybot"
+        elif tables is None or tables.startswith("I/355/"):
+            source = "gaia"  # the ESA archive or IRSA, or VizieR's Gaia copy
+        else:  # VSX or the known-variable catalogs, on VizieR
             source = "vsx" if tables == "B/vsx/vsx" else "known_variables"
         body = (BUNDLE / FILES[source]).read_bytes()
         return HttpResponse(200 if body else 204, {}, body)

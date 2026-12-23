@@ -10,6 +10,7 @@ Leaf module: imports nothing else from ``varstar_preflight``.
 from __future__ import annotations
 
 import json
+import re
 import warnings
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
@@ -364,9 +365,10 @@ class ReasonCode(StrEnum):
 class Source(StrEnum):
     """External data sources; values are the per-source config keys (SPEC 5).
 
-    Each source is queried through one service (``service``): VSX and the
-    known-variable catalogs are both read from VizieR, so they share its
-    hosts and traffic limits.
+    ``hosts`` names the list of hosts a source is read from (the
+    ``mirrors`` and ``config.KNOWN_HOSTS`` key): VSX and the known-variable
+    catalogs are both read from VizieR. Each host's service, with its own
+    traffic limits, is ``config.SERVICE_OF_HOST``.
     """
 
     VSX = "vsx"
@@ -375,12 +377,12 @@ class Source(StrEnum):
     SKYBOT = "skybot"
 
     @property
-    def service(self) -> str:
-        """The service's name: its key in the per-service config tables."""
-        return _SERVICE.get(self, self.value)
+    def hosts(self) -> str:
+        """The ``mirrors`` key of the hosts this source is read from."""
+        return _HOSTS.get(self, self.value)
 
 
-_SERVICE = {Source.VSX: "vizier", Source.KNOWN_VARIABLES: "vizier"}
+_HOSTS = {Source.VSX: "vizier", Source.KNOWN_VARIABLES: "vizier"}
 
 
 class CacheStatus(StrEnum):
@@ -581,6 +583,41 @@ def sources_used(findings: Iterable[Finding]) -> list[Source]:
     )
 
 
+_SERVED_BY = re.compile(r" \(([a-z0-9.-]+)\)$")
+
+
+def served_by(release_or_snapshot: str) -> str | None:
+    """The host a release string names, e.g. ``gaiadr3 (vizier.cfa.harvard.edu)``
+    -> ``vizier.cfa.harvard.edu``; ``None`` when it names none (SPEC 5)."""
+    match = _SERVED_BY.search(release_or_snapshot)
+    return None if match is None else match.group(1)
+
+
+def hosts_used(findings: Iterable[Finding], source: Source) -> list[str]:
+    """Hosts named by records that carry ``source`` data, sorted."""
+    return sorted(
+        {
+            host
+            for finding in findings
+            for record in finding.provenance.sources
+            if record.source is source and record.cache_status is not CacheStatus.MISS
+            for host in [served_by(record.release_or_snapshot)]
+            if host is not None
+        }
+    )
+
+
+class ServiceCredit(FrozenModel):
+    """Credit asked by a service that served a source's data on another
+    provider's behalf (TP-57: IRSA, or CDS/VizieR, for Gaia), SPEC 4."""
+
+    service: NonEmptyStr
+    acknowledgment: NonEmptyStr | None = None
+    references: tuple[NonEmptyStr, ...] = ()
+    retrieved: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+    retrieved_from: Annotated[tuple[NonEmptyStr, ...], Field(min_length=1)]
+
+
 class Citation(FrozenModel):
     """What a user publishing results must credit for one source (SPEC 4)."""
 
@@ -594,6 +631,9 @@ class Citation(FrozenModel):
     # pages or catalog records it was copied from.
     retrieved: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
     retrieved_from: Annotated[tuple[NonEmptyStr, ...], Field(min_length=1)]
+    # Credit for the services that served this source's data, when they ask
+    # for their own (sorted by service).
+    via: tuple[ServiceCredit, ...] = ()
 
 
 # A check that cannot trust its target position can never PASS (SPEC 3.2).

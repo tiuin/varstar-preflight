@@ -13,7 +13,8 @@
         "https://www.cosmos.esa.int/web/gaia-users/license"
       ],
       "source": "gaia",
-      "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
+      "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms.",
+      "via": []
     },
     {
       "acknowledgment": "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.",
@@ -41,7 +42,8 @@
         "https://cds.unistra.fr/legals/"
       ],
       "source": "known_variables",
-      "terms": "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR."
+      "terms": "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR.",
+      "via": []
     },
     {
       "acknowledgment": "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA.",
@@ -57,10 +59,11 @@
         "VizieR's metadata for B/vsx"
       ],
       "source": "vsx",
-      "terms": "VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only."
+      "terms": "VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only.",
+      "via": []
     }
   ],
-  "config_hash": "98914a19af8c5d63bc528ed9068d71f2b184f2ec48c158a0c31b53835d7e08a6",
+  "config_hash": "0dda0d521d8f2a2d089303bf930b194e3e2e55d4b22c6cc7eab85d1d962330f9",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {

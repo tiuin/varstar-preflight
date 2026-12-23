@@ -165,7 +165,8 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_false",
         dest="offline",
         default=None,
-        help="query Gaia, VizieR (VSX) and SkyBoT for data not in the cache, "
+        help="query VizieR, the ESA Gaia archive or IRSA, and SkyBoT for data "
+        "not in the cache, "
         "within the per-service limits (request spacing, daily budget); "
         "needed on every run that may query, and shows the data terms each "
         "time; without it only cached data is used",

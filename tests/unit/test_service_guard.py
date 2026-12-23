@@ -24,6 +24,7 @@ from tests.fakes import (
     FakeClock,
     ScriptedTransport,
     Step,
+    every_service,
     ok,
     status,
 )
@@ -40,7 +41,7 @@ from varstar_preflight.adapters.vsx import VsxAdapter
 from varstar_preflight.models import CatalogResult, ReasonCode, Source, Unavailable
 
 START = datetime(2026, 12, 19, 23, 50, tzinfo=UTC)
-HOST = "tap.example.invalid"  # the host of REQUEST
+HOST = "vizier.cfa.harvard.edu"  # the host of REQUEST
 LIMITS = GuardLimits(
     min_request_interval_s=15.0,
     daily_request_budget=3,
@@ -52,7 +53,7 @@ SETTINGS = RetrySettings(
     max_attempts=3,
     backoff_base_s=5.0,
     total_budget_s=120.0,
-    min_request_interval_s=15.0,
+    min_request_interval_s=every_service(15.0),
 )
 
 
@@ -225,7 +226,7 @@ def guarded(
         transport,
         clock=clock,
         sleep=clock.sleep,
-        guard=guard(root, clock),
+        guards={"vizier": guard(root, clock)},
         version="9.9.9",
     )
     return client, transport, clock
@@ -305,7 +306,8 @@ def test_unparseable_answer_starts_the_error_cool_down(tmp_path: Path) -> None:
 
 # --- Mirrors (TP-56) ---------------------------------------------------------
 
-MIRROR = HttpRequest("GET", "https://mirror.example.invalid/sync", (("q", "1"),))
+MIRROR_HOST = "vizier.idia.ac.za"
+MIRROR = HttpRequest("GET", f"https://{MIRROR_HOST}/viz-bin/asu-tsv", (("q", "1"),))
 
 
 def accept(text: str) -> None:
@@ -321,14 +323,14 @@ def test_a_cooling_host_is_skipped_without_a_request(tmp_path: Path) -> None:
     guard(tmp_path, clock).cool_down(HOST, 600.0, "it answered HTTP 503")
     outcome = client.fetch_first([REQUEST, MIRROR], accept)
     assert isinstance(outcome, Fetched)
-    assert hosts_sent(transport) == ["mirror.example.invalid"]
+    assert hosts_sent(transport) == [MIRROR_HOST]
 
 
 def test_a_failed_host_hands_over_to_the_next(tmp_path: Path) -> None:
     client, transport, _ = guarded(tmp_path, [status(503), ok()])
     outcome = client.fetch_first([REQUEST, MIRROR], accept)
     assert isinstance(outcome, Fetched) and outcome.attempts == 2
-    assert hosts_sent(transport) == [HOST, "mirror.example.invalid"]
+    assert hosts_sent(transport) == [HOST, MIRROR_HOST]
     assert set(state(tmp_path)["cooldowns"]) == {HOST}  # only the failed host
 
 
@@ -356,20 +358,54 @@ def test_every_host_failing_names_each_one(tmp_path: Path) -> None:
     client, _, _ = guarded(tmp_path, [status(404), status(404)])
     reason = failed(client.fetch_first([REQUEST, MIRROR], accept)).reason
     assert f"{HOST}: vsx answered HTTP 404" in reason
-    assert "mirror.example.invalid: vsx answered HTTP 404" in reason
+    assert f"{MIRROR_HOST}: vsx answered HTTP 404" in reason
 
 
-def test_guard_must_match_the_service(tmp_path: Path) -> None:
+def test_guards_must_match_the_services(tmp_path: Path) -> None:
     clock = FakeClock()
-    with pytest.raises(ValueError, match="another service"):
+    with pytest.raises(ValueError, match="needs guards for"):
         PoliteClient(
             Source.GAIA,
             SETTINGS,
             ScriptedTransport(clock, []),
             clock=clock,
             sleep=clock.sleep,
-            guard=guard(tmp_path, clock, "vizier"),
+            guards={"vizier": guard(tmp_path, clock)},
         )
+    with pytest.raises(ValueError, match="another service"):
+        PoliteClient(
+            Source.VSX,
+            SETTINGS,
+            ScriptedTransport(clock, []),
+            clock=clock,
+            sleep=clock.sleep,
+            guards={"vizier": guard(tmp_path, clock, "gaia")},
+        )
+
+
+def test_each_host_counts_against_its_own_service(tmp_path: Path) -> None:
+    """Gaia is read from VizieR, the ESA archive and IRSA (TP-57): a request
+    to each host uses that host's service limits (SPEC 5)."""
+    clock = FakeClock()
+    transport = ScriptedTransport(clock, [status(503), ok()])
+    client = PoliteClient(
+        Source.GAIA,
+        SETTINGS,
+        transport,
+        clock=clock,
+        sleep=clock.sleep,
+        guards={
+            name: guard(tmp_path, clock, name) for name in ("vizier", "gaia", "irsa")
+        },
+        version="9.9.9",
+    )
+    esa = HttpRequest("POST", "https://gea.esac.esa.int/tap-server/tap/sync", ())
+    outcome = client.fetch_first([REQUEST, esa], accept)
+    assert isinstance(outcome, Fetched)
+    assert outcome.host == "gea.esac.esa.int"
+    assert state(tmp_path, "vizier")["requests"] == 1
+    assert state(tmp_path, "gaia")["requests"] == 1
+    assert HOST in state(tmp_path, "vizier")["cooldowns"]
 
 
 def test_sources_on_one_service_share_its_slot(tmp_path: Path) -> None:
@@ -384,7 +420,7 @@ def test_sources_on_one_service_share_its_slot(tmp_path: Path) -> None:
             transport,
             clock=clock,
             sleep=clock.sleep,
-            guard=guard(tmp_path, clock),
+            guards={"vizier": guard(tmp_path, clock)},
             version="9.9.9",
         )
         for source in (Source.VSX, Source.KNOWN_VARIABLES)

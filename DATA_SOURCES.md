@@ -20,7 +20,7 @@ varstar-preflight's code is licensed under Apache-2.0. The catalogs and services
 
 This repository contains no data from these sources. Tests use synthetic data; real-object test cases are stored outside the repository and referenced only by query URL and checksum (see `TESTING.md` §5).
 
-Entries are filled only from each provider's own pages, with the page linked and the date checked. Anything not confirmed that way is marked **to be confirmed** (TP-03). Reports include the acknowledgments in their `citations` field (`SPEC.md` §4). Each source below also has an **In brief** line: this project's one-sentence summary of the provider's terms, shown in the terminal summary and at the start of every `--online` run. It is a pointer, not legal advice: the provider's own pages govern.
+Entries are filled only from each provider's own pages, with the page linked and the date checked. Anything not confirmed that way is marked "to be confirmed" in bold (TP-03) and blocks a release: `python -m tests.tools.release_check` lists every such entry, every unverified citation and any draft requirements profile. Reports include the acknowledgments in their `citations` field (`SPEC.md` §4). Each source below also has an **In brief** line: this project's one-sentence summary of the provider's terms, shown in the terminal summary and at the start of every `--online` run. It is a pointer, not legal advice: the provider's own pages govern.
 
 ## Gaia DR3 (DR4 once enabled) — ESA / Gaia DPAC
 

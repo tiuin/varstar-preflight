@@ -422,7 +422,7 @@ def load_config(override: Path | None = None) -> Config:
 # --- Requirements profiles (SPEC 3.2 #5, TP-50) ----------------------------
 
 PROFILES_PACKAGE_DIR = "profiles"
-DEFAULT_REQUIREMENTS_PROFILE = "requirements-2026-12-19-draft"
+DEFAULT_REQUIREMENTS_PROFILE = "requirements-2026-12-19"
 # Version of the profile file *format* (semver; SPEC 4 rules). Its JSON Schema
 # is schemas/varstar-preflight-profile/<version>.schema.json (TP-50).
 # 1.1.0 (TP-48): optional `survey_references`.

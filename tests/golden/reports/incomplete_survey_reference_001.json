@@ -234,7 +234,7 @@
         "sources": [],
         "thresholds": {
           "min_lightcurve_points": 30,
-          "requirements_profile": "requirements-2026-12-19-draft"
+          "requirements_profile": "requirements-2026-12-19"
         }
       },
       "reason": "missing survey_reference; the references lack what ATLAS asks publications using its data to cite: Heinze et al. 2018 (2018AJ....156..241H) (https://fallingstar-data.com/forcedphot/); not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",

@@ -192,7 +192,7 @@
         "sources": [],
         "thresholds": {
           "min_lightcurve_points": 30,
-          "requirements_profile": "requirements-2026-12-19-draft"
+          "requirements_profile": "requirements-2026-12-19"
         }
       },
       "reason": "missing ephemeris_epoch_hjd_utc, magnitude_range, period_days, variability_type; give the magnitude range as max_mag, min_mag and range_band, or as mean_mag, mean_band, amplitude_mag and amplitude_band; not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",

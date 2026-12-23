@@ -22,7 +22,11 @@ PROFILES = resources.files("varstar_preflight").joinpath("profiles")
 
 # SHA-256 of every reviewed (released) profile. Released profiles never
 # change: a new reading of the guidelines is a new file and a new entry.
-RELEASED_PROFILE_SHA256: dict[str, str] = {}
+RELEASED_PROFILE_SHA256: dict[str, str] = {
+    "requirements-2026-12-19": (
+        "df554b1d30e1765f85fcefae07ad07d28ce873e032a249299cbfa77c41e59ef5"
+    ),
+}
 
 
 def profile_ids() -> list[str]:

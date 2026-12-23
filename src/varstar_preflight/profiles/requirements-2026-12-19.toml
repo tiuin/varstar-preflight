@@ -22,13 +22,13 @@
 # not VSX fields and are never required.
 #
 # Released profiles are never edited: a new reading is a new file with a new
-# id. While `status = "draft"` (id ends in `-draft`) it may change in place;
-# the maintainer reviews it against the pages under TP-03.
+# id. This reading of the pages read on 2026-12-19 was reviewed by the
+# maintainer on 2026-12-23 (TP-03), which dropped its `-draft` suffix.
 
 # File format version (schemas/varstar-preflight-profile/<version>.schema.json).
 format_version = "1.1.0"
-id = "requirements-2026-12-19-draft"
-status = "draft"
+id = "requirements-2026-12-19"
+status = "reviewed"
 
 [[sources]]
 name = "VSX submission guidelines"

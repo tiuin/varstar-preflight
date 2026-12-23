@@ -360,7 +360,7 @@
         "sources": [],
         "thresholds": {
           "min_lightcurve_points": 30,
-          "requirements_profile": "requirements-2026-12-19-draft"
+          "requirements_profile": "requirements-2026-12-19"
         }
       },
       "reason": "not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",

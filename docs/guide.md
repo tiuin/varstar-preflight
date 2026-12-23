@@ -16,7 +16,7 @@ varstar-preflight checks one candidate variable star before you submit it to [VS
   - the measured values (`metrics`);
   - its **provenance**: which catalog data it used and which thresholds applied.
 - **Report:** the result of one audit: one finding per check, an overall verdict, a copy of your input, and the credits the data providers ask for (`citations`). The terminal shows a summary; `--json report.json` saves the full report.
-- **Requirements profile:** the list of fields a VSX submission must include. The `COMPLETENESS` check compares your input with it. VSX publishes no versioned list, so the profile is this project's own reading of the VSX guidelines, named by date (for example `requirements-2026-12-19-draft`).
+- **Requirements profile:** the list of fields a VSX submission must include. The `COMPLETENESS` check compares your input with it. VSX publishes no versioned list, so the profile is this project's own reading of the VSX guidelines, named by date (for example `requirements-2026-12-19`).
 - **Cache:** every answer from a catalog is saved on your machine. Runs are offline unless you pass `--online`, and offline runs use only the cache (see the README's [Offline use and the cache](../README.md#offline-use-and-the-cache)).
 
 ### Verdicts

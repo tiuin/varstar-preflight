@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "varstar-preflight"
-version = "0.1.0.dev0"
+version = "1.0.0"
 description = "Pre-submission linter for the AAVSO Variable Star Index (VSX)"
 readme = "README.md"
 license = "Apache-2.0"

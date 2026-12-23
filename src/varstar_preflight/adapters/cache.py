@@ -225,7 +225,8 @@ def cached_query(
     policy: CachePolicy,
     fetch: Callable[[], Fetched | FetchFailed],
     parse: Callable[[str], tuple[RowT, ...]],
-    release_of: Callable[[str, str | None], str] | None = None,
+    release_of: Callable[[str], str] | None = None,
+    host_of: Callable[[str], str | None] | None = None,
 ) -> CatalogResult[RowT] | Unavailable:
     """Serve ``key`` from the cache or by fetching, per SPEC 5.
 
@@ -241,9 +242,10 @@ def cached_query(
     ``query_timestamp_utc`` is when its data was fetched.
 
     ``release_of`` reads the release a payload came from (e.g. a mirror's
-    table version), given the payload and the host that sent it if known,
-    for ``release_or_snapshot``; without it, or for records with no data,
-    the key's release is used.
+    table version) for ``release_or_snapshot``; without it, or for records
+    with no data, the key's release is used. A record's ``host`` is the host
+    that sent the data: as fetched or stored with the cache entry, else as
+    ``host_of`` reads it from the payload (VizieR names itself).
     """
     entry = cache.read(key)
     cached_rows: tuple[RowT, ...] = ()
@@ -262,16 +264,18 @@ def cached_query(
         payload: str,
         host: str | None,
     ) -> CatalogResult[RowT]:
-        release = key.release if release_of is None else release_of(payload, host)
+        release = key.release if release_of is None else release_of(payload)
+        if host is None and host_of is not None:
+            host = host_of(payload)
         return CatalogResult(
-            rows=rows, record=_record(key, status, at, attempts, release)
+            rows=rows, record=_record(key, status, at, attempts, release, host)
         )
 
     def unavailable(code: ReasonCode, reason: str, attempts: int) -> Unavailable:
         return Unavailable(
             reason_code=code,
             reason=reason,
-            record=_record(key, CacheStatus.MISS, None, attempts, key.release),
+            record=_record(key, CacheStatus.MISS, None, attempts, key.release, None),
         )
 
     if entry is not None and context.now - entry.fetched_at_utc <= policy.ttl:
@@ -356,10 +360,12 @@ def _record(
     at: datetime | None,
     attempts: int,
     release: str,
+    host: str | None,
 ) -> SourceRecord:
     return SourceRecord(
         source=key.source,
         release_or_snapshot=release,
+        host=host,
         query_timestamp_utc=at,
         cache_status=status,
         attempts=attempts,

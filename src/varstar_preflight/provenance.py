@@ -152,8 +152,8 @@ def citations_for(
     """One citation per source whose data any finding used, sorted (SPEC 4).
 
     Gaia's papers and origin follow ``gaia_release`` when it has its own. A
-    service named by the records (``served_by``) that asks for its own
-    credit (``by_service``) is added in ``via``.
+    service whose host sent the data (``SourceRecord.host``) and that asks
+    for its own credit (``by_service``) is added in ``via``.
     """
     findings = list(findings)
     citations = []

@@ -6,9 +6,7 @@ names and units were checked against the VizieR table description on
 degrees, ``Period`` in days, flags as documented in the catalog ReadMe
 (https://cdsarc.cds.unistra.fr/viz-bin/cat/B/vsx).
 
-Response shape: ``#`` comment lines naming the table, then (only if the cone
-holds entries) a header line, a units line, a dashes line and one
-tab-separated line per entry. Anything else is ``ResponseError``.
+Answers are read with ``adapters.vizier`` (layout described there).
 """
 
 from __future__ import annotations
@@ -30,7 +28,14 @@ from varstar_preflight.adapters.tabular import (
     required_float,
     required_int,
 )
-from varstar_preflight.config import KNOWN_HOSTS, Config
+from varstar_preflight.adapters.vizier import (
+    answering_host,
+    endpoint,
+    is_data,
+    lines_of,
+    read_block,
+)
+from varstar_preflight.config import Config
 from varstar_preflight.models import (
     CatalogResult,
     QueryContext,
@@ -43,13 +48,6 @@ logger = logging.getLogger(__name__)
 
 VSX_CATALOG = "vizier:B/vsx/vsx"
 VIZIER_TABLE = "B/vsx/vsx"
-VIZIER_ASU_TSV_PATH = "/viz-bin/asu-tsv"
-
-
-def endpoint(host: str) -> str:
-    """The service URL on ``host``, one of ``config.mirrors`` (TP-56)."""
-    return f"https://{host}{VIZIER_ASU_TSV_PATH}"
-
 
 COLUMNS = (
     "OID",
@@ -68,23 +66,13 @@ TABLE_MARKER = "#Table\tB_vsx_vsx:"
 VERSION_PATTERN = re.compile(r"^#Title: .*\bVersion (\d{4}-\d{2}-\d{2})\b", re.M)
 
 
-# The header names the answering server, e.g. "VizieR Astronomical Server
-# vizier.cfa.harvard.edu"; only hosts in KNOWN_HOSTS are echoed.
-SERVER_PATTERN = re.compile(r"^#\s*VizieR Astronomical Server\s+(\S+)", re.M)
-
-
-def vsx_release(text: str, host: str | None = None) -> str:
-    """``vizier:B/vsx/vsx@<table version> (<mirror>)``, parts as given.
-
-    VizieR mirrors may lag live VSX and each other, so reports name the
-    mirror release they used and, when the answer says so, the mirror.
+def vsx_release(text: str) -> str:
+    """``vizier:B/vsx/vsx@<table version>``, or without the version when the
+    answer gives none. VizieR mirrors may lag live VSX and each other, so
+    reports name the mirror release they used (and the host, in the record).
     """
     match = VERSION_PATTERN.search(text)
-    release = VSX_CATALOG if match is None else f"{VSX_CATALOG}@{match.group(1)}"
-    server = SERVER_PATTERN.search(text)
-    if server is not None and server.group(1) in KNOWN_HOSTS["vizier"]:
-        release += f" ({server.group(1)})"
-    return release
+    return VSX_CATALOG if match is None else f"{VSX_CATALOG}@{match.group(1)}"
 
 
 class VsxAdapter:
@@ -140,34 +128,26 @@ class VsxAdapter:
             lambda: self._client.fetch_first(requests, parse_vsx_tsv),
             parse_vsx_tsv,
             vsx_release,
+            answering_host,
         )
 
 
 def parse_vsx_tsv(text: str) -> tuple[VsxEntry, ...]:
     """Entries in a VizieR ``asu-tsv`` response for ``B/vsx/vsx``."""
-    lines = [line.rstrip("\r") for line in text.split("\n")]
+    lines = lines_of(text)
     if TABLE_MARKER not in lines:
         raise ResponseError("not a VizieR B/vsx/vsx table")
-    data = [line for line in lines if line.strip() and not line.startswith("#")]
-    if not data:
+    block = read_block([line for line in lines if is_data(line)], VIZIER_TABLE)
+    if block is None:
         return ()
-    if len(data) < 3:
-        raise ResponseError("truncated table header")
-    header, units, dashes, *rows = data
-    if tuple(cell.strip() for cell in header.split("\t")) != COLUMNS:
-        raise ResponseError(f"unexpected columns: {header!r}")
-    if tuple(cell.strip() for cell in units.split("\t")) != UNITS:
-        raise ResponseError(f"unexpected units: {units!r}")
-    if set(dashes.replace("\t", "")) != {"-"}:
-        raise ResponseError("missing header separator")
-    return tuple(_entry(row) for row in rows)
+    if block.names != COLUMNS:
+        raise ResponseError(f"unexpected columns: {block.names!r}")
+    if block.units != UNITS:
+        raise ResponseError(f"unexpected units: {block.units!r}")
+    return tuple(_entry(dict(zip(COLUMNS, row, strict=True))) for row in block.rows)
 
 
-def _entry(row: str) -> VsxEntry:
-    cells = row.split("\t")
-    if len(cells) != len(COLUMNS):
-        raise ResponseError(f"expected {len(COLUMNS)} cells, got {len(cells)}")
-    cell = dict(zip(COLUMNS, cells, strict=True))
+def _entry(cell: dict[str, str]) -> VsxEntry:
     period = optional_float(cell["Period"], "Period")
     if period is not None and period <= 0.0:
         logger.warning(

@@ -110,10 +110,8 @@ def test_each_vizier_host_answers_alike(host: str, tmp_path: Path) -> None:
     vsx = finding(report, CheckId.VSX_CROSSMATCH)
     assert vsx.reason_code is not ReasonCode.BAD_RESPONSE, f"{host}: {vsx.reason}"
     assert vsx.metrics["vsx_name"] == "NSVS 10078774"
-    releases = {
-        r.release_or_snapshot for r in vsx.provenance.sources if r.source is Source.VSX
-    }
-    assert any(host in release for release in releases), releases
+    hosts = {r.host for r in vsx.provenance.sources if r.source is Source.VSX}
+    assert hosts == {host}, hosts
 
 
 def test_live_audit_with_gaia_dr4() -> None:
@@ -148,8 +146,9 @@ def test_each_gaia_host_answers_alike(host: str, tmp_path: Path) -> None:
     assert vsx.reason_code is not ReasonCode.BAD_RESPONSE, f"{host}: {vsx.reason}"
     assert report.input_summary.target.source_id == KNOWN_GAIA_DR3_ID, host
     assert vsx.metrics["vsx_name"] == "NSVS 10078774"
-    releases = {
-        r.release_or_snapshot for r in vsx.provenance.sources if r.source is Source.GAIA
+    records = {
+        (r.release_or_snapshot, r.host)
+        for r in vsx.provenance.sources
+        if r.source is Source.GAIA
     }
-    expected = "gaiadr3" if host == "gea.esac.esa.int" else f"gaiadr3 ({host})"
-    assert releases == {expected}
+    assert records == {("gaiadr3", host)}, records

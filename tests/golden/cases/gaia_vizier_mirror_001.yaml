@@ -3,7 +3,8 @@ tp_id: TP-57
 description: >
   Category 5, Gaia DR3 from a mirror: as clean_vsx_negative_001, with Gaia
   answered by VizieR's copy (I/355/gaiadr3) at CfA. The same verdicts; the
-  Gaia release names the mirror, and the citation adds CDS/VizieR's credit.
+  Gaia records name the mirror as host, and the citation adds CDS/VizieR's
+  credit.
 now_utc: "2026-12-01T00:00:00Z"
 input:
   ra: 95.75
@@ -17,7 +18,9 @@ input:
 fixture_bundle: tests/fixtures/clean_isolated_vizier_gaia
 pinned_snapshots:
   vsx: vizier:B/vsx/vsx@2099-01-01
-  gaia: gaiadr3 (vizier.cfa.harvard.edu)
+  gaia: gaiadr3
+pinned_hosts:
+  gaia: vizier.cfa.harvard.edu
 expected:
   VSX_CROSSMATCH:
     severity: PASS

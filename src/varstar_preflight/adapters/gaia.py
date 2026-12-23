@@ -23,8 +23,8 @@ experimental while ESA is still updating it (``EXPERIMENTAL_GAIA_RELEASES``,
 BACKLOG TP-09).
 
 Every host counts against its own service's limits (``SERVICE_OF_HOST``).
-The release string names the host for any host but the ESA archive, e.g.
-``gaiadr3 (vizier.cfa.harvard.edu)``, since values differ in the last digits.
+The record names the host that answered (``SourceRecord.host``), since
+values differ in the last digits between hosts.
 """
 
 from __future__ import annotations
@@ -45,8 +45,14 @@ from varstar_preflight.adapters.tabular import (
     required_float,
     required_int,
 )
-from varstar_preflight.adapters.vsx import SERVER_PATTERN, VIZIER_ASU_TSV_PATH
-from varstar_preflight.config import KNOWN_HOSTS, SERVICE_OF_HOST, Config
+from varstar_preflight.adapters.vizier import (
+    answering_host,
+    endpoint,
+    is_data,
+    lines_of,
+    read_block,
+)
+from varstar_preflight.config import SERVICE_OF_HOST, Config
 from varstar_preflight.models import (
     CatalogResult,
     GaiaRelease,
@@ -120,7 +126,7 @@ def cone_request(
     if service == "vizier":
         return HttpRequest(
             "GET",
-            f"https://{host}{VIZIER_ASU_TSV_PATH}",
+            endpoint(host),
             (
                 ("-source", VIZIER_TABLES[release]),
                 ("-c", f"{ra_deg!r} {dec_deg:+}"),
@@ -142,20 +148,6 @@ def cone_request(
             ("QUERY", query),
         ),
     )
-
-
-def gaia_release(base: str, payload: str, host: str | None) -> str:
-    """``base`` (e.g. ``gaiadr3``), plus the host for any but the ESA archive.
-
-    A VizieR answer names its server; a TAP answer does not, so its host
-    comes from the cache entry.
-    """
-    if host is None:
-        server = SERVER_PATTERN.search(payload)
-        host = None if server is None else server.group(1)
-    if host is None or host == ESA_HOST or host not in KNOWN_HOSTS["gaia"]:
-        return base
-    return f"{base} ({host})"
 
 
 class GaiaAdapter:
@@ -214,7 +206,7 @@ class GaiaAdapter:
             self._policy,
             lambda: self._client.fetch_first(requests, parse_gaia),
             parse_gaia,
-            lambda payload, host: gaia_release(key.release, payload, host),
+            host_of=answering_host,
         )
 
 
@@ -240,48 +232,27 @@ def parse_gaia_csv(text: str) -> tuple[GaiaSource, ...]:
 
 def parse_gaia_vizier_tsv(text: str) -> tuple[GaiaSource, ...]:
     """Sources in a VizieR ``asu-tsv`` response for ``I/355/gaiadr3``."""
-    lines = [line.rstrip("\r") for line in text.split("\n")]
+    lines = lines_of(text)
     if VIZIER_TABLE_MARKER not in lines:
         raise ResponseError("not a VizieR I/355/gaiadr3 table")
     if not any(line.startswith(VIZIER_EPOCH_MARKER) for line in lines):
         raise ResponseError("RA_ICRS is not described as at Ep=2016.0")
-    data = [line for line in lines if line.strip() and not line.startswith("#")]
-    if not data:
+    block = read_block([line for line in lines if is_data(line)], "I/355/gaiadr3")
+    if block is None:
         return ()
-    if len(data) < 3:
-        raise ResponseError("truncated table header")
-    header, units, dashes, *rows = data
-    if tuple(cell.strip() for cell in header.split("\t")) != VIZIER_COLUMNS:
-        raise ResponseError(f"unexpected columns: {header!r}")
-    if tuple(cell.strip() for cell in units.split("\t")) != VIZIER_UNITS:
-        raise ResponseError(f"unexpected units: {units!r}")
-    if set(dashes.replace("\t", "")) != {"-"}:
-        raise ResponseError("missing header separator")
-    if len(rows) > MAX_ROWS:
+    if block.names != VIZIER_COLUMNS:
+        raise ResponseError(f"unexpected columns: {block.names!r}")
+    if block.units != VIZIER_UNITS:
+        raise ResponseError(f"unexpected units: {block.units!r}")
+    if len(block.rows) > MAX_ROWS:
         raise ResponseError(f"more than {MAX_ROWS} sources in the cone")
-    sources = []
-    for row in rows:
-        cells = row.split("\t")
-        if len(cells) != len(VIZIER_COLUMNS):
-            raise ResponseError(
-                f"expected {len(VIZIER_COLUMNS)} cells, got {len(cells)}"
-            )
-        source_id, ra, dec, pmra, pmdec, parallax, g_mag = cells
-        sources.append(
-            _source(
-                {
-                    "source_id": source_id,
-                    "ra": ra,
-                    "dec": dec,
-                    "ref_epoch": repr(VIZIER_EPOCH),
-                    "pmra": pmra,
-                    "pmdec": pmdec,
-                    "parallax": parallax,
-                    "phot_g_mean_mag": g_mag,
-                }
-            )
+    renamed = (*COLUMNS[:3], *COLUMNS[4:])  # VIZIER_COLUMNS' names in COLUMNS
+    return _sorted(
+        _source(
+            dict(zip(renamed, row, strict=True)) | {"ref_epoch": repr(VIZIER_EPOCH)}
         )
-    return _sorted(sources)
+        for row in block.rows
+    )
 
 
 def _cells(row: list[str]) -> list[str]:

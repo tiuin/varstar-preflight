@@ -170,6 +170,8 @@ def check_vsx_crossmatch(
         sources=tuple(sorted(records, key=lambda r: r.source.value)),
     )
     release = vsx.record.release_or_snapshot
+    if vsx.record.host is not None:
+        release += f" at {vsx.record.host}"
 
     reasons: list[str] = []
     if matched is not None:

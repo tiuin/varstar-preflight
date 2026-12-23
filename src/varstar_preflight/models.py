@@ -10,7 +10,6 @@ Leaf module: imports nothing else from ``varstar_preflight``.
 from __future__ import annotations
 
 import json
-import re
 import warnings
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
@@ -436,6 +435,9 @@ class SourceRecord(FrozenModel):
 
     source: Source
     release_or_snapshot: NonEmptyStr
+    # The host that sent the data (a service's server or one of its mirrors,
+    # config.KNOWN_HOSTS), when known; None when no data was obtained.
+    host: NonEmptyStr | None = None
     query_timestamp_utc: UtcDatetime | None
     cache_status: CacheStatus
     attempts: Annotated[int, Field(ge=0)]
@@ -583,26 +585,14 @@ def sources_used(findings: Iterable[Finding]) -> list[Source]:
     )
 
 
-_SERVED_BY = re.compile(r" \(([a-z0-9.-]+)\)$")
-
-
-def served_by(release_or_snapshot: str) -> str | None:
-    """The host a release string names, e.g. ``gaiadr3 (vizier.cfa.harvard.edu)``
-    -> ``vizier.cfa.harvard.edu``; ``None`` when it names none (SPEC 5)."""
-    match = _SERVED_BY.search(release_or_snapshot)
-    return None if match is None else match.group(1)
-
-
 def hosts_used(findings: Iterable[Finding], source: Source) -> list[str]:
-    """Hosts named by records that carry ``source`` data, sorted."""
+    """Hosts that sent ``source`` data used by any finding, sorted."""
     return sorted(
         {
-            host
+            record.host
             for finding in findings
             for record in finding.provenance.sources
-            if record.source is source and record.cache_status is not CacheStatus.MISS
-            for host in [served_by(record.release_or_snapshot)]
-            if host is not None
+            if record.source is source and record.host is not None
         }
     )
 

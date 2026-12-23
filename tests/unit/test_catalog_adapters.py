@@ -171,6 +171,7 @@ def test_vsx_request_and_record(tmp_path: Path) -> None:
     assert [entry.oid for entry in result.rows] == [11]
     assert result.record.source is Source.VSX
     assert result.record.release_or_snapshot == "vizier:B/vsx/vsx@2099-01-01"
+    assert result.record.host == "vizier.cfa.harvard.edu"  # the host that answered
     assert result.record.cache_status is CacheStatus.FETCHED
     assert result.record.attempts == 1
     sent = dict(transport.sent[0].request.params)
@@ -271,15 +272,13 @@ def test_vsx_falls_back_to_the_next_mirror(tmp_path: Path) -> None:
     )
 
 
-def test_vsx_release_names_a_known_mirror() -> None:
-    from varstar_preflight.adapters.vsx import vsx_release
+def test_only_a_known_vizier_host_is_taken_from_an_answer() -> None:
+    from varstar_preflight.adapters.vizier import answering_host
 
     server = "#   VizieR Astronomical Server vizier.cfa.harvard.edu\n"
-    assert vsx_release(server + vsx_body()) == (
-        "vizier:B/vsx/vsx@2099-01-01 (vizier.cfa.harvard.edu)"
-    )
+    assert answering_host(server + vsx_body()) == "vizier.cfa.harvard.edu"
     unknown = "#   VizieR Astronomical Server vizier.example.invalid\n"
-    assert vsx_release(unknown + vsx_body()) == "vizier:B/vsx/vsx@2099-01-01"
+    assert answering_host(unknown + vsx_body()) is None
 
 
 def test_vsx_asks_the_mirrors_in_configured_order(tmp_path: Path) -> None:
@@ -449,10 +448,11 @@ def test_gaia_from_vizier(tmp_path: Path) -> None:
     assert first.ref_epoch_jyear == 2016.0
     assert first.pmra_mas_yr == -150.25
     assert second.pmra_mas_yr is None and second.parallax_mas is None
-    assert result.record.release_or_snapshot == "gaiadr3 (vizier.cfa.harvard.edu)"
+    assert result.record.release_or_snapshot == "gaiadr3"
+    assert result.record.host == "vizier.cfa.harvard.edu"
 
 
-def test_gaia_release_names_any_host_but_esa(tmp_path: Path) -> None:
+def test_gaia_record_names_the_host_from_the_cache(tmp_path: Path) -> None:
     """A TAP answer does not name its host: the cache entry keeps it."""
     polite, _ = client(Source.GAIA, [ok(GAIA_HEADER + GAIA_FIVE_PARAM)])
     cache = DiskCache(tmp_path)
@@ -462,14 +462,15 @@ def test_gaia_release_names_any_host_but_esa(tmp_path: Path) -> None:
             ONLINE, release=GaiaRelease.DR3, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
         )
     )
-    assert first.record.release_or_snapshot == "gaiadr3 (irsa.ipac.caltech.edu)"
+    assert first.record.release_or_snapshot == "gaiadr3"
+    assert first.record.host == "irsa.ipac.caltech.edu"
     again = rows(
         adapter.cone(
             OFFLINE, release=GaiaRelease.DR3, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
         )
     )
     assert again.record.cache_status is CacheStatus.HIT
-    assert again.record.release_or_snapshot == "gaiadr3 (irsa.ipac.caltech.edu)"
+    assert again.record.host == "irsa.ipac.caltech.edu"
 
 
 def test_gaia_vizier_answer_must_be_at_epoch_2016() -> None:

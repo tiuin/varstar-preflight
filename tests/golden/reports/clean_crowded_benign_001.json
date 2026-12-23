@@ -98,6 +98,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": -24.125,
               "ra_deg": 271.25,
@@ -110,6 +111,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": -24.125,
               "ra_deg": 271.25,
@@ -150,6 +152,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": -24.125,
               "ra_deg": 271.25,
@@ -162,6 +165,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": -24.125,
               "ra_deg": 271.25,
@@ -200,6 +204,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": -24.125,
               "ra_deg": 271.25,
@@ -263,6 +268,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": -24.125,
               "epoch_mjd_utc": 61000.25,

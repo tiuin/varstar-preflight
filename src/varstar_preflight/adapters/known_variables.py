@@ -3,10 +3,8 @@
 One VizieR ``asu-tsv`` request covers all four tables, so each audit sends
 VizieR one request for them, at the same mirrors as VSX. Response format,
 column names and units were checked against the CfA and IDIA mirrors on
-2026-12-23: ``#`` comment lines, then per table a ``#Table`` line and, only
-if the cone holds entries, a header line, a units line, a dashes line and one
-tab-separated line per entry. Every table's ``#Table`` line is present even
-when the cone holds nothing; a missing one is ``ResponseError``.
+2026-12-23 (layout in ``adapters.vizier``). Every table's ``#Table`` line is
+present even when the cone holds nothing; a missing one is ``ResponseError``.
 
 Each table returns the requested columns it has, in its own order, so
 columns are read by name. ``_RAJ2000``/``_DEJ2000`` are computed by VizieR
@@ -31,8 +29,14 @@ from varstar_preflight.adapters.tabular import (
     optional_text,
     required_float,
 )
-from varstar_preflight.adapters.vsx import SERVER_PATTERN, endpoint
-from varstar_preflight.config import KNOWN_HOSTS, Config
+from varstar_preflight.adapters.vizier import (
+    answering_host,
+    endpoint,
+    is_data,
+    lines_of,
+    read_block,
+)
+from varstar_preflight.config import Config
 from varstar_preflight.models import (
     CatalogResult,
     KnownVariable,
@@ -90,15 +94,6 @@ UNITS = {"_RAJ2000": "deg", "_DEJ2000": "deg", "Per": "d"}
 CATALOG = "vizier:" + "+".join(table.name for table in TABLES)
 
 
-def known_variables_release(text: str, host: str | None = None) -> str:
-    """``vizier:<tables> (<mirror>)``: the published catalogs do not change,
-    so only the answering mirror is added, when the answer names it."""
-    server = SERVER_PATTERN.search(text)
-    if server is not None and server.group(1) in KNOWN_HOSTS["vizier"]:
-        return f"{CATALOG} ({server.group(1)})"
-    return CATALOG
-
-
 class KnownVariablesAdapter:
     """Cached, polite cone queries of the known-variable catalogs."""
 
@@ -146,19 +141,22 @@ class KnownVariablesAdapter:
             self._policy,
             lambda: self._client.fetch_first(requests, parse_known_variables_tsv),
             parse_known_variables_tsv,
-            known_variables_release,
+            host_of=answering_host,
         )
 
 
 def parse_known_variables_tsv(text: str) -> tuple[KnownVariable, ...]:
-    """Entries of every table in a VizieR ``asu-tsv`` answer, table by table."""
+    """Entries of every table in a VizieR ``asu-tsv`` answer, table by table.
+
+    The published catalogs do not change, so the release is the catalog list
+    (``CATALOG``) and the record's host names the mirror.
+    """
     blocks: dict[str, list[str]] = {}
     current: list[str] | None = None
-    for raw in text.split("\n"):
-        line = raw.rstrip("\r")
+    for line in lines_of(text):
         if line.startswith("#Table\t"):
             current = blocks.setdefault(line, [])
-        elif line.strip() and not line.startswith("#"):
+        elif is_data(line):
             if current is None:
                 raise ResponseError("data before the first table")
             current.append(line)
@@ -171,32 +169,20 @@ def parse_known_variables_tsv(text: str) -> tuple[KnownVariable, ...]:
 
 
 def _table_entries(table: Table, data: list[str]) -> list[KnownVariable]:
-    if not data:
+    block = read_block(data, table.name)
+    if block is None:
         return []
-    if len(data) < 3:
-        raise ResponseError(f"{table.name}: truncated table header")
-    header, units, dashes, *rows = data
-    names = [cell.strip() for cell in header.split("\t")]
+    names = block.names
     if len(set(names)) != len(names) or set(names) != table.columns:
-        raise ResponseError(f"{table.name}: unexpected columns {header!r}")
-    unit_of = dict(
-        zip(names, (cell.strip() for cell in units.split("\t")), strict=False)
-    )
+        raise ResponseError(f"{table.name}: unexpected columns {names!r}")
+    unit_of = dict(zip(names, block.units, strict=False))
     for column, unit in UNITS.items():
         if column in unit_of and unit_of[column] != unit:
             raise ResponseError(f"{table.name}: {column} is not in {unit}")
-    if set(dashes.replace("\t", "")) != {"-"}:
-        raise ResponseError(f"{table.name}: missing header separator")
-    return [_entry(table, names, row) for row in rows]
+    return [_entry(table, dict(zip(names, row, strict=True))) for row in block.rows]
 
 
-def _entry(table: Table, names: list[str], row: str) -> KnownVariable:
-    cells = row.split("\t")
-    if len(cells) != len(names):
-        raise ResponseError(
-            f"{table.name}: expected {len(names)} cells, got {len(cells)}"
-        )
-    cell = dict(zip(names, cells, strict=True))
+def _entry(table: Table, cell: dict[str, str]) -> KnownVariable:
     name = optional_text(cell[table.id_column])
     if name is None:
         raise ResponseError(f"{table.name}: entry without {table.id_column}")

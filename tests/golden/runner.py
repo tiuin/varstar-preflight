@@ -99,6 +99,8 @@ class GoldenCase(Strict):
     fixture_bundle: str | None = None
     # release_or_snapshot every record with data from that source must carry.
     pinned_snapshots: dict[Source, str] = {}
+    # host every record with data from that source must name (TP-57).
+    pinned_hosts: dict[Source, str] = {}
     expected: dict[CheckId, Severity | Expectation] | None = None
     expected_overall: Severity | None = None
     expected_error: Literal["ValueError"] | None = None
@@ -291,4 +293,9 @@ def assert_report(case: Expected, report: AuditReport) -> None:
             if pinned is not None and record.cache_status is not CacheStatus.MISS:
                 assert record.release_or_snapshot == pinned, (
                     f"{case.id} {finding.check_id} {record.source}"
+                )
+            host = getattr(case, "pinned_hosts", {}).get(record.source)
+            if host is not None and record.cache_status is not CacheStatus.MISS:
+                assert record.host == host, (
+                    f"{case.id} {finding.check_id} {record.source} host"
                 )

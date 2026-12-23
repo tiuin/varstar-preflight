@@ -97,18 +97,20 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": "vizier.cfa.harvard.edu",
             "parameters": {
               "dec_deg": 41.5,
               "ra_deg": 95.75,
               "radius_arcsec": 170.0
             },
             "query_timestamp_utc": "2026-11-30T00:00:00Z",
-            "release_or_snapshot": "gaiadr3 (vizier.cfa.harvard.edu)",
+            "release_or_snapshot": "gaiadr3",
             "source": "gaia"
           },
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": 41.5,
               "ra_deg": 95.75,
@@ -149,18 +151,20 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": "vizier.cfa.harvard.edu",
             "parameters": {
               "dec_deg": 41.5,
               "ra_deg": 95.75,
               "radius_arcsec": 170.0
             },
             "query_timestamp_utc": "2026-11-30T00:00:00Z",
-            "release_or_snapshot": "gaiadr3 (vizier.cfa.harvard.edu)",
+            "release_or_snapshot": "gaiadr3",
             "source": "gaia"
           },
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": 41.5,
               "ra_deg": 95.75,

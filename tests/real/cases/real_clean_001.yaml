@@ -10,14 +10,14 @@ sources:
   sha256: ff417f6a96bad9b1072d30287ce66a0f8ee878fed88cb4a09573c5173a7b7162
   file: gaia_1.csv
 - source: vsx
-  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18 (vizier.cfa.harvard.edu)
+  release_or_snapshot: vizier:B/vsx/vsx@2026-10-18
   query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=B%2Fvsx%2Fvsx&-c=150.03223+%2B30.001278&-c.rs=30.524442052637347&-out=OID%2CName%2CV%2CRAJ2000%2CDEJ2000%2CType%2Cl_Period%2CPeriod%2Cu_Period&-out.max=unlimited
   retrieved_at_utc: '2026-12-23T12:03:17Z'
   sha256: 6384b36161fa48e258545cee7b43a8715700f337a4961cd79ecb87ab47bc1ccf
   file: vsx_1.tsv
 - source: known_variables
   release_or_snapshot: vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021
-    (vizier.cfa.harvard.edu)
+   
   query_url: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I%2F358%2Fvclassre+J%2FApJS%2F249%2F18%2Ftable2+J%2FAJ%2F156%2F241%2Ftable4+II%2F366%2Fcatv2021&-c=150.03223+%2B30.001278&-c.rs=16.0&-out=_RAJ%2C_DEJ%2CSource%2CClass%2CID%2CPer%2CType%2CATOID%2CASASSN-V&-out.max=unlimited
   retrieved_at_utc: '2026-12-23T12:03:17Z'
   sha256: 15ef0340a7955a22a0a99a2e407edfcd4bc2638711c3b71f20dc2198de09dbea

@@ -25,9 +25,9 @@ from varstar_preflight.adapters.cache import DiskCache, ResponseError
 from varstar_preflight.adapters.known_variables import (
     CATALOG,
     KnownVariablesAdapter,
-    known_variables_release,
     parse_known_variables_tsv,
 )
+from varstar_preflight.adapters.vizier import answering_host
 from varstar_preflight.checks.known_variables import check_known_variables
 from varstar_preflight.models import (
     CacheStatus,
@@ -102,13 +102,13 @@ def test_an_empty_cone_lists_every_table_with_no_rows() -> None:
     assert parse_known_variables_tsv(answer(())) == ()
 
 
-def test_the_release_names_the_answering_mirror() -> None:
+def test_the_answering_mirror_is_read_from_the_answer() -> None:
     text = answer().replace(
         "#   VizieR Astronomical Server (synthetic fixture, not a real response)",
         "#   VizieR Astronomical Server vizier.idia.ac.za",
     )
-    assert known_variables_release(text) == f"{CATALOG} (vizier.idia.ac.za)"
-    assert known_variables_release(answer()) == CATALOG
+    assert answering_host(text) == "vizier.idia.ac.za"
+    assert answering_host(answer()) is None
 
 
 @pytest.mark.parametrize(

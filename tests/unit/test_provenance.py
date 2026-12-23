@@ -156,16 +156,14 @@ def test_report_time_is_injected_now() -> None:
     )
 
 
-def gaia_from(*releases: str) -> list[Finding]:
-    """Findings whose Gaia data came with these release strings, one each."""
+def gaia_from(*hosts: str) -> list[Finding]:
+    """Findings whose Gaia data came from these hosts, one each."""
     return [
         finding(
             CheckId.VSX_CROSSMATCH,
-            sources=(
-                record(Source.GAIA).model_copy(update={"release_or_snapshot": r}),
-            ),
+            sources=(record(Source.GAIA).model_copy(update={"host": host}),),
         )
-        for r in releases
+        for host in hosts
     ]
 
 
@@ -173,10 +171,10 @@ def test_a_mirror_that_served_gaia_is_credited() -> None:
     """TP-57: data from VizieR's copy cites CDS/VizieR and the dataset DOI;
     from IRSA, IRSA's sentence and DOI; from the ESA archive, nothing more."""
     acks = load_acknowledgments()
-    (esa,) = citations_for(gaia_from("gaiadr3"), acks, GaiaRelease.DR3)
+    (esa,) = citations_for(gaia_from("gea.esac.esa.int"), acks, GaiaRelease.DR3)
     assert esa.via == ()
     (both,) = citations_for(
-        gaia_from("gaiadr3 (vizier.idia.ac.za)", "gaiadr3 (irsa.ipac.caltech.edu)"),
+        gaia_from("vizier.idia.ac.za", "irsa.ipac.caltech.edu"),
         acks,
         GaiaRelease.DR3,
     )

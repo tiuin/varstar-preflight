@@ -84,6 +84,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": 22.75,
               "ra_deg": 301.0,
@@ -96,6 +97,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": 22.75,
               "ra_deg": 301.0,
@@ -136,6 +138,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": 22.75,
               "ra_deg": 301.0,
@@ -148,6 +151,7 @@
           {
             "attempts": 0,
             "cache_status": "HIT",
+            "host": null,
             "parameters": {
               "dec_deg": 22.75,
               "ra_deg": 301.0,

@@ -148,6 +148,8 @@ With `--lightcurve-csv`, it also checks that the light curve has at least 30 dat
 
 Times have fixed scales so that nothing is converted silently: `--coord-epoch-mjd-utc` and `--peak-epoch-mjd-utc` are Modified Julian Dates (UTC); `--ephemeris-epoch-hjd-utc` is a full Heliocentric Julian Date (UTC), as VSX expects. `varstar-preflight --help` lists every flag.
 
+Run options: `--json PATH` also writes the full report as JSON; `-v` (or `-vv`) logs more to stderr; `--offline` is the default and uses only the cache. The exit code tells scripts the overall result (README, [Reading a report](../README.md#reading-a-report)).
+
 ## Configuration
 
 Every threshold above is a setting. Put the ones you want to change in a TOML file and pass it with `--config my.toml` (`audit(config=...)` in Python). [`default_config.toml`](../src/varstar_preflight/default_config.toml) lists every key with its default and the reason for it. Each report records the configuration it used (`config_hash`) and the thresholds each finding applied, so results stay explainable.

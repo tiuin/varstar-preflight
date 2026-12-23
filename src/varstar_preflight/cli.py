@@ -103,7 +103,9 @@ def build_parser() -> argparse.ArgumentParser:
     magnitudes.add_argument("--range-band", help="passband of --max-mag/--min-mag")
     magnitudes.add_argument("--mean-mag", type=float, help="catalogue (mean) magnitude")
     magnitudes.add_argument("--mean-band", help="passband of --mean-mag")
-    magnitudes.add_argument("--amplitude-mag", type=float)
+    magnitudes.add_argument(
+        "--amplitude-mag", type=float, help="peak-to-peak amplitude, in magnitudes"
+    )
     magnitudes.add_argument("--amplitude-band", help="passband of --amplitude-mag")
 
     candidate = parser.add_argument_group("classification and elements")
@@ -115,7 +117,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[kind.value for kind in VariabilityKind],
         help="periodic candidates also need a period and an epoch",
     )
-    candidate.add_argument("--period-days", type=float)
+    candidate.add_argument(
+        "--period-days", type=float, help="period in days (periodic candidates)"
+    )
     candidate.add_argument(
         "--ephemeris-epoch-hjd-utc",
         type=float,

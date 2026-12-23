@@ -43,6 +43,11 @@ def format_summary(report: AuditReport) -> str:
             for reference in citation.references:
                 lines += _wrap(f"cite: {reference}", "    ")
             lines += _wrap(f"terms: {citation.terms}", "    ")
+            lines += _wrap(
+                f"text retrieved {citation.retrieved} from: "
+                + "; ".join(citation.retrieved_from),
+                "    ",
+            )
     lines += ["", *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
 

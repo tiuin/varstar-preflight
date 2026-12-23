@@ -22,6 +22,7 @@ pinned_snapshots:
   skybot: skybot
 expected:
   VSX_CROSSMATCH: PASS
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: WARN

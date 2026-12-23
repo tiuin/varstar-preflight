@@ -34,7 +34,7 @@ Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`; its su
 
 - **In brief** (VizieR and VSX terms together): VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only.
 - **Acknowledgment** ([VSX Acknowledgments page](https://vsx.aavso.org/index.php?view=about.acknowledgments), "VSX in Your Research"): "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA."
-- **Reference:** VizieR's metadata for `B/vsx` (checked 2026-12-19) names the origin to cite, bibcode `2006SASS...25...47W`, creator "Watson C.": reports cite "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)".
+- **Reference:** VizieR's metadata for B/vsx (checked 2026-12-19) names the origin to cite, bibcode `2006SASS...25...47W`, creator "Watson C.": reports cite "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)".
 - **Copyright and trademarks** ([VSX Copyright page](https://vsx.aavso.org/index.php?view=about.copyright)): material on the VSX site is © AAVSO or the original creator; permission is granted to display, copy, and download it for personal, non-commercial use only, without modification, and it may not be mirrored on another server without AAVSO's permission. "The International Variable Star Index", "VSX" and the light curve logo are trademarks of AAVSO. varstar-preflight reads VSX through VizieR, never the VSX site, and keeps only a local per-user cache (TP-11). This project was renamed from VSXlint to varstar-preflight on 2026-12-19 so that its name does not use the VSX trademark.
 - **Licence of `B/vsx` on VizieR:** none of its own (VizieR metadata at the IDIA mirror, checked 2026-12-23), so CDS's default open licence is assumed (see VizieR above). AAVSO's own terms above still apply.
 - **Submission requirements** (profile `requirements-2026-12-19-draft`, `SPEC.md` §3.2 #5). VSX does not version its requirements, so the profile records the date these pages were read. The profile is the maintainer's best-effort reading of these public pages, not reviewed by VSX moderators or AAVSO; the pages and the moderators always take precedence:
@@ -44,6 +44,29 @@ Used for the duplicate check and catalog periods, via VizieR `B/vsx/vsx`; its su
   - [Forum post by S. Otero, 2026-07-27](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856): remarks only for information the form fields cannot hold.
   - [Blog post by S. Otero, "Artificial Intelligence and the Future of VSX", 2026-11-24](https://aavso.org/blog/ai-and-vsx/): 1 submission for first-time submitters until approved, then 5 per week; missing references and literature checks as the most common problems; VSX 2.0 announced for 2027.
   - Also consulted, not used as a source: [mferraznw/vsx-submitter-skills](https://github.com/mferraznw/vsx-submitter-skills) (MIT), an independent submitter aid whose `obligations.json` (reviewed 2026-11-27) pointed to these pages.
+
+## Known-variable catalogs on VizieR (TP-45)
+
+Used by `KNOWN_VARIABLES` (`SPEC.md` §3.2 #7) to find whether a candidate is already in a published catalog of variable stars. All four tables are read in one query through the same VizieR hosts as VSX (see VizieR above). Checked 2026-12-23.
+
+- **In brief:** Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR.
+- **Catalogs, licences and pages** (read 2026-12-23 unless stated):
+  - `I/358/vclassre`, Gaia DR3 variability classifications: CC BY-NC 3.0 IGO, as Gaia above ([Gaia license page](https://www.cosmos.esa.int/web/gaia-users/license), read 2026-12-18). Its [ReadMe at the CfA mirror](https://vizier.cfa.harvard.edu/ftp/cats/I/358/ReadMe) says "Acknowledge and cite Gaia DR3" and points to Gaia's credits page.
+  - `J/ApJS/249/18/table2`, ZTF periodic variables (Chen et al. 2020): CC BY 4.0, on the authors' [Zenodo record of the catalog](https://zenodo.org/records/3886372).
+  - `J/AJ/156/241/table4`, ATLAS variables (Heinze et al. 2018): CC BY 4.0, on [MAST's ATLAS-VAR page](https://archive.stsci.edu/hlsp/atlas-var) ("These HLSP data products are licensed for use under CC BY 4.0"; DOI 10.17909/T9H98D).
+  - `II/366/catv2021`, ASAS-SN variables: no licence of its own in VizieR's metadata, its [ReadMe at the CfA mirror](https://vizier.cfa.harvard.edu/ftp/cats/II/366/ReadMe) or the [ASAS-SN Variable Stars Database](https://asas-sn.osu.edu/variables), so CDS's default open licence is assumed (see VizieR above, [CDS legal notice](https://cds.unistra.fr/legals/)). Both pages ask publications using ASAS-SN light curves to cite Shappee et al. 2014 and one of the catalog papers.
+- **Acknowledgment:** the Gaia DPAC sentence above, because `I/358` is Gaia data; the other three providers ask for citations only.
+- **References:** each catalog's CDS dataset DOI and paper, as given in the `#INFO cites` and `citation` lines of [VizieR's answer for the four tables at the CfA mirror](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021) (no DOI is given for `II/366`), the Gaia papers above, and the ASAS-SN papers its pages ask for:
+  - CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358
+  - Gaia Collaboration 2023, A&A 674, A20 (2023A&A...674A..20D)
+  - CDS/VizieR, catalogue J/ApJS/249/18, doi:10.26093/cds/vizier.22490018
+  - Chen, X., et al. 2020, ApJS 249, 18 (2020ApJS..249...18C)
+  - CDS/VizieR, catalogue J/AJ/156/241, doi:10.26093/cds/vizier.51560241
+  - Heinze, A. N., et al. 2018, AJ 156, 241 (2018AJ....156..241H)
+  - CDS/VizieR, catalogue II/366
+  - Shappee, B. J., et al. 2014, ApJ 788, 48 (2014ApJ...788...48S)
+  - Jayasinghe, T., et al. 2018, MNRAS 477, 3145 (2018MNRAS.477.3145J)
+- **Interface:** VizieR's ASU tab-separated interface, one request for all four tables (`-source` lists them); format and columns checked against the CfA and IDIA mirrors 2026-12-23.
 
 ## SkyBoT — IMCCE (now LTE, Paris Observatory)
 

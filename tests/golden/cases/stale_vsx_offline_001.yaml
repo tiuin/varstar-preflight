@@ -17,6 +17,7 @@ input:
 fixture_bundle: tests/fixtures/clean_isolated_stale_vsx
 expected:
   VSX_CROSSMATCH: {severity: WARN, metrics: {vsx_name: null}}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

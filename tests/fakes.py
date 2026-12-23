@@ -32,6 +32,9 @@ from varstar_preflight.adapters.http_client import (
     PoliteClient,
     RetrySettings,
 )
+from varstar_preflight.adapters.known_variables import (
+    CATALOG as KNOWN_VARIABLES_CATALOG,
+)
 from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
 from varstar_preflight.adapters.skybot import SKYBOT_SERVICE
 from varstar_preflight.adapters.vsx import VSX_CATALOG
@@ -47,6 +50,7 @@ from varstar_preflight.models import (
     GaiaRelease,
     GaiaSource,
     InputSummary,
+    KnownVariable,
     ParameterValue,
     Provenance,
     QueryContext,
@@ -118,6 +122,21 @@ class EmptyOfflineCache:
             context,
             Source.VSX,
             VSX_CATALOG,
+            {"ra_deg": ra_deg, "dec_deg": dec_deg, "radius_arcsec": radius_arcsec},
+        )
+
+    def known_variables_cone(
+        self,
+        context: QueryContext,
+        *,
+        ra_deg: float,
+        dec_deg: float,
+        radius_arcsec: float,
+    ) -> CatalogResult[KnownVariable] | Unavailable:
+        return self._miss(
+            context,
+            Source.KNOWN_VARIABLES,
+            KNOWN_VARIABLES_CATALOG,
             {"ra_deg": ra_deg, "dec_deg": dec_deg, "radius_arcsec": radius_arcsec},
         )
 
@@ -297,6 +316,12 @@ def default_findings() -> dict[CheckId, Finding]:
             sources=(record(Source.GAIA), record(Source.VSX)),
             metrics={"sep_raw_arcsec": None, "high_pm": False},
         ),
+        CheckId.KNOWN_VARIABLES: finding(
+            CheckId.KNOWN_VARIABLES,
+            reason="no entry in the known-variable catalogs",
+            sources=(record(Source.GAIA), record(Source.KNOWN_VARIABLES)),
+            metrics={"n_entries": 0, "entries": ()},
+        ),
         CheckId.PSF_CONTAMINATION: finding(
             CheckId.PSF_CONTAMINATION, sources=(record(Source.GAIA),)
         ),
@@ -328,7 +353,13 @@ def default_findings() -> dict[CheckId, Finding]:
 
 def citations(*sources: Source) -> tuple[Citation, ...]:
     return tuple(
-        Citation(source=s, acknowledgment=f"thanks {s}", terms=f"terms of {s}")
+        Citation(
+            source=s,
+            acknowledgment=f"thanks {s}",
+            terms=f"terms of {s}",
+            retrieved="2026-12-01",
+            retrieved_from=(f"https://example.org/{s}",),
+        )
         for s in sources
     )
 
@@ -345,7 +376,7 @@ def report(**changes: Any) -> AuditReport:
             audit_input, TargetSummary(status=TargetStatus.RESOLVED, source_id=42)
         ),
         "findings": tuple(default_findings().values()),
-        "citations": citations(Source.GAIA, Source.VSX),
+        "citations": citations(Source.GAIA, Source.KNOWN_VARIABLES, Source.VSX),
     }
     fields.update(changes)
     return AuditReport(**fields)
@@ -357,7 +388,12 @@ def report(**changes: Any) -> AuditReport:
 BUNDLE = Path(__file__).resolve().parent / "fixtures" / "clean_all"
 
 
-FILES = {"gaia": "gaia.csv", "vsx": "vsx.tsv", "skybot": "skybot.txt"}
+FILES = {
+    "gaia": "gaia.csv",
+    "vsx": "vsx.tsv",
+    "known_variables": "known_variables.tsv",
+    "skybot": "skybot.txt",
+}
 
 
 NOTE: dict[str, Any] = {
@@ -385,6 +421,9 @@ class BundleTransport:
     ) -> HttpResponse:
         self.requests.append(request)
         host = request.url.split("/")[2]
-        source = record_fixture.HOST_SOURCE[host].value
+        source = record_fixture.HOST_SERVICE[host]
+        if source == "vizier":  # VSX or the known-variable catalogs
+            tables = dict(request.params).get("-source")
+            source = "vsx" if tables == "B/vsx/vsx" else "known_variables"
         body = (BUNDLE / FILES[source]).read_bytes()
         return HttpResponse(200 if body else 204, {}, body)

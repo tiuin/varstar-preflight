@@ -1,0 +1,28 @@
+{
+  "description": "Isolated star not in VSX but listed in three known-variable catalogs: Gaia DR3 variability (two classifier rows), ZTF 0.8 arcsec and ASAS-SN 3 arcsec away (TP-45, WARN).",
+  "files": {
+    "gaia.csv": "57c791725e6f8a19e823717bea7025d7f2a9281464615995f63257fc3fe7967a",
+    "known_variables.tsv": "4c7ccb7d76fa85df2f25deed57b200af4c8ef0b07f50cb60316e011da7ee1448",
+    "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "known_variables.tsv"
+    },
+    "skybot": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "skybot.txt"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

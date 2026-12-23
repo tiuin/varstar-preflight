@@ -59,6 +59,15 @@ vsx_warn_arcsec = 16.0
 # WARN radius so the nearest non-matching entry can still be reported.
 vsx_search_radius_arcsec = 30.0
 
+# --- KNOWN_VARIABLES (SPEC 3.2) ----------------------------------------------
+
+# Radius around the target's Gaia position (or the input, without a target)
+# within which an entry of the known-variable catalogs (Gaia DR3 variability,
+# ZTF, ATLAS, ASAS-SN) is reported (WARN). The same 16" as vsx_warn_arcsec:
+# the distance at which the ASAS-SN catalogs treat a catalogued variable as
+# the same one [ASN-I, ASN-X]; each entry's separation is reported.
+known_variables_radius_arcsec = 16.0
+
 # --- PSF_CONTAMINATION (SPEC 3.2) --------------------------------------------
 
 # Summed neighbor-to-target flux ratio for WARN: neighbors adding up to 10% of
@@ -184,22 +193,29 @@ ZTF = 21.0
 ATLAS = 18.0
 TESS = 15.0
 
+# Per source, the keys below up to [total_budget_s]; per service (VizieR
+# serves both vsx and known_variables) the keys after it.
+
 # Cache lifetime per source (days). VizieR's VSX mirror is refreshed often;
-# a Gaia release never changes; SkyBoT orbits improve slowly.
+# published catalogs and a Gaia release never change; SkyBoT orbits improve
+# slowly.
 [ttl_days]
 vsx = 7.0
+known_variables = 365.0
 gaia = 365.0
 skybot = 30.0
 
 # Per-request timeout (seconds). Gaia TAP queries are the slowest.
 [timeout_s]
 vsx = 30.0
+known_variables = 30.0
 gaia = 60.0
 skybot = 30.0
 
 # Attempts per query, including the first. Maximum 5.
 [max_attempts]
 vsx = 3
+known_variables = 3
 gaia = 3
 skybot = 3
 
@@ -207,16 +223,17 @@ skybot = 3
 # three timed-out attempts plus the 5 s and 10 s backoffs fit.
 [total_budget_s]
 vsx = 120.0
+known_variables = 120.0
 gaia = 240.0
 skybot = 120.0
 
 # Minimum spacing between requests to the same service (seconds), across all
 # varstar-preflight processes of this user (tracked in the cache directory).
-# One audit sends at most two requests to a service, so 15 s costs little
-# and keeps a scripted loop of audits to at most 4 requests a minute.
-# Minimum 5 s.
+# One audit sends at most two requests to a service (VizieR: VSX and the
+# known-variable catalogs), so 15 s costs little and keeps a scripted loop of
+# audits to at most 4 requests a minute. Minimum 5 s.
 [min_request_interval_s]
-vsx = 15.0
+vizier = 15.0
 gaia = 15.0
 skybot = 15.0
 
@@ -224,7 +241,7 @@ skybot = 15.0
 # service nothing for this long, or for its Retry-After if longer (seconds).
 # Minimum 600 s.
 [cooldown_after_rate_limit_s]
-vsx = 1800.0
+vizier = 1800.0
 gaia = 1800.0
 skybot = 1800.0
 
@@ -234,7 +251,7 @@ skybot = 1800.0
 # same query again soon would only add load to a service that is down,
 # overloaded, or has changed its format. Minimum 300 s.
 [cooldown_after_error_s]
-vsx = 600.0
+vizier = 600.0
 gaia = 600.0
 skybot = 600.0
 
@@ -245,14 +262,14 @@ skybot = 600.0
 # Only hosts varstar-preflight knows are allowed (SPEC 5); reorder or drop
 # them freely, e.g. to put the mirror nearest you first.
 [mirrors]
-vsx = ["vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr"]
+vizier = ["vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr"]
 gaia = ["gea.esac.esa.int"]
 skybot = ["ssp.imcce.fr"]
 
 # Requests per service per UTC day, across all varstar-preflight processes of
 # this user; cached answers do not count. Checking one candidate takes at
-# most two. Maximum 500.
+# most two per service. Maximum 500.
 [daily_request_budget]
-vsx = 50
+vizier = 50
 gaia = 50
 skybot = 50

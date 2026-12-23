@@ -176,7 +176,7 @@ def test_vsx_request_and_record(tmp_path: Path) -> None:
     assert transport.sent[0].request.method == "GET"
     assert (
         transport.sent[0].request.url
-        == f"https://{CONFIG.mirrors.vsx[0]}/viz-bin/asu-tsv"
+        == f"https://{CONFIG.mirrors.vizier[0]}/viz-bin/asu-tsv"
     )
     assert sent == {
         "-source": "B/vsx/vsx",
@@ -237,25 +237,25 @@ def test_vsx_offline_miss_sends_nothing(tmp_path: Path) -> None:
 
 def test_vsx_error_page_is_bad_response(tmp_path: Path) -> None:
     page = HttpResponse(404, {"content-type": "text/html"}, b"<html>unavailable</html>")
-    polite, transport = client(Source.VSX, [page] * len(CONFIG.mirrors.vsx))
+    polite, transport = client(Source.VSX, [page] * len(CONFIG.mirrors.vizier))
     outcome = unavailable(
         VsxAdapter(DiskCache(tmp_path), polite, CONFIG).cone(
             ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0
         )
     )
     assert outcome.reason_code is ReasonCode.BAD_RESPONSE
-    assert outcome.record.attempts == len(CONFIG.mirrors.vsx)  # one per mirror
-    for host in CONFIG.mirrors.vsx:
+    assert outcome.record.attempts == len(CONFIG.mirrors.vizier)  # one per mirror
+    for host in CONFIG.mirrors.vizier:
         assert f"{host}: vsx answered HTTP 404" in outcome.reason
     assert [host_of(sent.request.url) for sent in transport.sent] == list(
-        CONFIG.mirrors.vsx
+        CONFIG.mirrors.vizier
     )
 
 
 def test_vsx_falls_back_to_the_next_mirror(tmp_path: Path) -> None:
     """TP-56: an unusable answer from one mirror moves on to the next."""
     page = ok("<html>maintenance</html>")
-    hosts = len(CONFIG.mirrors.vsx)
+    hosts = len(CONFIG.mirrors.vizier)
     answers = [page] * (hosts - 1) + [ok(vsx_body(ROW_PERIODIC))]
     polite, transport = client(Source.VSX, answers)
     result = rows(
@@ -266,7 +266,7 @@ def test_vsx_falls_back_to_the_next_mirror(tmp_path: Path) -> None:
     assert [entry.oid for entry in result.rows] == [11]
     assert result.record.attempts == hosts
     assert [host_of(sent.request.url) for sent in transport.sent] == list(
-        CONFIG.mirrors.vsx
+        CONFIG.mirrors.vizier
     )
 
 
@@ -284,7 +284,7 @@ def test_vsx_release_names_a_known_mirror() -> None:
 def test_vsx_asks_the_mirrors_in_configured_order(tmp_path: Path) -> None:
     override = tmp_path / "order.toml"
     override.write_text(
-        '[mirrors]\nvsx = ["vizier.cds.unistra.fr", "vizier.cfa.harvard.edu"]\n',
+        '[mirrors]\nvizier = ["vizier.cds.unistra.fr", "vizier.cfa.harvard.edu"]\n',
         encoding="utf-8",
     )
     polite, transport = client(Source.VSX, [ok(vsx_body(ROW_PERIODIC))])

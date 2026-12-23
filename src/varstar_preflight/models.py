@@ -337,6 +337,7 @@ class CheckId(StrEnum):
     """Canonical check IDs, in report order (SPEC 3.2)."""
 
     VSX_CROSSMATCH = "VSX_CROSSMATCH"
+    KNOWN_VARIABLES = "KNOWN_VARIABLES"
     PSF_CONTAMINATION = "PSF_CONTAMINATION"
     PERIOD_ALIAS = "PERIOD_ALIAS"
     SSO_SKYBOT = "SSO_SKYBOT"
@@ -357,11 +358,25 @@ class ReasonCode(StrEnum):
 
 
 class Source(StrEnum):
-    """External services; values are the per-source config keys (SPEC 5)."""
+    """External data sources; values are the per-source config keys (SPEC 5).
+
+    Each source is queried through one service (``service``): VSX and the
+    known-variable catalogs are both read from VizieR, so they share its
+    hosts and traffic limits.
+    """
 
     VSX = "vsx"
+    KNOWN_VARIABLES = "known_variables"
     GAIA = "gaia"
     SKYBOT = "skybot"
+
+    @property
+    def service(self) -> str:
+        """The service's name: its key in the per-service config tables."""
+        return _SERVICE.get(self, self.value)
+
+
+_SERVICE = {Source.VSX: "vizier", Source.KNOWN_VARIABLES: "vizier"}
 
 
 class CacheStatus(StrEnum):
@@ -571,6 +586,10 @@ class Citation(FrozenModel):
     references: tuple[NonEmptyStr, ...] = ()
     # The provider's terms of use for its data, summarised (DATA_SOURCES.md).
     terms: NonEmptyStr
+    # When this text was read from the provider (YYYY-MM-DD), and where: the
+    # pages or catalog records it was copied from.
+    retrieved: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+    retrieved_from: Annotated[tuple[NonEmptyStr, ...], Field(min_length=1)]
 
 
 # A check that cannot trust its target position can never PASS (SPEC 3.2).
@@ -715,6 +734,23 @@ class VsxEntry(FrozenModel):
     period_uncertainty_flag: NonEmptyStr | None = None
 
 
+class KnownVariable(FrozenModel):
+    """One entry of a known-variable catalog on VizieR (SPEC 3.2 #7); raw values.
+
+    ``catalog`` is the VizieR table, ``name`` its identifier there,
+    ``variability_type`` the class it gives and ``period_days`` its period
+    (None where the table gives none). The position is VizieR's J2000-equinox
+    one at the catalog's own epoch.
+    """
+
+    catalog: NonEmptyStr
+    name: NonEmptyStr
+    ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
+    dec_deg: Annotated[float, Field(ge=-90.0, le=90.0)]
+    variability_type: NonEmptyStr | None
+    period_days: PositiveFloat | None
+
+
 class SsoObject(FrozenModel):
     name: NonEmptyStr
     ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
@@ -748,6 +784,15 @@ class DataServices(Protocol):
         dec_deg: float,
         radius_arcsec: float,
     ) -> CatalogResult[VsxEntry] | Unavailable: ...
+
+    def known_variables_cone(
+        self,
+        context: QueryContext,
+        *,
+        ra_deg: float,
+        dec_deg: float,
+        radius_arcsec: float,
+    ) -> CatalogResult[KnownVariable] | Unavailable: ...
 
     def skybot_cone(
         self,

@@ -46,7 +46,7 @@ def test_records_responses_manifest_and_note(tmp_path: Path) -> None:
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["synthetic"] is False
     sources = [response["source"] for response in manifest["responses"]]
-    assert sorted(sources) == ["gaia", "skybot", "vsx"]
+    assert sorted(sources) == ["gaia", "known_variables", "skybot", "vsx"]
     for response in manifest["responses"]:
         body = (out / response["file"]).read_bytes()
         assert hashlib.sha256(body).hexdigest() == response["sha256"]

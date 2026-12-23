@@ -36,7 +36,7 @@ varstar-preflight covers only part of what VSX asks for. Before your first submi
 
 ## Status
 
-Early development, not yet on PyPI or conda-forge. All six checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
+Early development, not yet on PyPI or conda-forge. All seven checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, known-variable catalogs, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
 
 ## Install from source
 
@@ -144,7 +144,7 @@ Each report lists, in `citations`, the sources whose data it used, with their cr
 
 ## Documentation
 
-- [`docs/`](docs/): the [user guide](docs/guide.md) (concepts, the six checks, verdicts and what to do about them, which inputs matter) and the [architecture](docs/architecture.md) (how the code is organized).
+- [`docs/`](docs/): the [user guide](docs/guide.md) (concepts, the seven checks, verdicts and what to do about them, which inputs matter) and the [architecture](docs/architecture.md) (how the code is organized).
 - [SPEC.md](SPEC.md): the authoritative rules. [EXAMPLES.md](EXAMPLES.md): a complete example report.
 - [DATA_SOURCES.md](DATA_SOURCES.md): each data provider's terms, credits and the pages read.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute; [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) hold the engineering rules.

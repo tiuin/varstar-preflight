@@ -216,7 +216,7 @@ def _lower_headers(items: Iterable[tuple[str, str]]) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class RetrySettings:
-    """Per-source limits from config (SPEC 5)."""
+    """Per-source limits from config, and the spacing of its service (SPEC 5)."""
 
     timeout_s: float
     max_attempts: int
@@ -232,7 +232,7 @@ class RetrySettings:
             max_attempts=config.max_attempts.get(name),
             backoff_base_s=config.backoff_base_s,
             total_budget_s=config.total_budget_s.get(name),
-            min_request_interval_s=config.min_request_interval_s.get(name),
+            min_request_interval_s=config.min_request_interval_s.get(source.service),
         )
 
 
@@ -285,8 +285,8 @@ class PoliteClient:
         guard: ServiceGuard | None,
         version: str | None = None,
     ) -> None:
-        if guard is not None and guard.source is not source:
-            raise ValueError("the guard belongs to another source")
+        if guard is not None and guard.service != source.service:
+            raise ValueError("the guard belongs to another service")
         self.source = source
         self._guard = guard
         self.settings = settings

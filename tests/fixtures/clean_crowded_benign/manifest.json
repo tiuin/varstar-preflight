@@ -2,6 +2,7 @@
   "description": "A bright target with six G = 17.5 neighbors inside the ASAS-SN radius: crowded, but their summed flux ratio (0.015) is far below WARN (category 5, crowded clean negative).",
   "files": {
     "gaia.csv": "5144b580511b3d9904164e868ff7f9eb90007bd5b1ef62f2e45a89bfab09f446",
+    "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
     "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
   },
@@ -9,6 +10,10 @@
     "gaia": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",
       "file": "gaia.csv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "known_variables.tsv"
     },
     "skybot": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",

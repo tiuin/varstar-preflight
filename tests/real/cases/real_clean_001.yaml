@@ -49,6 +49,9 @@ expected:
     severity: PASS
     metrics:
       n_vsx_entries: 0
+  KNOWN_VARIABLES:  # recorded before TP-45: no catalog answer yet
+    severity: NOT_CHECKED
+    reason_code: OFFLINE_MISS
   PSF_CONTAMINATION:
     severity: PASS
     metrics:
@@ -63,4 +66,4 @@ expected:
       objects: []
   SURVEY_MAG_LIMITS: PASS
   COMPLETENESS: PASS
-expected_overall: PASS
+expected_overall: NOT_CHECKED

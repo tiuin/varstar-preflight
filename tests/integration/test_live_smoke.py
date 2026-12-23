@@ -84,20 +84,27 @@ def test_live_audit_of_a_known_star() -> None:
     psf = finding(report, CheckId.PSF_CONTAMINATION)
     assert psf.severity is not Severity.NOT_CHECKED
 
+    known = finding(report, CheckId.KNOWN_VARIABLES)
+    assert known.severity in {Severity.PASS, Severity.WARN}
+    fetched(known, Source.KNOWN_VARIABLES)
+
     sso = finding(report, CheckId.SSO_SKYBOT)
     assert sso.severity in {Severity.PASS, Severity.WARN}
     fetched(sso, Source.SKYBOT)
 
 
-@pytest.mark.parametrize("host", KNOWN_HOSTS["vsx"])
+@pytest.mark.parametrize("host", KNOWN_HOSTS["vizier"])
 def test_each_vizier_host_answers_alike(host: str, tmp_path: Path) -> None:
-    """Every VizieR host varstar-preflight may use serves B/vsx/vsx readably."""
+    """Every VizieR host varstar-preflight may use serves B/vsx/vsx and the
+    known-variable catalogs readably."""
     config = tmp_path / "only-this-host.toml"
-    config.write_text(f'[mirrors]\nvsx = ["{host}"]\n', encoding="utf-8")
+    config.write_text(f'[mirrors]\nvizier = ["{host}"]\n', encoding="utf-8")
     report = audit(
         KNOWN["ra"], KNOWN["dec"], radius_arcsec=15.0, offline=False, config=config
     )
-    skip_if_unreachable(report, (CheckId.VSX_CROSSMATCH,))
+    skip_if_unreachable(report, (CheckId.VSX_CROSSMATCH, CheckId.KNOWN_VARIABLES))
+    known = finding(report, CheckId.KNOWN_VARIABLES)
+    assert known.reason_code is not ReasonCode.BAD_RESPONSE, f"{host}: {known.reason}"
     vsx = finding(report, CheckId.VSX_CROSSMATCH)
     assert vsx.reason_code is not ReasonCode.BAD_RESPONSE, f"{host}: {vsx.reason}"
     assert vsx.metrics["vsx_name"] == "NSVS 10078774"

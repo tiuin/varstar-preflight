@@ -35,6 +35,9 @@ expected:
       vsx_period_days:
         value: 0.285216
         abs_tol: 1.0e-09
+  KNOWN_VARIABLES:  # recorded before TP-45: no catalog answer yet
+    severity: NOT_CHECKED
+    reason_code: OFFLINE_MISS
   PSF_CONTAMINATION:
     severity: PASS
     metrics:

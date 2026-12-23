@@ -36,6 +36,9 @@ expected:
       best_match_epoch_jyear:
         value: 2000.0
         abs_tol: 0.1
+  KNOWN_VARIABLES:  # recorded before TP-45: no catalog answer yet
+    severity: NOT_CHECKED
+    reason_code: OFFLINE_MISS
   PSF_CONTAMINATION:
     severity: NOT_CHECKED
     reason_code: INPUT_MISSING

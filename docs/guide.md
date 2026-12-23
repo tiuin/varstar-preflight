@@ -29,7 +29,7 @@ varstar-preflight checks one candidate variable star before you submit it to [VS
 | `MANUAL_REVIEW` | The tool cannot tell. | Look yourself, using the metrics and reason. |
 | `NOT_CHECKED` | The check could not run. | Read the reason code (below) and fix the cause if you can. |
 
-The overall verdict is the worst of the six, in the order `FAIL`, `MANUAL_REVIEW`, `WARN`, `NOT_CHECKED`, `PASS`. A report with any unchecked item is never overall `PASS`.
+The overall verdict is the worst of the seven, in the order `FAIL`, `MANUAL_REVIEW`, `WARN`, `NOT_CHECKED`, `PASS`. A report with any unchecked item is never overall `PASS`.
 
 A `NOT_CHECKED` finding always gives a reason code:
 
@@ -43,9 +43,9 @@ A `NOT_CHECKED` finding always gives a reason code:
 
 A finding built on an expired cached answer is never `PASS`: it is capped at `WARN` and says so.
 
-## The six checks
+## The seven checks
 
-The report lists them in this order. The first three share one step, finding the target.
+The report lists them in this order. The first four share one step, finding the target.
 
 **Finding the target.** The tool queries Gaia around your position and picks the nearest star within 2″, after moving every Gaia star along its proper motion to your position's epoch (`--coord-epoch-mjd-utc`, default J2000). The outcome is shown as `Gaia target:` in the summary:
 
@@ -55,7 +55,7 @@ The report lists them in this order. The first three share one step, finding the
 - `PM_UNKNOWN`: the match has no proper motion in Gaia.
 - `UNAVAILABLE`: Gaia could not be queried.
 
-Anything but `RESOLVED` means the first two checks cannot pass: check your position.
+Anything but `RESOLVED` means `VSX_CROSSMATCH` and `PSF_CONTAMINATION` cannot pass: check your position.
 
 ### 1. `VSX_CROSSMATCH`: is it already in VSX?
 
@@ -68,7 +68,16 @@ Searches VSX around your position. Stars move, and VSX does not record the epoch
 
 Metric `matched_only_after_propagation` is true when the match was found only by following the star's motion. VSX is read through VizieR, which can lag the live index by a few days.
 
-### 2. `PSF_CONTAMINATION`: is a neighbour blending in?
+### 2. `KNOWN_VARIABLES`: is it already in another variable-star catalog?
+
+VSX is not complete, so a star missing from VSX may still be published. This check searches four large catalogs of variable stars on VizieR, within 16″ of the target's Gaia position (or of your position when there is no Gaia target): Gaia DR3 variability, ZTF periodic variables, ATLAS variables, and ASAS-SN variables.
+
+- `WARN`: at least one entry; the metric `entries` lists each with its catalog, name, distance, type and period. If one is your star, it is already published: cite that catalog, compare its type and period with yours, and check that VSX does not list it under another name.
+- `PASS`: none of the four lists it.
+
+Either way, SIMBAD and the wider literature are not searched: check them yourself.
+
+### 3. `PSF_CONTAMINATION`: is a neighbour blending in?
 
 Survey pixels are large, so the light of nearby stars mixes with your target's. This check adds up the Gaia brightness of every neighbour within the survey's blending radius (ASAS-SN 30″, ATLAS 8″, ZTF 4″, TESS 120″), or within `--radius-arcsec` for your own data, as a ratio of the target's brightness (`flux_ratio_total`).
 
@@ -79,7 +88,7 @@ Survey pixels are large, so the light of nearby stars mixes with your target's. 
 
 Blending also dilutes the amplitude you measure, so the true amplitude may be larger.
 
-### 3. `PERIOD_ALIAS`: is the period an artifact?
+### 4. `PERIOD_ALIAS`: is the period an artifact?
 
 Needs `--period-days`. Two tests, each within 0.5% of the period:
 
@@ -88,7 +97,7 @@ Needs `--period-days`. Two tests, each within 0.5% of the period:
 
 The metric `alias_candidates` lists the periods your signal could really have if it is an alias.
 
-### 4. `SSO_SKYBOT`: was it an asteroid?
+### 5. `SSO_SKYBOT`: was it an asteroid?
 
 Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known solar-system objects within 30″ of your position at that moment.
 
@@ -97,7 +106,7 @@ Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's Sk
 
 Use it for transients and flares; it does not apply to a regular variable.
 
-### 5. `SURVEY_MAG_LIMITS`: is the star within the survey's useful range?
+### 6. `SURVEY_MAG_LIMITS`: is the star within the survey's useful range?
 
 Needs `--survey` and a magnitude range in one of the survey's bands. Very bright stars saturate a survey's detectors; very faint ones are too noisy. Default useful ranges, from the VSX guidelines:
 
@@ -110,7 +119,7 @@ Needs `--survey` and a magnitude range in one of the survey's bands. Very bright
 
 `WARN` if any part of your magnitude range falls outside. No conversion between bands is attempted: magnitudes in another band give `NOT_CHECKED`.
 
-### 6. `COMPLETENESS`: does the submission have what VSX asks for?
+### 7. `COMPLETENESS`: does the submission have what VSX asks for?
 
 Compares your input with the requirements profile:
 

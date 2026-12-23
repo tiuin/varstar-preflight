@@ -46,13 +46,18 @@ MAX_QUERY_RADIUS_ARCSEC = 600.0
 
 # Hosts each service may be queried at (TP-55, TP-56): the service's own
 # server and its well-known official mirrors, HTTPS only, each verified to
-# serve the same data in the same format. ``mirrors.<source>`` orders a
+# serve the same data in the same format. ``mirrors.<service>`` orders a
 # subset of these; nothing else is ever contacted. Adding a host is a SPEC
 # change, after checking it answers like the others.
 KNOWN_HOSTS: dict[str, tuple[str, ...]] = {
     # VizieR at CfA and at IDIA (each verified 2026-12-19 to serve B/vsx/vsx
-    # alike), then at CDS. Only these three hosts are used.
-    "vsx": ("vizier.cfa.harvard.edu", "vizier.idia.ac.za", "vizier.cds.unistra.fr"),
+    # alike, and 2026-12-23 the known-variable catalogs), then at CDS. Only
+    # these three hosts are used.
+    "vizier": (
+        "vizier.cfa.harvard.edu",
+        "vizier.idia.ac.za",
+        "vizier.cds.unistra.fr",
+    ),
     "gaia": ("gea.esac.esa.int",),  # the ESA Gaia archive has no mirror
     "skybot": ("ssp.imcce.fr",),  # no SkyBoT mirror is known
 }
@@ -73,6 +78,7 @@ class PerSource(FrozenConfigModel, Generic[T]):
     """
 
     vsx: T
+    known_variables: T
     gaia: T
     skybot: T
 
@@ -81,6 +87,26 @@ class PerSource(FrozenConfigModel, Generic[T]):
         if source not in type(self).model_fields:
             raise KeyError(source)
         value: T = getattr(self, source)
+        return value
+
+
+class PerService(FrozenConfigModel, Generic[T]):
+    """One value per service; every service must be given.
+
+    A service is what answers queries at a set of hosts (``KNOWN_HOSTS``);
+    several sources may be read from one service (``Source.service``):
+    VizieR serves both VSX and the known-variable catalogs.
+    """
+
+    vizier: T
+    gaia: T
+    skybot: T
+
+    def get(self, service: str) -> T:
+        """Value for a service name such as ``"vizier"``."""
+        if service not in type(self).model_fields:
+            raise KeyError(service)
+        value: T = getattr(self, service)
         return value
 
 
@@ -146,6 +172,8 @@ class Config(FrozenConfigModel):
     vsx_track_epoch_range_jyear: EpochRange
     vsx_warn_arcsec: Positive
     vsx_fail_arcsec: Positive
+    # KNOWN_VARIABLES
+    known_variables_radius_arcsec: Positive
     # PSF_CONTAMINATION
     psf_radius_arcsec: PerSurvey[Positive]
     # Survey magnitude limits (VSX guidelines V.e)
@@ -170,11 +198,11 @@ class Config(FrozenConfigModel):
     max_attempts: PerSource[PositiveInt]
     backoff_base_s: Positive
     total_budget_s: PerSource[Positive]
-    min_request_interval_s: PerSource[Positive]
-    cooldown_after_rate_limit_s: PerSource[Positive]
-    cooldown_after_error_s: PerSource[Positive]
-    daily_request_budget: PerSource[PositiveInt]
-    mirrors: PerSource[Annotated[tuple[str, ...], Field(min_length=1)]]
+    min_request_interval_s: PerService[Positive]
+    cooldown_after_rate_limit_s: PerService[Positive]
+    cooldown_after_error_s: PerService[Positive]
+    daily_request_budget: PerService[PositiveInt]
+    mirrors: PerService[Annotated[tuple[str, ...], Field(min_length=1)]]
     allow_stale_offline: bool
     cache_coord_precision_deg: Positive
 
@@ -219,39 +247,41 @@ class Config(FrozenConfigModel):
 
         at_least("backoff_base_s", self.backoff_base_s, MIN_BACKOFF_BASE_S, " s")
         for source in PerSource.model_fields:
-            at_least(
-                f"min_request_interval_s.{source}",
-                self.min_request_interval_s.get(source),
-                MIN_REQUEST_INTERVAL_S,
-                " s",
-            )
-            at_least(
-                f"cooldown_after_rate_limit_s.{source}",
-                self.cooldown_after_rate_limit_s.get(source),
-                MIN_COOLDOWN_AFTER_RATE_LIMIT_S,
-                " s",
-            )
-            at_least(
-                f"cooldown_after_error_s.{source}",
-                self.cooldown_after_error_s.get(source),
-                MIN_COOLDOWN_AFTER_ERROR_S,
-                " s",
-            )
             at_most(
                 f"max_attempts.{source}",
                 self.max_attempts.get(source),
                 MAX_ATTEMPTS,
                 "",
             )
+        for service in PerService.model_fields:
+            at_least(
+                f"min_request_interval_s.{service}",
+                self.min_request_interval_s.get(service),
+                MIN_REQUEST_INTERVAL_S,
+                " s",
+            )
+            at_least(
+                f"cooldown_after_rate_limit_s.{service}",
+                self.cooldown_after_rate_limit_s.get(service),
+                MIN_COOLDOWN_AFTER_RATE_LIMIT_S,
+                " s",
+            )
+            at_least(
+                f"cooldown_after_error_s.{service}",
+                self.cooldown_after_error_s.get(service),
+                MIN_COOLDOWN_AFTER_ERROR_S,
+                " s",
+            )
             at_most(
-                f"daily_request_budget.{source}",
-                self.daily_request_budget.get(source),
+                f"daily_request_budget.{service}",
+                self.daily_request_budget.get(service),
                 MAX_DAILY_REQUEST_BUDGET,
                 "",
             )
         radii = {
             "target_query_radius_cap_arcsec": self.target_query_radius_cap_arcsec,
             "vsx_search_radius_arcsec": self.vsx_search_radius_arcsec,
+            "known_variables_radius_arcsec": self.known_variables_radius_arcsec,
             "sso_radius_arcsec": self.sso_radius_arcsec,
         }
         for survey, info in PerSurvey.model_fields.items():
@@ -260,16 +290,16 @@ class Config(FrozenConfigModel):
             )
         for key, radius in radii.items():
             at_most(key, radius, MAX_QUERY_RADIUS_ARCSEC, '"')
-        for source in PerSource.model_fields:
-            hosts = self.mirrors.get(source)
-            unknown = [host for host in hosts if host not in KNOWN_HOSTS[source]]
+        for service in PerService.model_fields:
+            hosts = self.mirrors.get(service)
+            unknown = [host for host in hosts if host not in KNOWN_HOSTS[service]]
             if unknown:
                 problems.append(
-                    f"mirrors.{source} has unknown host(s) {', '.join(unknown)}; "
-                    f"known: {', '.join(KNOWN_HOSTS[source])}"
+                    f"mirrors.{service} has unknown host(s) {', '.join(unknown)}; "
+                    f"known: {', '.join(KNOWN_HOSTS[service])}"
                 )
             if len(set(hosts)) != len(hosts):
-                problems.append(f"mirrors.{source} lists a host twice")
+                problems.append(f"mirrors.{service} lists a host twice")
         if problems:
             raise ValueError(
                 "configuration outside the service limits varstar-preflight "

@@ -34,6 +34,7 @@ expected:
       n_vsx_entries: 1
       vsx_name: null
       sep_raw_arcsec: {value: 22.0, abs_tol: 0.05}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
   PERIOD_ALIAS: {severity: PASS, metrics: {catalog_test: NO_CATALOG_PERIOD}}
   SSO_SKYBOT: PASS

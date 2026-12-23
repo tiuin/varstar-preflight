@@ -9,6 +9,10 @@
 # project's own words (SPEC section 4). It is shown in the terminal summary and
 # at the start of every --online run; the same text must appear verbatim in
 # DATA_SOURCES.md, next to the full terms and their pages.
+#
+# `retrieved` is the date the text was read from the provider and
+# `retrieved_from` the pages or catalog records it was copied from; both are
+# copied into reports (SPEC section 4). Re-reading a source updates both.
 
 [gaia]
 verified = true
@@ -18,6 +22,39 @@ references = [
     'Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272',
     'Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data Release 3. Summary of the content and survey properties", A&A 674, A1, doi:10.1051/0004-6361/202243940',
 ]
+retrieved = "2026-12-18"
+retrieved_from = [
+    "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
+    "https://www.cosmos.esa.int/web/gaia-users/license",
+]
+
+[known_variables]
+verified = true
+terms = "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR."
+acknowledgment = "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement."
+references = [
+    "CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358",
+    "Gaia Collaboration 2023, A&A 674, A20 (2023A&A...674A..20D)",
+    'Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272',
+    'Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data Release 3. Summary of the content and survey properties", A&A 674, A1, doi:10.1051/0004-6361/202243940',
+    "CDS/VizieR, catalogue J/ApJS/249/18, doi:10.26093/cds/vizier.22490018",
+    "Chen, X., et al. 2020, ApJS 249, 18 (2020ApJS..249...18C)",
+    "CDS/VizieR, catalogue J/AJ/156/241, doi:10.26093/cds/vizier.51560241",
+    "Heinze, A. N., et al. 2018, AJ 156, 241 (2018AJ....156..241H)",
+    "CDS/VizieR, catalogue II/366",
+    "Shappee, B. J., et al. 2014, ApJ 788, 48 (2014ApJ...788...48S)",
+    "Jayasinghe, T., et al. 2018, MNRAS 477, 3145 (2018MNRAS.477.3145J)",
+]
+retrieved = "2026-12-23"
+retrieved_from = [
+    "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021",
+    "https://vizier.cfa.harvard.edu/ftp/cats/I/358/ReadMe",
+    "https://vizier.cfa.harvard.edu/ftp/cats/II/366/ReadMe",
+    "https://zenodo.org/records/3886372",
+    "https://archive.stsci.edu/hlsp/atlas-var",
+    "https://asas-sn.osu.edu/variables",
+    "https://cds.unistra.fr/legals/",
+]
 
 [skybot]
 verified = true
@@ -25,6 +62,11 @@ terms = "IMCCE asks that its data be credited; its software is free for private 
 acknowledgment = "This research has made use of LTE SkyBoT VO tool"
 references = [
     'Berthier, J., et al. 2006, "SkyBoT, a new VO service to identify Solar System objects", ASP Conf. Ser. 351, 367',
+]
+retrieved = "2026-12-18"
+retrieved_from = [
+    "https://ssp.imcce.fr/webservices/skybot/",
+    "https://www.imcce.fr/mentions-legales",
 ]
 
 [vsx]
@@ -34,4 +76,11 @@ acknowledgment = "This research has made use of the International Variable Star 
 references = [
     "CDS/VizieR, catalogue B/vsx",
     "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)",
+]
+retrieved = "2026-12-19"
+retrieved_from = [
+    "https://vsx.aavso.org/index.php?view=about.acknowledgments",
+    "https://vsx.aavso.org/index.php?view=about.copyright",
+    "https://cds.unistra.fr/legals/",
+    "VizieR's metadata for B/vsx",
 ]

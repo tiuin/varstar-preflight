@@ -21,6 +21,7 @@ from tests.tools import record_fixture
 
 EXPECTED: dict[str, Any] = {
     "VSX_CROSSMATCH": {"severity": "PASS", "metrics": {"n_vsx_entries": 0}},
+    "KNOWN_VARIABLES": {"severity": "PASS", "metrics": {"n_entries": 0}},
     "PSF_CONTAMINATION": {"severity": "PASS", "metrics": {"n_neighbors": 0}},
     "PERIOD_ALIAS": {"severity": "NOT_CHECKED", "reason_code": "INPUT_MISSING"},
     "SSO_SKYBOT": "PASS",

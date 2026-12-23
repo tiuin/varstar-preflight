@@ -1,10 +1,10 @@
 """Generate the synthetic golden fixture bundles in ``tests/fixtures/`` (TP-27).
 
-Each bundle is a small invented sky scene: Gaia sources, VSX entries and
-solar-system objects placed by offsets (arcsec east and north) from a centre,
-written in each service's response format (Gaia TAP CSV, VizieR ``asu-tsv``,
-SkyBoT plain text; an empty SkyBoT answer is an empty body, as the service's
-HTTP 204) with a ``manifest.json``
+Each bundle is a small invented sky scene: Gaia sources, VSX entries,
+known-variable catalog entries and solar-system objects placed by offsets
+(arcsec east and north) from a centre, written in each service's response
+format (Gaia TAP CSV, VizieR ``asu-tsv``, SkyBoT plain text; an empty SkyBoT
+answer is an empty body, as the service's HTTP 204) with a ``manifest.json``
 holding checksums and the time each response was "fetched". Every identifier
 and value is made up (AGENTS.md, Data Licensing); nothing is derived from real
 records. ``tests/golden/test_golden.py`` checks the committed files equal this
@@ -55,6 +55,40 @@ class Entry:
 
 
 @dataclass(frozen=True)
+class Known:
+    """An entry of a known-variable catalog; ``table`` is its VizieR table."""
+
+    table: str
+    name: str
+    east: float
+    north: float
+    var_type: str = "EW"
+    period: float | None = None
+
+
+# Per table, the columns VizieR returns for the adapter's ``-out`` list, in
+# its order (checked against real answers 2026-12-23), and their units.
+KNOWN_TABLES = {
+    "I/358/vclassre": (
+        ("_RAJ2000", "_DEJ2000", "Source", "Class"),
+        ("deg", "deg", " ", " "),
+    ),
+    "J/ApJS/249/18/table2": (
+        ("_RAJ2000", "_DEJ2000", "ID", "Per", "Type"),
+        ("deg", "deg", " ", "d", " "),
+    ),
+    "J/AJ/156/241/table4": (
+        ("_RAJ2000", "_DEJ2000", "Class", "ATOID"),
+        ("deg", "deg", " ", " "),
+    ),
+    "II/366/catv2021": (
+        ("_RAJ2000", "_DEJ2000", "ID", "Per", "Type", "ASASSN-V"),
+        ("deg", "deg", " ", "d", " ", " "),
+    ),
+}
+
+
+@dataclass(frozen=True)
 class Sso:
     """A solar-system object as SkyBoT lists it; ``number`` None if unnumbered."""
 
@@ -73,6 +107,9 @@ class Scene:
     dec: float
     gaia: tuple[Star, ...] | None = None  # None: no Gaia response
     vsx: tuple[Entry, ...] | None = None  # None: no VSX response
+    # None: answered (empty) whenever VSX answered, since both come from
+    # VizieR; no response otherwise.
+    known: tuple[Known, ...] | None = None
     sso: tuple[Sso, ...] | None = None  # None: no SkyBoT response
     fetched: dict[str, str] = field(default_factory=dict)  # source -> time
 
@@ -127,6 +164,47 @@ def vsx_tsv(scene: Scene, entries: tuple[Entry, ...]) -> str:
             f"\t{entry.var_type:<30}\t \t{period}\t "
         )
     return "\n".join([*head, "", *rows]) + "\n"
+
+
+def known_tsv(scene: Scene, entries: tuple[Known, ...]) -> str:
+    lines = [
+        "#",
+        "#   VizieR Astronomical Server (synthetic fixture, not a real response)",
+        "#",
+        "#Coosys\tJ2000:\teq_FK5 J2000",
+        "#  4 catalogues with potential matches were examined.",
+    ]
+    for table, (columns, units) in KNOWN_TABLES.items():
+        lines += [
+            "",
+            f"#Table\t{table.replace('/', '_')}:",
+            f"#Name: {table}",
+            "#Title: synthetic",
+        ]
+        rows = [entry for entry in entries if entry.table == table]
+        if not rows:
+            continue
+        lines += [
+            "\t".join(columns),
+            "\t".join(units),
+            "\t".join("---" for _ in columns),
+        ]
+        for entry in rows:
+            ra, dec = scene.at(entry.east, entry.north)
+            period = "" if entry.period is None else f"{entry.period:.7f}"
+            cell = {
+                "_RAJ2000": f"{ra:.7f}",
+                "_DEJ2000": f"{dec:+.7f}",
+                "Source": entry.name,
+                "ATOID": entry.name,
+                "ASASSN-V": entry.name,
+                "ID": entry.name if table == "J/ApJS/249/18/table2" else "1",
+                "Class": entry.var_type,
+                "Type": entry.var_type,
+                "Per": period,
+            }
+            lines.append("\t".join(cell[column] for column in columns))
+    return "\n".join(lines) + "\n"
 
 
 def _sexagesimal(value: float, sign: bool) -> str:
@@ -490,6 +568,26 @@ SCENES = (
         sso=(),
         fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
     ),
+    Scene(
+        name="known_variables_hit",
+        description=(
+            "Isolated star not in VSX but listed in three known-variable "
+            "catalogs: Gaia DR3 variability (two classifier rows), ZTF 0.8 "
+            "arcsec and ASAS-SN 3 arcsec away (TP-45, WARN)."
+        ),
+        ra=88.125,
+        dec=-7.375,
+        gaia=(Star(1191, 0.0, 0.0, g_mag=13.9, pm=(3.0, -2.0)),),
+        vsx=(),
+        known=(
+            Known("I/358/vclassre", "1191", 0.0, 0.0, var_type="ECL"),
+            Known("I/358/vclassre", "1191", 0.0, 0.0, var_type="RS"),
+            Known("J/ApJS/249/18/table2", "TEST-ZTF-0001", 0.8, 0.0, period=0.3712),
+            Known("II/366/catv2021", "TEST-ASASSN-0001", 0.0, 3.0, period=0.37121),
+        ),
+        sso=(),
+        fetched={"gaia": RECENT, "vsx": RECENT, "skybot": RECENT},
+    ),
 )
 
 
@@ -506,6 +604,19 @@ def bundle_files(scene: Scene) -> dict[str, str]:
     if scene.vsx is not None:
         files["vsx.tsv"] = vsx_tsv(scene, scene.vsx)
         responses["vsx"] = {"file": "vsx.tsv", "fetched_at_utc": scene.fetched["vsx"]}
+    known = (
+        scene.known
+        if scene.known is not None
+        else (() if scene.vsx is not None else None)
+    )
+    if known is not None:
+        files["known_variables.tsv"] = known_tsv(scene, known)
+        responses["known_variables"] = {
+            "file": "known_variables.tsv",
+            "fetched_at_utc": scene.fetched.get(
+                "known_variables", scene.fetched["vsx"]
+            ),
+        }
     if scene.sso is not None:
         files["skybot.txt"] = skybot_text(scene, scene.sso)
         responses["skybot"] = {

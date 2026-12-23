@@ -20,6 +20,7 @@ input:
 fixture_bundle: tests/fixtures/vsx_unreachable
 expected:
   VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: SERVER_ERROR}
+  KNOWN_VARIABLES: {severity: NOT_CHECKED, reason_code: SERVER_ERROR}
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: SERVER_ERROR}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

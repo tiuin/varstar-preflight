@@ -416,11 +416,16 @@ def test_every_adapter_endpoint_is_allowed() -> None:
     from varstar_preflight.adapters.http_client import ALLOWED_HOSTS, check_allowed_url
     from varstar_preflight.config import KNOWN_HOSTS
 
-    endpoints = {"vsx": vsx.endpoint, "gaia": gaia.endpoint, "skybot": skybot.endpoint}
+    # VizieR's endpoint serves both VSX and the known-variable catalogs.
+    endpoints = {
+        "vizier": vsx.endpoint,
+        "gaia": gaia.endpoint,
+        "skybot": skybot.endpoint,
+    }
     assert set(endpoints) == set(KNOWN_HOSTS)
-    for source, hosts in KNOWN_HOSTS.items():
+    for service, hosts in KNOWN_HOSTS.items():
         for host in hosts:
-            check_allowed_url(endpoints[source](host))
+            check_allowed_url(endpoints[service](host))
     # no allowed host without a use
     assert ALLOWED_HOSTS == {h for hosts in KNOWN_HOSTS.values() for h in hosts}
 

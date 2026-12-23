@@ -29,6 +29,7 @@ pinned_snapshots:
   skybot: skybot
 expected:
   VSX_CROSSMATCH: {severity: WARN, metrics: {vsx_name: TEST J104430.0-204452}}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: PASS, metrics: {n_neighbors: 0}}
   PERIOD_ALIAS:
     severity: MANUAL_REVIEW

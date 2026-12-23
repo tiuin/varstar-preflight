@@ -2,12 +2,17 @@
   "description": "Gaia and VSX cached; no SkyBoT response, so an online SkyBoT query finds no service (category 7, SERVER_ERROR).",
   "files": {
     "gaia.csv": "305ca7052c09c56a251f3791cfc18a984430ae24a186f20635660973a57d849a",
+    "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
     "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
   },
   "responses": {
     "gaia": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",
       "file": "gaia.csv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "known_variables.tsv"
     },
     "vsx": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",

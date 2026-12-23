@@ -1,6 +1,6 @@
 {
   "citations": [],
-  "config_hash": "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5",
+  "config_hash": "cfb592b0d0ca61624494ce3995463931729483695a178f7d2fa7e1a1b346f532",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
   "findings": [
     {
@@ -51,6 +51,50 @@
       "reason_code": "OFFLINE_MISS",
       "severity": "NOT_CHECKED",
       "summary": "VSX could not be checked"
+    },
+    {
+      "check_id": "KNOWN_VARIABLES",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 45.0,
+              "ra_deg": 300.0,
+              "radius_arcsec": 2.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 45.0,
+              "ra_deg": 300.0,
+              "radius_arcsec": 16.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021",
+            "source": "known_variables"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "known_variables_radius_arcsec": 16.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "offline, and this known_variables query is not in the cache; SIMBAD and the wider literature were not searched; check them yourself (VSX guidelines I, III.c: VSX is not complete)",
+      "reason_code": "OFFLINE_MISS",
+      "severity": "NOT_CHECKED",
+      "summary": "known-variable catalogs could not be checked"
     },
     {
       "check_id": "PSF_CONTAMINATION",

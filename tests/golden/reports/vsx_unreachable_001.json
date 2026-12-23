@@ -6,11 +6,16 @@
         "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
         "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940"
       ],
+      "retrieved": "2026-12-18",
+      "retrieved_from": [
+        "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
+        "https://www.cosmos.esa.int/web/gaia-users/license"
+      ],
       "source": "gaia",
       "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
     }
   ],
-  "config_hash": "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5",
+  "config_hash": "cfb592b0d0ca61624494ce3995463931729483695a178f7d2fa7e1a1b346f532",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
   "findings": [
     {
@@ -61,6 +66,50 @@
       "reason_code": "SERVER_ERROR",
       "severity": "NOT_CHECKED",
       "summary": "VSX could not be checked"
+    },
+    {
+      "check_id": "KNOWN_VARIABLES",
+      "metrics": {},
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": 2.5,
+              "ra_deg": 150.125,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 5,
+            "cache_status": "MISS",
+            "parameters": {
+              "dec_deg": 2.5,
+              "ra_deg": 150.125,
+              "radius_arcsec": 16.0
+            },
+            "query_timestamp_utc": null,
+            "release_or_snapshot": "vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021",
+            "source": "known_variables"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "known_variables_radius_arcsec": 16.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "vizier.cfa.harvard.edu: known_variables unreachable: golden fixtures have no network; vizier.idia.ac.za: known_variables unreachable: golden fixtures have no network; vizier.cds.unistra.fr: known_variables unreachable: golden fixtures have no network; SIMBAD and the wider literature were not searched; check them yourself (VSX guidelines I, III.c: VSX is not complete)",
+      "reason_code": "SERVER_ERROR",
+      "severity": "NOT_CHECKED",
+      "summary": "known-variable catalogs could not be checked"
     },
     {
       "check_id": "PSF_CONTAMINATION",

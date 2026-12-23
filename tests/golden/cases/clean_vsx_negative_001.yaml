@@ -28,6 +28,7 @@ expected:
       matched_only_after_propagation: false
       high_pm: false
       sep_raw_arcsec: {value: 50.0, abs_tol: 0.05}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

@@ -19,6 +19,7 @@ from pathlib import Path
 
 from varstar_preflight.adapters.services import CatalogServices
 from varstar_preflight.checks import (
+    known_variables,
     psf_contamination,
     sso_skybot,
     target,
@@ -144,7 +145,7 @@ class _GaiaAnswer:
 
 @dataclass(frozen=True)
 class _Target:
-    """Target resolution (SPEC 3.2), shared by VSX_CROSSMATCH and PSF_CONTAMINATION."""
+    """Target resolution (SPEC 3.2), shared by the checks that need the target."""
 
     gaia: _GaiaAnswer | Unavailable
     summary: TargetSummary
@@ -178,6 +179,7 @@ def _run(
     vsx_finding = _vsx_finding(audit_input, config, data, context, tgt)
     findings = (
         vsx_finding,
+        _known_variables_finding(audit_input, config, data, context, tgt),
         _psf_finding(audit_input, config, data, context, tgt),
         check_period_alias(audit_input, config, vsx_finding),
         _sso_finding(audit_input, config, data, context),
@@ -284,6 +286,48 @@ def _vsx_finding(
         records=(tgt.record, vsx.record),
         thresholds=thresholds,
         config=config,
+    )
+
+
+def _known_variables_finding(
+    audit_input: AuditInput,
+    config: Config,
+    data: DataServices,
+    context: QueryContext,
+    tgt: _Target,
+) -> Finding:
+    """KNOWN_VARIABLES: one cone at the target's Gaia position, else the input."""
+    if not isinstance(tgt.gaia, Unavailable) and tgt.gaia.resolution.target:
+        star = tgt.gaia.resolution.target.source
+        ra_deg, dec_deg = star.ra_deg, star.dec_deg
+        centre = f"the target's Gaia position (Gaia {star.source_id})"
+    else:
+        ra_deg, dec_deg = audit_input.position.ra_deg, audit_input.position.dec_deg
+        centre = f"the input position ({tgt.note})"
+    radius = config.known_variables_radius_arcsec
+    thresholds = config.values_for(
+        (*tgt.threshold_keys, *known_variables.THRESHOLD_KEYS)
+    )
+    result = data.known_variables_cone(
+        context, ra_deg=ra_deg, dec_deg=dec_deg, radius_arcsec=radius
+    )
+    if isinstance(result, Unavailable):
+        return Finding.not_checked(
+            CheckId.KNOWN_VARIABLES,
+            result.reason_code,
+            sources=(tgt.record, result.record),
+            thresholds=thresholds,
+            summary="known-variable catalogs could not be checked",
+            reason=f"{result.reason}; {known_variables.NOT_SEARCHED}",
+        )
+    return known_variables.check_known_variables(
+        ra_deg=ra_deg,
+        dec_deg=dec_deg,
+        centre=centre,
+        radius_arcsec=radius,
+        catalogs=result,
+        records=(tgt.record, result.record),
+        thresholds=thresholds,
     )
 
 

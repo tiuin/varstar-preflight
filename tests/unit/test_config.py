@@ -20,7 +20,7 @@ from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "a64f95a4eb61804c930dfcd83984aeba53288d1c90bb5f462fe7772f7fecf2a5"
+PINNED_DEFAULT_HASH = "cfb592b0d0ca61624494ce3995463931729483695a178f7d2fa7e1a1b346f532"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -71,7 +71,17 @@ def test_every_survey_has_a_psf_radius() -> None:
 
 def test_per_source_lookup() -> None:
     config = load_config()
-    assert [config.timeout_s.get(s) for s in Source] == [30.0, 60.0, 30.0]
+    assert [config.timeout_s.get(s) for s in Source] == [30.0, 30.0, 60.0, 30.0]
+
+
+def test_per_service_lookup() -> None:
+    """Sources read from one service share its limits and hosts (SPEC 5)."""
+    config = load_config()
+    assert Source.VSX.service == Source.KNOWN_VARIABLES.service == "vizier"
+    assert Source.GAIA.service == "gaia"
+    for source in Source:
+        assert config.mirrors.get(source.service)
+        assert config.daily_request_budget.get(source.service) == 50
 
 
 def test_hash_ignores_key_order() -> None:
@@ -111,6 +121,8 @@ def test_empty_override_equals_defaults(tmp_path: Path) -> None:
         "not_a_key = 1.0",
         "[psf_radius_arcsec]\nSDSS = 2.0",
         "[ttl_days]\nsimbad = 1.0",
+        "[min_request_interval_s]\nvsx = 15.0",  # per service: vizier
+        '[mirrors]\nknown_variables = ["vizier.cds.unistra.fr"]',
         "vsx_fail_arcsec = -1.0",
         "vsx_fail_arcsec = 0.0",
         "vsx_fail_arcsec = nan",
@@ -215,15 +227,16 @@ def test_cache_coord_decimals() -> None:
     "text",
     [
         "[min_request_interval_s]\ngaia = 4.9",
-        "[min_request_interval_s]\nvsx = 0.001",
+        "[min_request_interval_s]\nvizier = 0.001",
         "backoff_base_s = 1.0",
         "[max_attempts]\nskybot = 6",
-        "[cooldown_after_rate_limit_s]\nvsx = 599.0",
+        "[cooldown_after_rate_limit_s]\nvizier = 599.0",
         "[cooldown_after_error_s]\ngaia = 60.0",
         "[daily_request_budget]\nskybot = 501",
         "target_query_radius_cap_arcsec = 601.0",
         "vsx_search_radius_arcsec = 3600.0",
         "sso_radius_arcsec = 900.0",
+        "known_variables_radius_arcsec = 900.0",
         "[psf_radius_arcsec]\nTESS = 700.0",
     ],
 )
@@ -251,9 +264,9 @@ def test_service_limits_themselves_are_accepted(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "text",
     [
-        '[mirrors]\nvsx = ["vizier.example.invalid"]',
+        '[mirrors]\nvizier = ["vizier.example.invalid"]',
         '[mirrors]\ngaia = ["vizier.cds.unistra.fr"]',  # another service's host
-        '[mirrors]\nvsx = ["vizier.cds.unistra.fr", "vizier.cds.unistra.fr"]',
+        '[mirrors]\nvizier = ["vizier.cds.unistra.fr", "vizier.cds.unistra.fr"]',
     ],
 )
 def test_only_known_mirrors_are_accepted(tmp_path: Path, text: str) -> None:
@@ -270,7 +283,7 @@ def test_a_service_needs_a_mirror(tmp_path: Path) -> None:
 def test_default_mirrors_put_the_main_server_last() -> None:
     """Be a good citizen: well-known mirrors first, CDS VizieR as fallback."""
     config = load_config()
-    assert config.mirrors.vsx == (
+    assert config.mirrors.vizier == (
         "vizier.cfa.harvard.edu",
         "vizier.idia.ac.za",
         "vizier.cds.unistra.fr",
@@ -281,6 +294,6 @@ def test_default_mirrors_put_the_main_server_last() -> None:
 
 def test_defaults_are_stricter_than_the_limits() -> None:
     config = load_config()
-    for source in ("vsx", "gaia", "skybot"):
-        assert config.min_request_interval_s.get(source) >= 15.0
-        assert config.daily_request_budget.get(source) <= 50
+    for service in ("vizier", "gaia", "skybot"):
+        assert config.min_request_interval_s.get(service) >= 15.0
+        assert config.daily_request_budget.get(service) <= 50

@@ -18,6 +18,7 @@ input:
 fixture_bundle: tests/fixtures/clean_isolated
 expected:
   VSX_CROSSMATCH: PASS
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS:
     severity: PASS

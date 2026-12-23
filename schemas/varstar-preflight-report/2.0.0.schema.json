@@ -263,6 +263,7 @@
       "description": "Canonical check IDs, in report order (SPEC 3.2).",
       "enum": [
         "VSX_CROSSMATCH",
+        "KNOWN_VARIABLES",
         "PSF_CONTAMINATION",
         "PERIOD_ALIAS",
         "SSO_SKYBOT",
@@ -290,6 +291,20 @@
           "title": "References",
           "type": "array"
         },
+        "retrieved": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Retrieved",
+          "type": "string"
+        },
+        "retrieved_from": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Retrieved From",
+          "type": "array"
+        },
         "source": {
           "$ref": "#/$defs/Source"
         },
@@ -302,7 +317,9 @@
       "required": [
         "source",
         "acknowledgment",
-        "terms"
+        "terms",
+        "retrieved",
+        "retrieved_from"
       ],
       "title": "Citation",
       "type": "object"
@@ -594,9 +611,10 @@
       "type": "object"
     },
     "Source": {
-      "description": "External services; values are the per-source config keys (SPEC 5).",
+      "description": "External data sources; values are the per-source config keys (SPEC 5).\n\nEach source is queried through one service (``service``): VSX and the\nknown-variable catalogs are both read from VizieR, so they share its\nhosts and traffic limits.",
       "enum": [
         "vsx",
+        "known_variables",
         "gaia",
         "skybot"
       ],

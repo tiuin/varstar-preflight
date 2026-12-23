@@ -1,0 +1,385 @@
+{
+  "citations": [
+    {
+      "acknowledgment": "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.",
+      "references": [
+        "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
+        "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940"
+      ],
+      "retrieved": "2026-12-18",
+      "retrieved_from": [
+        "https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/",
+        "https://www.cosmos.esa.int/web/gaia-users/license"
+      ],
+      "source": "gaia",
+      "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
+    },
+    {
+      "acknowledgment": "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement.",
+      "references": [
+        "CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358",
+        "Gaia Collaboration 2023, A&A 674, A20 (2023A&A...674A..20D)",
+        "Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, \"The Gaia mission\", A&A 595, A1, doi:10.1051/0004-6361/201629272",
+        "Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, \"Gaia Data Release 3. Summary of the content and survey properties\", A&A 674, A1, doi:10.1051/0004-6361/202243940",
+        "CDS/VizieR, catalogue J/ApJS/249/18, doi:10.26093/cds/vizier.22490018",
+        "Chen, X., et al. 2020, ApJS 249, 18 (2020ApJS..249...18C)",
+        "CDS/VizieR, catalogue J/AJ/156/241, doi:10.26093/cds/vizier.51560241",
+        "Heinze, A. N., et al. 2018, AJ 156, 241 (2018AJ....156..241H)",
+        "CDS/VizieR, catalogue II/366",
+        "Shappee, B. J., et al. 2014, ApJ 788, 48 (2014ApJ...788...48S)",
+        "Jayasinghe, T., et al. 2018, MNRAS 477, 3145 (2018MNRAS.477.3145J)"
+      ],
+      "retrieved": "2026-12-23",
+      "retrieved_from": [
+        "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021",
+        "https://vizier.cfa.harvard.edu/ftp/cats/I/358/ReadMe",
+        "https://vizier.cfa.harvard.edu/ftp/cats/II/366/ReadMe",
+        "https://zenodo.org/records/3886372",
+        "https://archive.stsci.edu/hlsp/atlas-var",
+        "https://asas-sn.osu.edu/variables",
+        "https://cds.unistra.fr/legals/"
+      ],
+      "source": "known_variables",
+      "terms": "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR."
+    },
+    {
+      "acknowledgment": "This research has made use of the International Variable Star Index (VSX) database, operated at AAVSO, Cambridge, Massachusetts, USA.",
+      "references": [
+        "CDS/VizieR, catalogue B/vsx",
+        "Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)"
+      ],
+      "retrieved": "2026-12-19",
+      "retrieved_from": [
+        "https://vsx.aavso.org/index.php?view=about.acknowledgments",
+        "https://vsx.aavso.org/index.php?view=about.copyright",
+        "https://cds.unistra.fr/legals/",
+        "VizieR's metadata for B/vsx"
+      ],
+      "source": "vsx",
+      "terms": "VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its VSX material to be used for personal, non-commercial purposes only."
+    }
+  ],
+  "config_hash": "cfb592b0d0ca61624494ce3995463931729483695a178f7d2fa7e1a1b346f532",
+  "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. Verify findings independently; VSX moderators have the final word.",
+  "findings": [
+    {
+      "check_id": "VSX_CROSSMATCH",
+      "metrics": {
+        "best_match_epoch_jyear": null,
+        "high_pm": false,
+        "matched_only_after_propagation": false,
+        "n_vsx_entries": 0,
+        "pm_mas_yr": 3.605551275463989,
+        "sep_gaia_arcsec": null,
+        "sep_raw_arcsec": null,
+        "sep_track_arcsec": null,
+        "vsx_name": null,
+        "vsx_period_days": null
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -7.375,
+              "ra_deg": 88.125,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -7.375,
+              "ra_deg": 88.125,
+              "radius_arcsec": 30.09374433169661
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "vizier:B/vsx/vsx@2099-01-01",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "high_pm_mas_yr": 100.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0,
+          "vsx_fail_arcsec": 2.0,
+          "vsx_search_radius_arcsec": 30.0,
+          "vsx_track_epoch_range_jyear.end": null,
+          "vsx_track_epoch_range_jyear.start": 1990.0,
+          "vsx_warn_arcsec": 16.0
+        }
+      },
+      "reason": "no VSX entry within 16.0\" in mirror release vizier:B/vsx/vsx@2099-01-01; target Gaia 1191, 0.06\" from the input",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "no VSX match"
+    },
+    {
+      "check_id": "KNOWN_VARIABLES",
+      "metrics": {
+        "entries": [
+          {
+            "catalog": "I/358/vclassre",
+            "name": "1191",
+            "period_days": null,
+            "sep_arcsec": 0.0,
+            "variability_type": "ECL/RS"
+          },
+          {
+            "catalog": "J/ApJS/249/18/table2",
+            "name": "TEST-ZTF-0001",
+            "period_days": 0.3712,
+            "sep_arcsec": 0.8000858888202628,
+            "variability_type": "EW"
+          },
+          {
+            "catalog": "II/366/catv2021",
+            "name": "TEST-ASASSN-0001",
+            "period_days": 0.37121,
+            "sep_arcsec": 2.999879999997466,
+            "variability_type": "EW"
+          }
+        ],
+        "n_entries": 3
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -7.375,
+              "ra_deg": 88.125,
+              "radius_arcsec": 170.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "gaiadr3",
+            "source": "gaia"
+          },
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -7.375,
+              "ra_deg": 88.125,
+              "radius_arcsec": 16.0
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021",
+            "source": "known_variables"
+          }
+        ],
+        "thresholds": {
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "known_variables_radius_arcsec": 16.0,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "3 known-variable catalog entries within 16.0\" of the target's Gaia position (Gaia 1191): Gaia DR3 variability 1191 (ECL/RS), 0.0\"; ZTF periodic variables TEST-ZTF-0001 (EW, P = 0.3712 d), 0.8\"; ASAS-SN variables TEST-ASASSN-0001 (EW, P = 0.37121 d), 3.0\". If one is this star, it is already published: cite that catalog, compare its type and period with yours, and check that VSX does not list it under another name; SIMBAD and the wider literature were not searched; check them yourself (VSX guidelines I, III.c: VSX is not complete)",
+      "reason_code": null,
+      "severity": "WARN",
+      "summary": "listed in a known-variable catalog"
+    },
+    {
+      "check_id": "PSF_CONTAMINATION",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "flux_ratio_fail": 1.0,
+          "flux_ratio_warn": 0.1,
+          "gaia_ref_epoch_jyear.DR3": 2016.0,
+          "max_plausible_fractional_variation": 0.5,
+          "max_pm_mas_yr": 10500.0,
+          "target_ambiguity_arcsec": 1.0,
+          "target_match_radius_arcsec": 2.0,
+          "target_query_radius_cap_arcsec": 300.0
+        }
+      },
+      "reason": "neither survey nor radius_arcsec was given, so there is no PSF radius",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "input missing"
+    },
+    {
+      "check_id": "PERIOD_ALIAS",
+      "metrics": {
+        "alias_candidates": [
+          {
+            "k": -1,
+            "period_days": 0.5912864673873224,
+            "window_period_days": 0.99726957
+          },
+          {
+            "k": 1,
+            "period_days": 0.27051128684140197,
+            "window_period_days": 0.99726957
+          },
+          {
+            "k": -1,
+            "period_days": 0.37592538845035467,
+            "window_period_days": 29.530589
+          },
+          {
+            "k": 1,
+            "period_days": 0.3665919332385095,
+            "window_period_days": 29.530589
+          }
+        ],
+        "catalog_test": "NO_CATALOG_PERIOD",
+        "period_days": 0.3712,
+        "trap_hits": [],
+        "vsx_period_days": null,
+        "vsx_relation": null
+      },
+      "provenance": {
+        "sources": [
+          {
+            "attempts": 0,
+            "cache_status": "HIT",
+            "parameters": {
+              "dec_deg": -7.375,
+              "ra_deg": 88.125,
+              "radius_arcsec": 30.09374433169661
+            },
+            "query_timestamp_utc": "2026-11-30T00:00:00Z",
+            "release_or_snapshot": "vizier:B/vsx/vsx@2099-01-01",
+            "source": "vsx"
+          }
+        ],
+        "thresholds": {
+          "alias_multiples": [
+            0.5,
+            1.0,
+            2.0
+          ],
+          "alias_orders_k": [
+            1
+          ],
+          "alias_rel_tol": 0.005,
+          "alias_window_periods_days": [
+            0.99726957,
+            29.530589
+          ]
+        }
+      },
+      "reason": "no matched VSX entry with a period, so aliases of a catalog period could not be checked",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "no alias relation found"
+    },
+    {
+      "check_id": "SSO_SKYBOT",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "sso_radius_arcsec": 30.0,
+          "timeout_s.skybot": 30.0
+        }
+      },
+      "reason": "peak_epoch_mjd_utc was not given, so there is no epoch to query",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "input missing"
+    },
+    {
+      "check_id": "SURVEY_MAG_LIMITS",
+      "metrics": {},
+      "provenance": {
+        "sources": [],
+        "thresholds": {}
+      },
+      "reason": "no survey given: the useful ranges in VSX guidelines V.e are for survey data, not the observer's own (radius_arcsec)",
+      "reason_code": "INPUT_MISSING",
+      "severity": "NOT_CHECKED",
+      "summary": "survey magnitude limits not checked"
+    },
+    {
+      "check_id": "COMPLETENESS",
+      "metrics": {
+        "lightcurve_rows": null,
+        "missing_fields": [],
+        "missing_survey_references": [],
+        "unchecked_requirements": [
+          "light_curve_plot",
+          "literature_check",
+          "variability_type_in_vsx_list"
+        ],
+        "variability_kind": "periodic"
+      },
+      "provenance": {
+        "sources": [],
+        "thresholds": {
+          "min_lightcurve_points": 30,
+          "requirements_profile": "requirements-2026-12-19-draft"
+        }
+      },
+      "reason": "not checked by varstar-preflight: light_curve_plot, literature_check, variability_type_in_vsx_list",
+      "reason_code": null,
+      "severity": "PASS",
+      "summary": "required submission fields present"
+    }
+  ],
+  "generated_at_utc": "2026-12-01T00:00:00Z",
+  "input_summary": {
+    "frame": "ICRS",
+    "input": {
+      "amplitude_band": null,
+      "amplitude_mag": null,
+      "coord_epoch_mjd_utc": 51544.5,
+      "ephemeris_epoch_hjd_utc": 2460000.5,
+      "gaia_release": "DR3",
+      "lightcurve_csv": null,
+      "max_mag": 13.8,
+      "mean_band": null,
+      "mean_mag": null,
+      "min_mag": 14.3,
+      "offline": true,
+      "peak_epoch_mjd_utc": null,
+      "period_days": 0.3712,
+      "position": {
+        "dec_deg": -7.375,
+        "dec_input": "-7.375",
+        "ra_deg": 88.125,
+        "ra_input": "88.125"
+      },
+      "radius_arcsec": null,
+      "range_band": "V",
+      "references": null,
+      "survey": null,
+      "survey_id": null,
+      "variability_kind": "periodic",
+      "variability_type": "EW"
+    },
+    "provided_fields": [
+      "ephemeris_epoch_hjd_utc",
+      "max_mag",
+      "min_mag",
+      "offline",
+      "period_days",
+      "range_band",
+      "variability_kind",
+      "variability_type"
+    ],
+    "target": {
+      "source_id": 1191,
+      "status": "RESOLVED"
+    }
+  },
+  "offline_mode": true,
+  "overall_severity": "WARN",
+  "schema_version": "2.0.0",
+  "tool_version": "<masked>"
+}

@@ -70,13 +70,13 @@ class Wall:
 def guard(
     root: Path,
     clock: FakeClock,
-    source: Source = Source.VSX,
+    service: str = "vizier",
     limits: GuardLimits = LIMITS,
 ) -> ServiceGuard:
-    return ServiceGuard(root, source, limits, now=Wall(clock), sleep=clock.sleep)
+    return ServiceGuard(root, service, limits, now=Wall(clock), sleep=clock.sleep)
 
 
-def state(root: Path, source: str = "vsx") -> dict[str, Any]:
+def state(root: Path, source: str = "vizier") -> dict[str, Any]:
     loaded: dict[str, Any] = json.loads(
         (root / "services" / f"{source}.json").read_text(encoding="utf-8")
     )
@@ -112,8 +112,8 @@ def test_a_slot_beyond_the_budget_is_refused_and_not_reserved(tmp_path: Path) ->
 
 def test_sources_are_independent(tmp_path: Path) -> None:
     clock = FakeClock()
-    guard(tmp_path, clock, Source.VSX).admit(HOST, max_wait_s=100.0)
-    assert guard(tmp_path, clock, Source.GAIA).admit(HOST, max_wait_s=100.0) is None
+    guard(tmp_path, clock, "vizier").admit(HOST, max_wait_s=100.0)
+    assert guard(tmp_path, clock, "gaia").admit(HOST, max_wait_s=100.0) is None
     assert clock.sleeps == []
 
 
@@ -128,9 +128,9 @@ def test_concurrent_callers_never_lose_an_update(tmp_path: Path) -> None:
             slept.append(seconds)
 
     def worker() -> None:
-        ServiceGuard(
-            tmp_path, Source.GAIA, limits, now=lambda: START, sleep=record
-        ).admit(HOST, max_wait_s=1000.0)
+        ServiceGuard(tmp_path, "gaia", limits, now=lambda: START, sleep=record).admit(
+            HOST, max_wait_s=1000.0
+        )
 
     threads = [threading.Thread(target=worker) for _ in range(12)]
     for thread in threads:
@@ -186,7 +186,7 @@ def test_cool_down_is_extended_never_shortened(tmp_path: Path) -> None:
 
 def test_unreadable_state_starts_afresh(tmp_path: Path) -> None:
     (tmp_path / "services").mkdir()
-    (tmp_path / "services" / "vsx.json").write_text("{not json", encoding="utf-8")
+    (tmp_path / "services" / "vizier.json").write_text("{not json", encoding="utf-8")
     assert guard(tmp_path, FakeClock()).admit(HOST, max_wait_s=100.0) is None
     assert state(tmp_path)["requests"] == 1
 
@@ -199,14 +199,14 @@ def test_unusable_state_directory_fails_closed(tmp_path: Path) -> None:
 
 def test_naive_wall_clock_is_rejected(tmp_path: Path) -> None:
     naive = ServiceGuard(
-        tmp_path, Source.VSX, LIMITS, now=lambda: datetime(2026, 1, 1), sleep=print
+        tmp_path, "vizier", LIMITS, now=lambda: datetime(2026, 1, 1), sleep=print
     )
     with pytest.raises(ValueError, match="aware"):
         naive.admit(HOST, max_wait_s=1.0)
 
 
 def test_limits_come_from_config() -> None:
-    limits = GuardLimits.for_source(CONFIG, Source.SKYBOT)
+    limits = GuardLimits.for_service(CONFIG, "skybot")
     assert limits.min_request_interval_s == CONFIG.min_request_interval_s.skybot
     assert limits.daily_request_budget == CONFIG.daily_request_budget.skybot
 
@@ -291,16 +291,16 @@ def test_any_other_failure_starts_the_error_cool_down(
 
 def test_unparseable_answer_starts_the_error_cool_down(tmp_path: Path) -> None:
     page = ok("<html>maintenance</html>")
-    client, transport, _ = guarded(tmp_path, [page] * len(CONFIG.mirrors.vsx))
+    client, transport, _ = guarded(tmp_path, [page] * len(CONFIG.mirrors.vizier))
     adapter = VsxAdapter(DiskCache(tmp_path / "cache"), client, CONFIG)
     outcome = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
     assert isinstance(outcome, Unavailable)
     assert outcome.reason_code is ReasonCode.BAD_RESPONSE
-    assert set(state(tmp_path)["cooldowns"]) == set(CONFIG.mirrors.vsx)
+    assert set(state(tmp_path)["cooldowns"]) == set(CONFIG.mirrors.vizier)
     again = adapter.cone(ONLINE, ra_deg=10.0, dec_deg=10.0, radius_arcsec=30.0)
     assert not isinstance(again, CatalogResult)
     assert again.reason_code is ReasonCode.RATE_LIMITED
-    assert len(transport.sent) == len(CONFIG.mirrors.vsx)
+    assert len(transport.sent) == len(CONFIG.mirrors.vizier)
 
 
 # --- Mirrors (TP-56) ---------------------------------------------------------
@@ -359,14 +359,38 @@ def test_every_host_failing_names_each_one(tmp_path: Path) -> None:
     assert "mirror.example.invalid: vsx answered HTTP 404" in reason
 
 
-def test_guard_must_match_the_source(tmp_path: Path) -> None:
+def test_guard_must_match_the_service(tmp_path: Path) -> None:
     clock = FakeClock()
-    with pytest.raises(ValueError, match="another source"):
+    with pytest.raises(ValueError, match="another service"):
         PoliteClient(
             Source.GAIA,
             SETTINGS,
             ScriptedTransport(clock, []),
             clock=clock,
             sleep=clock.sleep,
-            guard=guard(tmp_path, clock, Source.VSX),
+            guard=guard(tmp_path, clock, "vizier"),
         )
+
+
+def test_sources_on_one_service_share_its_slot(tmp_path: Path) -> None:
+    """VSX and the known-variable catalogs are both VizieR: one request slot,
+    one daily count (SPEC 5)."""
+    clock = FakeClock()
+    transport = ScriptedTransport(clock, [ok(), ok()])
+    clients = [
+        PoliteClient(
+            source,
+            SETTINGS,
+            transport,
+            clock=clock,
+            sleep=clock.sleep,
+            guard=guard(tmp_path, clock),
+            version="9.9.9",
+        )
+        for source in (Source.VSX, Source.KNOWN_VARIABLES)
+    ]
+    for client in clients:
+        assert isinstance(client.fetch_first([REQUEST], accept), Fetched)
+    assert state(tmp_path)["requests"] == 2
+    gap = transport.sent[1].at - transport.sent[0].at
+    assert gap >= LIMITS.min_request_interval_s

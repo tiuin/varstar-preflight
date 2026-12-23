@@ -82,7 +82,7 @@ def vsx_release(text: str) -> str:
     match = VERSION_PATTERN.search(text)
     release = VSX_CATALOG if match is None else f"{VSX_CATALOG}@{match.group(1)}"
     server = SERVER_PATTERN.search(text)
-    if server is not None and server.group(1) in KNOWN_HOSTS["vsx"]:
+    if server is not None and server.group(1) in KNOWN_HOSTS["vizier"]:
         release += f" ({server.group(1)})"
     return release
 
@@ -102,7 +102,7 @@ class VsxAdapter:
         self._client = client
         self._policy = CachePolicy.for_source(config, Source.VSX)
         self._coord_decimals = config.cache_coord_decimals
-        self._urls = tuple(endpoint(host) for host in config.mirrors.vsx)
+        self._urls = tuple(endpoint(host) for host in config.mirrors.vizier)
 
     def cone(
         self,

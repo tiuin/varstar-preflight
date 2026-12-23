@@ -24,6 +24,7 @@ expected:
       sep_raw_arcsec: {value: 32.36, abs_tol: 0.1}
       sep_track_arcsec: {value: 0.0, abs_tol: 0.1}
       best_match_epoch_jyear: {value: 2016.0, abs_tol: 0.1}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

@@ -83,6 +83,10 @@ class Acknowledgment(BaseModel):
     # TOML arrays arrive as lists.
     references: tuple[str, ...] = Field(default=(), strict=False)
     terms: str = Field(min_length=1)
+    # When the text was read from the provider, and the pages or catalog
+    # records it was copied from (SPEC 4).
+    retrieved: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    retrieved_from: tuple[str, ...] = Field(min_length=1, strict=False)
 
 
 def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
@@ -114,6 +118,8 @@ def citations_for(
             acknowledgment=acknowledgments[source].acknowledgment,
             references=acknowledgments[source].references,
             terms=acknowledgments[source].terms,
+            retrieved=acknowledgments[source].retrieved,
+            retrieved_from=acknowledgments[source].retrieved_from,
         )
         for source in used
     )

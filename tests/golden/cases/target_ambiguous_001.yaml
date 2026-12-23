@@ -17,6 +17,7 @@ input:
 fixture_bundle: tests/fixtures/target_ambiguous
 expected:
   VSX_CROSSMATCH: MANUAL_REVIEW
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

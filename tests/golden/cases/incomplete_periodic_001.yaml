@@ -14,6 +14,7 @@ input:
 fixture_bundle: tests/fixtures/empty
 expected:
   VSX_CROSSMATCH: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
+  KNOWN_VARIABLES: {severity: NOT_CHECKED, reason_code: OFFLINE_MISS}
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

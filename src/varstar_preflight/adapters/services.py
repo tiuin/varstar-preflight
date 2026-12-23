@@ -1,7 +1,8 @@
 """``DataServices`` over the real adapters (SPEC 5).
 
-Gaia, VSX and SkyBoT go through their cached, polite adapters; the user's
-light-curve file through ``adapters.lightcurve`` (TP-43).
+Gaia, VSX, the known-variable catalogs and SkyBoT go through their cached,
+polite adapters; the user's light-curve file through ``adapters.lightcurve``
+(TP-43).
 
 ``CatalogServices.for_user`` is the production setup (TP-53): the user's disk
 cache, the stdlib HTTP transport, the system clocks, and the service limits
@@ -32,6 +33,7 @@ from varstar_preflight.adapters.http_client import (
     system_monotonic,
     system_sleep,
 )
+from varstar_preflight.adapters.known_variables import KnownVariablesAdapter
 from varstar_preflight.adapters.lightcurve import read_lightcurve_csv
 from varstar_preflight.adapters.service_guard import GuardLimits, ServiceGuard
 from varstar_preflight.adapters.skybot import SkybotAdapter
@@ -41,6 +43,7 @@ from varstar_preflight.models import (
     CatalogResult,
     GaiaRelease,
     GaiaSource,
+    KnownVariable,
     QueryContext,
     Source,
     SsoObject,
@@ -55,10 +58,12 @@ class CatalogServices:
         self,
         gaia: GaiaAdapter,
         vsx: VsxAdapter,
+        known_variables: KnownVariablesAdapter,
         skybot: SkybotAdapter,
     ) -> None:
         self._gaia = gaia
         self._vsx = vsx
+        self._known_variables = known_variables
         self._skybot = skybot
 
     @classmethod
@@ -99,8 +104,8 @@ class CatalogServices:
                 if guard_dir is None
                 else ServiceGuard(
                     guard_dir,
-                    source,
-                    GuardLimits.for_source(config, source),
+                    source.service,
+                    GuardLimits.for_service(config, source.service),
                     now=now,
                     sleep=sleep,
                 )
@@ -118,6 +123,7 @@ class CatalogServices:
         return cls(
             GaiaAdapter(cache, client(Source.GAIA), config),
             VsxAdapter(cache, client(Source.VSX), config),
+            KnownVariablesAdapter(cache, client(Source.KNOWN_VARIABLES), config),
             SkybotAdapter(cache, client(Source.SKYBOT), config),
         )
 
@@ -147,6 +153,18 @@ class CatalogServices:
         radius_arcsec: float,
     ) -> CatalogResult[VsxEntry] | Unavailable:
         return self._vsx.cone(
+            context, ra_deg=ra_deg, dec_deg=dec_deg, radius_arcsec=radius_arcsec
+        )
+
+    def known_variables_cone(
+        self,
+        context: QueryContext,
+        *,
+        ra_deg: float,
+        dec_deg: float,
+        radius_arcsec: float,
+    ) -> CatalogResult[KnownVariable] | Unavailable:
+        return self._known_variables.cone(
             context, ra_deg=ra_deg, dec_deg=dec_deg, radius_arcsec=radius_arcsec
         )
 

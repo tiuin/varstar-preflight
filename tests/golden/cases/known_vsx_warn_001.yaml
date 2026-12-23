@@ -24,6 +24,7 @@ expected:
       vsx_name: TEST J021500.6-050730
       sep_raw_arcsec: {value: 9.0, abs_tol: 0.05}
       vsx_period_days: null
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

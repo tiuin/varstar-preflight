@@ -57,9 +57,14 @@ from varstar_preflight.provenance import system_now
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR_ENV = "VARSTAR_PREFLIGHT_REAL_DATA_DIR"
 NOTE_KEYS = ("id", "description", "object", "input")
-SUFFIX = {Source.GAIA: "csv", Source.VSX: "tsv", Source.SKYBOT: "txt"}
-HOST_SOURCE = {
-    host: Source(source) for source, hosts in KNOWN_HOSTS.items() for host in hosts
+SUFFIX = {
+    Source.GAIA: "csv",
+    Source.VSX: "tsv",
+    Source.KNOWN_VARIABLES: "tsv",
+    Source.SKYBOT: "txt",
+}
+HOST_SERVICE = {
+    host: service for service, hosts in KNOWN_HOSTS.items() for host in hosts
 }
 
 
@@ -77,19 +82,23 @@ def query_url(request: HttpRequest) -> str:
 
 
 class RecordingTransport:
-    """Passes requests on, remembering each source's last successful URL."""
+    """Passes requests on, remembering each service's last successful URL.
+
+    A response is cached as soon as it is fetched, so the service's last
+    successful URL is the one the cached response came from.
+    """
 
     def __init__(self, inner: Transport) -> None:
         self._inner = inner
-        self.last_ok: dict[Source, str] = {}
+        self.last_ok: dict[str, str] = {}
 
     def __call__(
         self, request: HttpRequest, headers: Mapping[str, str], timeout_s: float
     ) -> HttpResponse:
         response = self._inner(request, headers, timeout_s)
         host = urllib.parse.urlsplit(request.url).hostname or ""
-        if 200 <= response.status < 300 and host in HOST_SOURCE:
-            self.last_ok[HOST_SOURCE[host]] = query_url(request)
+        if 200 <= response.status < 300 and host in HOST_SERVICE:
+            self.last_ok[HOST_SERVICE[host]] = query_url(request)
         return response
 
 
@@ -105,7 +114,7 @@ class RecordingCache(DiskCache):
         return None
 
     def write(self, key: CacheKey, entry: CacheEntry) -> None:
-        url = self._transport.last_ok.get(key.source)
+        url = self._transport.last_ok.get(key.source.service)
         if url is None:
             raise AssertionError(f"a {key.source} response with no request seen")
         self.recorded.append(Recorded(key, entry, url))

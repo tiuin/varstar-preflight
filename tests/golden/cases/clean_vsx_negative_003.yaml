@@ -22,6 +22,7 @@ pinned_snapshots:
   gaia: gaiadr3
 expected:
   VSX_CROSSMATCH: {severity: PASS, metrics: {vsx_name: null}}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION:
     severity: PASS
     metrics:

@@ -2,12 +2,17 @@
   "description": "As clean_isolated, but the VSX response is 60 days old, past its 7-day TTL (category 9, STALE_OFFLINE).",
   "files": {
     "gaia.csv": "9725e29c3fb17defda976dc2fc5a47fd710c8d79e703af3b90f66c1adb026e69",
+    "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
     "vsx.tsv": "54283a114086bfbc75b6505ced93f3d6359109365d620912ced40ebbef8ba193"
   },
   "responses": {
     "gaia": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",
       "file": "gaia.csv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-10-02T00:00:00Z",
+      "file": "known_variables.tsv"
     },
     "vsx": {
       "fetched_at_utc": "2026-10-02T00:00:00Z",

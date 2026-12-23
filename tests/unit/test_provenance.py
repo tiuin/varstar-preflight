@@ -94,16 +94,30 @@ def test_verified_acknowledgments_match_data_sources_doc() -> None:
             assert re.search(r"not yet confirmed", ack.acknowledgment), source
 
 
+def test_citations_say_when_and_where_their_text_was_read() -> None:
+    """Every citation is dated and names its origin; DATA_SOURCES.md links
+    each page and gives the date (user request, 2026-12-23)."""
+    doc = (ROOT / "DATA_SOURCES.md").read_text(encoding="utf-8")
+    for source, ack in load_acknowledgments().items():
+        assert ack.retrieved in doc, f"{source}: date {ack.retrieved} not in the doc"
+        for origin in ack.retrieved_from:
+            assert origin in doc, f"{source}: {origin} not in DATA_SOURCES.md"
+
+
 def test_citations_follow_sources_used() -> None:
     acks = load_acknowledgments()
     built = citations_for(default_findings().values(), acks)
-    assert [c.source for c in built] == [Source.GAIA, Source.VSX]
+    assert [c.source for c in built] == [
+        Source.GAIA,
+        Source.KNOWN_VARIABLES,
+        Source.VSX,
+    ]
     assert built[0].acknowledgment == acks[Source.GAIA].acknowledgment
     report(citations=built)  # accepted by the report contract
 
 
 def test_no_sources_no_citations() -> None:
-    findings = [default_findings()[key] for key in list(default_findings())[2:]]
+    findings = [default_findings()[key] for key in list(default_findings())[3:]]
     assert citations_for(findings, load_acknowledgments()) == ()
 
 

@@ -35,7 +35,6 @@ from pathlib import Path
 
 from varstar_preflight.adapters.cache import write_text_atomic
 from varstar_preflight.config import Config
-from varstar_preflight.models import Source
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +52,8 @@ class GuardLimits:
     cooldown_after_error_s: float
 
     @classmethod
-    def for_source(cls, config: Config, source: Source) -> GuardLimits:
-        name = source.value
+    def for_service(cls, config: Config, service: str) -> GuardLimits:
+        name = service
         return cls(
             min_request_interval_s=config.min_request_interval_s.get(name),
             daily_request_budget=config.daily_request_budget.get(name),
@@ -143,21 +142,26 @@ class _State:
 
 
 class ServiceGuard:
-    """Admits or refuses requests to one service, across processes."""
+    """Admits or refuses requests to one service, across processes.
+
+    Keyed by service (``Source.service``), so sources read from the same
+    service (VSX and the known-variable catalogs, both on VizieR) share its
+    request slot, daily budget and host cool-downs.
+    """
 
     def __init__(
         self,
         root: Path,
-        source: Source,
+        service: str,
         limits: GuardLimits,
         *,
         now: Callable[[], datetime],
         sleep: Callable[[float], None],
     ) -> None:
-        self.source = source
+        self.service = service
         self.limits = limits
-        self._state_path = root / STATE_DIR / f"{source.value}.json"
-        self._lock_path = root / STATE_DIR / f"{source.value}.lock"
+        self._state_path = root / STATE_DIR / f"{service}.json"
+        self._lock_path = root / STATE_DIR / f"{service}.lock"
         self._now = now
         self._sleep = sleep
 
@@ -169,7 +173,7 @@ class ServiceGuard:
         ``host``, the daily budget, a slot later than ``max_wait_s`` from now,
         or a state file that cannot be used.
         """
-        name = self.source.value
+        name = self.service
         try:
             with self._locked():
                 now = self.now_utc()
@@ -220,7 +224,7 @@ class ServiceGuard:
 
     def cool_down(self, host: str, seconds: float, reason: str) -> None:
         """Send ``host`` nothing for ``seconds`` (extends, never shortens)."""
-        name = self.source.value
+        name = self.service
         try:
             with self._locked():
                 now = self.now_utc()
@@ -250,7 +254,7 @@ class ServiceGuard:
                 cooldowns = {h: c for h, c in state.cooldowns.items() if h != host}
                 self._write(replace(state, cooldowns=cooldowns))
         except OSError as exc:
-            logger.error("%s: could not record success: %s", self.source.value, exc)
+            logger.error("%s: could not record success: %s", self.service, exc)
 
     def failing_since(self, host: str) -> datetime | None:
         """When ``host`` started failing, if it has not answered since."""

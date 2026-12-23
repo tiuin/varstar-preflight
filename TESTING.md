@@ -31,7 +31,7 @@
 ## 3. Canonical Check IDs & Golden Categories
 
 Assertions must reference the canonical IDs from `SPEC.md`:
-`VSX_CROSSMATCH`, `PSF_CONTAMINATION`, `PERIOD_ALIAS`, `SSO_SKYBOT`, `SURVEY_MAG_LIMITS`, `COMPLETENESS`.
+`VSX_CROSSMATCH`, `KNOWN_VARIABLES`, `PSF_CONTAMINATION`, `PERIOD_ALIAS`, `SSO_SKYBOT`, `SURVEY_MAG_LIMITS`, `COMPLETENESS`.
 
 Required golden categories:
 1. **Positive controls:** Known VSX entries at catalog positions -> `FAIL` or `WARN` on `VSX_CROSSMATCH`.
@@ -45,8 +45,9 @@ Required golden categories:
 9. **Cache states & retries:** `FETCHED`, `HIT`, `STALE_FALLBACK`, `STALE_OFFLINE`, `MISS`, and `allow_stale_offline=false`; any finding with a `STALE_*` record in `provenance.sources` is never `PASS`. Retry branches with a fake sleep: success on attempt N, exhaustion (last failure's `reason_code`, `attempts` asserted), 429 with `Retry-After`, non-retryable 4xx (exactly 1 attempt), malformed body (`BAD_RESPONSE`, exactly 1 attempt), `min_request_interval_s` respected between consecutive requests, and the `User-Agent` header carries no user or machine details. Service limits (TP-52, `tests/unit/test_service_guard.py`): spacing across two guards on one directory, concurrent callers never losing an update, the daily budget and its UTC-midnight reset, cool-downs after a 429 (`Retry-After` if longer) and after every other failure kind (5xx, timeout, other 4xx, undecodable, unparseable), a refused request never sent, fail-closed on an unusable state directory, and config values past the fixed bounds rejected. Mostly unit-level with an injected clock.
 10. **Boundary rejection:** `NaN`/`inf`, RA/Dec out of range, non-positive period/radius/amplitude, `max_mag >= min_mag`, both magnitude forms at once, a reduced `ephemeris_epoch_hjd_utc` (below 2400000.5), `survey` and `radius_arcsec` together, light-curve CSV with a time column other than `time_mjd_utc` or with `NaN` values (CSVs in `tests/golden/lightcurves/`, named by file name in the case), unknown `variability_kind`, `gaia_release="DR4"` while disabled -> `ValueError` (CLI exit code 2).
 11. **Survey magnitude limits (TP-46):** a range brighter than the survey's useful range, a mean-form span fainter than it, and magnitudes in a band the survey does not measure -> `SURVEY_MAG_LIMITS` `WARN`, `WARN`, and `NOT_CHECKED`/`INPUT_MISSING`; exact limits are inclusive (unit tests).
+12. **Known-variable catalogs (TP-45):** a candidate listed in several catalogs (Gaia rows from two classifiers merged into one entry) -> `KNOWN_VARIABLES` `WARN` with `n_entries`; every bundle whose VizieR answered for VSX also answers (empty) for the catalogs, so clean cases `PASS`. Parsing, bad answers, the stale cap and the search centre (Gaia target, else input) are unit-level (`tests/unit/test_known_variables.py`).
 
-Provenance of cases: the committed golden set is 100% synthetic, and every category 1-8, 10 and 11 has synthetic cases (a synthetic star with known proper motion exercises propagation as well as a real one). Real-object cases (positive, high-PM, blend, alias, clean negative controls) are additionally kept as reference notes (§5) and run locally before releases; they check the tool against real catalog behavior, which synthetic data cannot.
+Provenance of cases: the committed golden set is 100% synthetic, and every category 1-8 and 10-12 has synthetic cases (a synthetic star with known proper motion exercises propagation as well as a real one). Real-object cases (positive, high-PM, blend, alias, clean negative controls) are additionally kept as reference notes (§5) and run locally before releases; they check the tool against real catalog behavior, which synthetic data cannot.
 
 ---
 

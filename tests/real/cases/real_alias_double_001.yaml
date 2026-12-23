@@ -31,6 +31,9 @@ expected:
     severity: FAIL
     metrics:
       vsx_name: CSS_J075622.0+193510
+  KNOWN_VARIABLES:  # recorded before TP-45: no catalog answer yet
+    severity: NOT_CHECKED
+    reason_code: OFFLINE_MISS
   PSF_CONTAMINATION:
     severity: PASS
     metrics:

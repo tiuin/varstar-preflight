@@ -2,6 +2,7 @@
   "description": "A VSX entry with a 0.3 d period 8 arcsec from the target (a WARN match), for a candidate period at its sidereal-day window alias (category 4, MANUAL_REVIEW).",
   "files": {
     "gaia.csv": "9bfa7db2dfcb019d1bbb433b624695ce9dd41906a5117ed37de0d47c95d699a3",
+    "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
     "skybot.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "vsx.tsv": "bc086e0a6c69ed81e35bf15220bde84b80f71f4cf6a84b9722d6385129af5204"
   },
@@ -9,6 +10,10 @@
     "gaia": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",
       "file": "gaia.csv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "known_variables.tsv"
     },
     "skybot": {
       "fetched_at_utc": "2026-11-30T00:00:00Z",

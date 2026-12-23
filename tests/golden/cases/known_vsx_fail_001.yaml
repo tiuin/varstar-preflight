@@ -28,6 +28,7 @@ expected:
       vsx_period_days: {value: 0.3712, abs_tol: 1.0e-9}
       matched_only_after_propagation: false
       n_vsx_entries: 2
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS:
     severity: MANUAL_REVIEW

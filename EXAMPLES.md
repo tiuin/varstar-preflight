@@ -32,6 +32,11 @@ Offline (the default): cached data only; --online queries services
                 position (FAIL at <= 2.0", WARN at <= 16.0"); a match is strong evidence
                 of a duplicate, not proof: compare with the VSX entry before submitting;
                 target Gaia 1001, 0.23" from the input
+  PASS          KNOWN_VARIABLES: not in the known-variable catalogs searched
+                no entry within 16.0" of the target's Gaia position (Gaia 1001) in Gaia
+                DR3 variability, ZTF periodic variables, ATLAS variables, ASAS-SN
+                variables; SIMBAD and the wider literature were not searched; check them
+                yourself (VSX guidelines I, III.c: VSX is not complete)
   NOT_CHECKED   PSF_CONTAMINATION: input missing
                 [INPUT_MISSING] neither survey nor radius_arcsec was given, so there is
                 no PSF radius
@@ -61,12 +66,47 @@ Data acknowledgments:
     doi:10.1051/0004-6361/202243940
     terms: Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the
     licence does not cover commercial use, which is governed by ESA's ESDC terms.
+    text retrieved 2026-12-18 from: https://gea.esac.esa.int/archive/documentation/GDR3/
+    Miscellaneous/sec_credit_and_citation_instructions/;
+    https://www.cosmos.esa.int/web/gaia-users/license
+  known_variables: This work has made use of data from the European Space Agency (ESA)
+  mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing
+  and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium).
+  Funding for the DPAC has been provided by national institutions, in particular the
+  institutions participating in the Gaia Multilateral Agreement.
+    cite: CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358
+    cite: Gaia Collaboration 2023, A&A 674, A20 (2023A&A...674A..20D)
+    cite: Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia
+    mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
+    cite: Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data
+    Release 3. Summary of the content and survey properties", A&A 674, A1,
+    doi:10.1051/0004-6361/202243940
+    cite: CDS/VizieR, catalogue J/ApJS/249/18, doi:10.26093/cds/vizier.22490018
+    cite: Chen, X., et al. 2020, ApJS 249, 18 (2020ApJS..249...18C)
+    cite: CDS/VizieR, catalogue J/AJ/156/241, doi:10.26093/cds/vizier.51560241
+    cite: Heinze, A. N., et al. 2018, AJ 156, 241 (2018AJ....156..241H)
+    cite: CDS/VizieR, catalogue II/366
+    cite: Shappee, B. J., et al. 2014, ApJ 788, 48 (2014ApJ...788...48S)
+    cite: Jayasinghe, T., et al. 2018, MNRAS 477, 3145 (2018MNRAS.477.3145J)
+    terms: Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF
+    and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's
+    default open licence; all must be cited, with CDS/VizieR.
+    text retrieved 2026-12-23 from: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-sour
+    ce=I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021;
+    https://vizier.cfa.harvard.edu/ftp/cats/I/358/ReadMe;
+    https://vizier.cfa.harvard.edu/ftp/cats/II/366/ReadMe;
+    https://zenodo.org/records/3886372; https://archive.stsci.edu/hlsp/atlas-var;
+    https://asas-sn.osu.edu/variables; https://cds.unistra.fr/legals/
   vsx: This research has made use of the International Variable Star Index (VSX)
   database, operated at AAVSO, Cambridge, Massachusetts, USA.
     cite: CDS/VizieR, catalogue B/vsx
     cite: Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)
     terms: VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO
     allows its VSX material to be used for personal, non-commercial purposes only.
+    text retrieved 2026-12-19 from:
+    https://vsx.aavso.org/index.php?view=about.acknowledgments;
+    https://vsx.aavso.org/index.php?view=about.copyright;
+    https://cds.unistra.fr/legals/; VizieR's metadata for B/vsx
 
 varstar-preflight assists with checking a candidate; it does not decide. A clean report
 is not a discovery claim and does not mean a VSX submission will be accepted. Verify

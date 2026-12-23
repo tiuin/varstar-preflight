@@ -17,6 +17,7 @@ input:
 fixture_bundle: tests/fixtures/target_pm_unknown
 expected:
   VSX_CROSSMATCH: {severity: WARN, metrics: {pm_mas_yr: null, high_pm: null}}
+  KNOWN_VARIABLES: PASS
   PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
   SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

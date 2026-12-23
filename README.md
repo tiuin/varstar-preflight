@@ -138,15 +138,9 @@ Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(con
 
 ## Data sources and credit
 
-The code is free to use under Apache-2.0, but the data it fetches is not covered by that license: Gaia, VSX and SkyBoT data stay under their providers' own terms and citation requirements, and several of them limit commercial use. You are responsible for following those terms. The table is a summary, not legal advice; the providers' own pages, linked in [DATA_SOURCES.md](DATA_SOURCES.md), are authoritative. See also [NOTICE](NOTICE).
+The code is free to use under Apache-2.0, but the data it fetches is not covered by that license: Gaia, VSX and SkyBoT data stay under their providers' own terms and citation requirements, and several of them limit commercial use. You are responsible for following those terms. [DATA_SOURCES.md](DATA_SOURCES.md) gives each provider's terms, credit lines and pages, which are authoritative; see also [NOTICE](NOTICE).
 
-| Source | Provider | Credit | Commercial use |
-| --- | --- | --- | --- |
-| Gaia | ESA / Gaia DPAC | Required (CC BY-NC 3.0 IGO) | Not covered by the licence; ESA's ESDC terms apply |
-| VSX via VizieR | AAVSO, read through CDS VizieR | Required: VSX and CDS/VizieR | AAVSO allows VSX material for personal, non-commercial use only |
-| SkyBoT | IMCCE (LTE, Paris Observatory) | Required | Needs IMCCE's authorization |
-
-Each report lists, in `citations`, the sources whose data it used, with their credit lines and these terms; the terminal summary shows them too. This repository contains no catalog data: tests use synthetic data, and real-star test data is kept outside the repository.
+Each report lists, in `citations`, the sources whose data it used, with their credit lines and a one-line summary of their terms; the terminal summary and every `--online` run show those summaries too. This repository contains no catalog data: tests use synthetic data, and real-star test data is kept outside the repository.
 
 ## Documentation
 

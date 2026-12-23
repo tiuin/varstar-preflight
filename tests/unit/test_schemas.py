@@ -38,7 +38,7 @@ PINNED_SHA256 = {
         "6cea6901af04c2c104bcf67599af3571fee1b65c9bd0673ef76a6da367f665fe"
     ),
     "varstar-preflight-report/2.0.0.schema.json": (
-        "7d6c723124f2199c2f83e191c62405f1ffc3134d528bc264c0906bb151cc4a70"
+        "ceb03cc51733e4bb5662eff17577494cbb7b3d8db981c9962c0fa551a29c3a26"
     ),
     # Profile 1.1.0: survey_references, what each survey asks to cite (TP-48).
     "varstar-preflight-profile/1.1.0.schema.json": (

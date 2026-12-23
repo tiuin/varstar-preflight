@@ -109,8 +109,11 @@ Data acknowledgments:
     https://cds.unistra.fr/legals/; VizieR's metadata for B/vsx
 
 varstar-preflight assists with checking a candidate; it does not decide. A clean report
-is not a discovery claim and does not mean a VSX submission will be accepted. Verify
-findings independently; VSX moderators have the final word.
+is not a discovery claim and does not mean a VSX submission will be accepted. A report
+with failures is something to possibly check further. Verify findings independently. You
+and the VSX moderators have the final word on decisions, using your own judgement.
+varstar-preflight is a linter/checking assistant tool intended to be useful before
+actual submissions.
 ```
 
 The exit code is `1`, because a check failed.

@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.fakes import NOW, default_findings, report
-from varstar_preflight.models import ParameterValue, Source
+from varstar_preflight.models import GaiaRelease, ParameterValue, Source
 from varstar_preflight.provenance import (
     canonical_parameters,
     citations_for,
@@ -86,7 +86,8 @@ def test_verified_acknowledgments_match_data_sources_doc() -> None:
         assert ack.terms in doc, f"{source}: terms not in DATA_SOURCES.md"
         if ack.verified:
             assert ack.acknowledgment in doc, f"{source}: text not in DATA_SOURCES.md"
-            for reference in ack.references:
+            release_refs = [r for e in ack.by_release.values() for r in e.references]
+            for reference in (*ack.references, *release_refs):
                 assert reference in doc, (
                     f"{source}: {reference!r} not in DATA_SOURCES.md"
                 )
@@ -99,14 +100,15 @@ def test_citations_say_when_and_where_their_text_was_read() -> None:
     each page and gives the date (user request, 2026-12-23)."""
     doc = (ROOT / "DATA_SOURCES.md").read_text(encoding="utf-8")
     for source, ack in load_acknowledgments().items():
-        assert ack.retrieved in doc, f"{source}: date {ack.retrieved} not in the doc"
-        for origin in ack.retrieved_from:
-            assert origin in doc, f"{source}: {origin} not in DATA_SOURCES.md"
+        for entry in (ack, *ack.by_release.values()):
+            assert entry.retrieved in doc, f"{source}: {entry.retrieved} not in the doc"
+            for origin in entry.retrieved_from:
+                assert origin in doc, f"{source}: {origin} not in DATA_SOURCES.md"
 
 
 def test_citations_follow_sources_used() -> None:
     acks = load_acknowledgments()
-    built = citations_for(default_findings().values(), acks)
+    built = citations_for(default_findings().values(), acks, GaiaRelease.DR3)
     assert [c.source for c in built] == [
         Source.GAIA,
         Source.KNOWN_VARIABLES,
@@ -118,7 +120,24 @@ def test_citations_follow_sources_used() -> None:
 
 def test_no_sources_no_citations() -> None:
     findings = [default_findings()[key] for key in list(default_findings())[3:]]
-    assert citations_for(findings, load_acknowledgments()) == ()
+    assert citations_for(findings, load_acknowledgments(), GaiaRelease.DR3) == ()
+
+
+def test_gaia_citation_follows_the_release() -> None:
+    """A DR4 run cites the DR4 paper and ESA's DR4 pages; DR3 keeps its own."""
+    acks = load_acknowledgments()
+    findings = default_findings().values()
+    dr3 = citations_for(findings, acks, GaiaRelease.DR3)[0]
+    dr4 = citations_for(findings, acks, GaiaRelease.DR4)[0]
+    assert dr3.source is dr4.source is Source.GAIA
+    assert dr3.references == acks[Source.GAIA].references
+    assert any("Gaia Data Release 4" in ref for ref in dr4.references)
+    assert not any("Gaia Data Release 3" in ref for ref in dr4.references)
+    assert any("/GDR4/" in page for page in dr4.retrieved_from)
+    assert dr4.acknowledgment == dr3.acknowledgment
+    assert dr4.terms == dr3.terms
+    others = citations_for(findings, acks, GaiaRelease.DR4)[1:]
+    assert others == citations_for(findings, acks, GaiaRelease.DR3)[1:]
 
 
 def test_report_time_is_injected_now() -> None:

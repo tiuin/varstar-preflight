@@ -24,7 +24,7 @@ varstar-preflight --ra 187.25 --dec 12.5 \
 ```text
 varstar-preflight <version>: overall FAIL
 Position: RA 187.25, Dec 12.5 (ICRS, epoch MJD 51544.5 UTC)
-Gaia target: RESOLVED (source_id 1001)
+Gaia DR3 target: RESOLVED (source_id 1001)
 Offline (the default): cached data only; --online queries services
 
   FAIL          VSX_CROSSMATCH: likely already in VSX

@@ -122,7 +122,6 @@ def test_unwritable_json_path_is_invalid_input(
     [
         ["--period-days", "nan"],
         ["--period-days", "-1"],
-        ["--gaia-release", "DR4"],
         ["--config", "/nonexistent/varstar_preflight.toml"],
     ],
 )

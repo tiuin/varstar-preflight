@@ -131,15 +131,13 @@ class PerGaiaRelease(FrozenConfigModel):
     """Reference epoch (Julian year, TCB) per Gaia release."""
 
     dr3: Positive = Field(alias="DR3")
-    dr4: Positive | None = Field(default=None, alias="DR4")
+    dr4: Positive = Field(alias="DR4")
 
     def get(self, release: str) -> float:
         """Reference epoch for a release name such as ``"DR3"``."""
         for name, info in type(self).model_fields.items():
             if info.alias == release:
-                value: float | None = getattr(self, name)
-                if value is None:
-                    raise KeyError(f"no reference epoch configured for {release}")
+                value: float = getattr(self, name)
                 return value
         raise KeyError(release)
 

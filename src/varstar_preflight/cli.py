@@ -20,6 +20,7 @@ from varstar_preflight.api import (
     data_terms,
 )
 from varstar_preflight.models import (
+    EXPERIMENTAL_GAIA_RELEASES,
     AuditInput,
     AuditReport,
     GaiaRelease,
@@ -152,7 +153,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = parser.add_argument_group("run")
     run.add_argument(
-        "--gaia-release", choices=[release.value for release in GaiaRelease]
+        "--gaia-release",
+        choices=[release.value for release in GaiaRelease],
+        help="Gaia data release to query (default DR3). "
+        + ", ".join(sorted(EXPERIMENTAL_GAIA_RELEASES))
+        + ": experimental, ESA is still updating it",
     )
     network = run.add_mutually_exclusive_group()
     network.add_argument(

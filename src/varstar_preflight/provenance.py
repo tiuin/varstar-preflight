@@ -11,12 +11,14 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from importlib import metadata, resources
 from types import MappingProxyType
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, Strict
 
 from varstar_preflight.models import (
     Citation,
     Finding,
+    GaiaRelease,
     ParameterValue,
     Source,
     require_utc,
@@ -75,6 +77,16 @@ def canonical_parameters(
     return canonical
 
 
+class ReleaseCitation(BaseModel):
+    """Papers and origin for one data release, replacing the source's own."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    references: tuple[str, ...] = Field(min_length=1, strict=False)
+    retrieved: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    retrieved_from: tuple[str, ...] = Field(min_length=1, strict=False)
+
+
 class Acknowledgment(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -87,6 +99,9 @@ class Acknowledgment(BaseModel):
     # records it was copied from (SPEC 4).
     retrieved: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     retrieved_from: tuple[str, ...] = Field(min_length=1, strict=False)
+    # Gaia only: a release whose papers differ from the default release's
+    # (keyed by release name, e.g. "DR4"); the other fields stay shared.
+    by_release: dict[Annotated[GaiaRelease, Strict(False)], ReleaseCitation] = {}
 
 
 def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
@@ -99,27 +114,38 @@ def load_acknowledgments() -> Mapping[Source, Acknowledgment]:
     data = tomllib.loads(text)
     if set(data) != {source.value for source in Source}:
         raise ValueError(f"{CITATIONS_RESOURCE} must have exactly one entry per source")
-    return MappingProxyType(
-        {
-            Source(name): Acknowledgment.model_validate(entry)
-            for name, entry in data.items()
-        }
-    )
+    acknowledgments = {
+        Source(name): Acknowledgment.model_validate(entry)
+        for name, entry in data.items()
+    }
+    for source, ack in acknowledgments.items():
+        if ack.by_release and source is not Source.GAIA:
+            raise ValueError(f"{CITATIONS_RESOURCE}: only gaia has by_release")
+    return MappingProxyType(acknowledgments)
 
 
 def citations_for(
-    findings: Iterable[Finding], acknowledgments: Mapping[Source, Acknowledgment]
+    findings: Iterable[Finding],
+    acknowledgments: Mapping[Source, Acknowledgment],
+    gaia_release: GaiaRelease,
 ) -> tuple[Citation, ...]:
-    """One citation per source whose data any finding used, sorted (SPEC 4)."""
-    used = sources_used(findings)
-    return tuple(
-        Citation(
-            source=source,
-            acknowledgment=acknowledgments[source].acknowledgment,
-            references=acknowledgments[source].references,
-            terms=acknowledgments[source].terms,
-            retrieved=acknowledgments[source].retrieved,
-            retrieved_from=acknowledgments[source].retrieved_from,
+    """One citation per source whose data any finding used, sorted (SPEC 4).
+
+    Gaia's papers and origin follow ``gaia_release`` when it has its own.
+    """
+    citations = []
+    for source in sources_used(findings):
+        ack = acknowledgments[source]
+        release = ack.by_release.get(gaia_release) if source is Source.GAIA else None
+        origin = ack if release is None else release
+        citations.append(
+            Citation(
+                source=source,
+                acknowledgment=ack.acknowledgment,
+                references=origin.references,
+                terms=ack.terms,
+                retrieved=origin.retrieved,
+                retrieved_from=origin.retrieved_from,
+            )
         )
-        for source in used
-    )
+    return tuple(citations)

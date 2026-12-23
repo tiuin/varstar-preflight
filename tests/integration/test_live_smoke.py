@@ -112,3 +112,20 @@ def test_each_vizier_host_answers_alike(host: str, tmp_path: Path) -> None:
         r.release_or_snapshot for r in vsx.provenance.sources if r.source is Source.VSX
     }
     assert any(host in release for release in releases), releases
+
+
+def test_live_audit_with_gaia_dr4() -> None:
+    """Gaia DR4 is experimental (BACKLOG TP-09): this shows first if ESA
+    changes the DR4 table while it is still being updated."""
+    report = audit(**KNOWN, gaia_release="DR4", offline=False)
+    skip_if_unreachable(report, (CheckId.VSX_CROSSMATCH,))
+    vsx = finding(report, CheckId.VSX_CROSSMATCH)
+    assert vsx.reason_code is not ReasonCode.BAD_RESPONSE, vsx.reason
+    assert report.input_summary.target.status == "RESOLVED"
+    assert vsx.metrics["vsx_name"] == "NSVS 10078774"
+    releases = {
+        r.release_or_snapshot for r in vsx.provenance.sources if r.source is Source.GAIA
+    }
+    assert releases == {"gaiadr4"}
+    gaia = next(c for c in report.citations if c.source is Source.GAIA)
+    assert any("Gaia Data Release 4" in ref for ref in gaia.references)

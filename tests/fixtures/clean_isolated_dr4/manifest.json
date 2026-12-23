@@ -1,0 +1,23 @@
+{
+  "description": "Gaia DR4 (experimental, ref_epoch 2017.5): an isolated star moving (150, -90) mas/yr, 3.1 arcsec from its J2000 position by 2017.5, so it is found only by propagating from DR4's epoch.",
+  "files": {
+    "gaia.csv": "edb5384bf36ee749a1793bcc3336d624812d653bc675f56246bd6c81d8de4793",
+    "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
+    "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
+  },
+  "responses": {
+    "gaia": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "gaia.csv"
+    },
+    "known_variables": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "known_variables.tsv"
+    },
+    "vsx": {
+      "fetched_at_utc": "2026-11-30T00:00:00Z",
+      "file": "vsx.tsv"
+    }
+  },
+  "synthetic": true
+}

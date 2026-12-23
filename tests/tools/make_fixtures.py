@@ -112,6 +112,7 @@ class Scene:
     known: tuple[Known, ...] | None = None
     sso: tuple[Sso, ...] | None = None  # None: no SkyBoT response
     fetched: dict[str, str] = field(default_factory=dict)  # source -> time
+    gaia_ref_epoch: float = 2016.0  # DR3; DR4 is 2017.5
 
     def at(self, east: float, north: float) -> tuple[float, float]:
         ra = self.ra + east / 3600.0 / math.cos(math.radians(self.dec))
@@ -130,7 +131,8 @@ def gaia_csv(scene: Scene, stars: tuple[Star, ...]) -> str:
         )
         g_mag = "" if star.g_mag is None else repr(star.g_mag)
         lines.append(
-            f"{star.source_id},{ra:.11f},{dec:.11f},2016.0,{pmra},{pmdec},{parallax},{g_mag}"
+            f"{star.source_id},{ra:.11f},{dec:.11f},{scene.gaia_ref_epoch!r},"
+            f"{pmra},{pmdec},{parallax},{g_mag}"
         )
     return "\n".join(lines) + "\n"
 
@@ -315,6 +317,23 @@ SCENES = (
             ),
         ),
         fetched={"gaia": RECENT, "vsx": RECENT},
+    ),
+    Scene(
+        name="clean_isolated_dr4",
+        description=(
+            "Gaia DR4 (experimental, ref_epoch 2017.5): an isolated star "
+            "moving (150, -90) mas/yr, 3.1 arcsec from its J2000 position by "
+            "2017.5, so it is found only by propagating from DR4's epoch."
+        ),
+        ra=95.75,
+        dec=41.5,
+        gaia=(
+            Star(1301, 2.625, -1.575, g_mag=13.8, pm=(150.0, -90.0), parallax=4.0),
+            Star(1302, -35.0, 20.0, g_mag=17.9),
+        ),
+        vsx=(),
+        fetched={"gaia": RECENT, "vsx": RECENT},
+        gaia_ref_epoch=2017.5,
     ),
     Scene(
         name="clean_isolated_stale_vsx",

@@ -15,7 +15,7 @@
       "terms": "Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence does not cover commercial use, which is governed by ESA's ESDC terms."
     }
   ],
-  "config_hash": "cfb592b0d0ca61624494ce3995463931729483695a178f7d2fa7e1a1b346f532",
+  "config_hash": "98914a19af8c5d63bc528ed9068d71f2b184f2ec48c158a0c31b53835d7e08a6",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {

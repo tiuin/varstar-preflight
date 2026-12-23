@@ -20,7 +20,7 @@ from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "cfb592b0d0ca61624494ce3995463931729483695a178f7d2fa7e1a1b346f532"
+PINNED_DEFAULT_HASH = "98914a19af8c5d63bc528ed9068d71f2b184f2ec48c158a0c31b53835d7e08a6"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 

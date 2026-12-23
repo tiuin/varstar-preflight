@@ -411,14 +411,19 @@ def test_gaia_request_and_record(tmp_path: Path) -> None:
     )
 
 
-def test_gaia_dr4_is_not_enabled(tmp_path: Path) -> None:
-    polite, transport = client(Source.GAIA, [])
+def test_gaia_dr4_queries_its_own_table(tmp_path: Path) -> None:
+    """DR4 is experimental (TP-09) but queried like DR3, from gaiadr4."""
+    polite, transport = client(Source.GAIA, [ok(GAIA_HEADER + GAIA_FIVE_PARAM)])
     adapter = GaiaAdapter(DiskCache(tmp_path), polite, CONFIG)
-    with pytest.raises(ValueError, match="DR4"):
+    result = rows(
         adapter.cone(
             ONLINE, release=GaiaRelease.DR4, ra_deg=1.0, dec_deg=1.0, radius_arcsec=5.0
         )
-    assert transport.sent == []
+    )
+    assert result.record.release_or_snapshot == "gaiadr4"
+    assert (
+        " FROM gaiadr4.gaia_source " in dict(transport.sent[0].request.params)["QUERY"]
+    )
 
 
 def test_gaia_server_errors_are_retried_then_served(tmp_path: Path) -> None:

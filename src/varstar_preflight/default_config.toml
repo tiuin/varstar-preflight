@@ -138,9 +138,11 @@ cache_coord_precision_deg = 1.0e-6
 
 # Reference epoch of each Gaia release (Julian year, TCB), used only to size
 # the target query before rows exist; propagation uses each row's ref_epoch.
-# DR4 is added with TP-09, once verified against the DR4 documentation.
+# DR4's epoch is from its data model (checked 2026-12-23); DR4 is experimental
+# (TP-09).
 [gaia_ref_epoch_jyear]
 DR3 = 2016.0
+DR4 = 2017.5
 
 # Proper-motion track searched against VSX positions. Most VSX positions come
 # from catalogs observed after ~1990 (Hipparcos, 2MASS, UCAC, Gaia). Positions

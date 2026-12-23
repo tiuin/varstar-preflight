@@ -181,7 +181,7 @@ def test_explicit_default_counts_as_provided() -> None:
         {"survey": "ZTF", "radius_arcsec": 5.0},
         {"period_days": -1.0},
         {"survey": "Kepler"},
-        {"gaia_release": "DR4"},
+        {"gaia_release": "DR2"},
         {"now": datetime(2026, 12, 19)},  # naive: not UTC
     ],
 )

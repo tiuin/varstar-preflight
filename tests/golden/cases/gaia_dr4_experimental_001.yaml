@@ -1,0 +1,33 @@
+id: gaia_dr4_experimental_001
+tp_id: TP-09
+description: >
+  Category 5, Gaia DR4 (experimental). Complete aperiodic submission for an
+  isolated star moving (150, -90) mas/yr; DR4 positions are at J2017.5, so
+  the star is found at the J2000 input only by propagating from DR4's
+  epoch. No VSX or known-variable entries, so both checks pass; the Gaia
+  release is recorded as gaiadr4.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 95.75
+  dec: 41.5
+  max_mag: 13.6
+  min_mag: 14.2
+  range_band: V
+  variability_type: L
+  variability_kind: aperiodic
+  gaia_release: DR4
+  offline: true
+fixture_bundle: tests/fixtures/clean_isolated_dr4
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr4
+expected:
+  VSX_CROSSMATCH: PASS
+  KNOWN_VARIABLES: PASS
+  PSF_CONTAMINATION: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  COMPLETENESS: PASS
+expected_overall: NOT_CHECKED
+expected_exit_code: 0

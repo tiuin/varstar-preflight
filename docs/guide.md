@@ -47,13 +47,15 @@ A finding built on an expired cached answer is never `PASS`: it is capped at `WA
 
 The report lists them in this order. The first four share one step, finding the target.
 
-**Finding the target.** The tool queries Gaia around your position and picks the nearest star within 2″, after moving every Gaia star along its proper motion to your position's epoch (`--coord-epoch-mjd-utc`, default J2000). The outcome is shown as `Gaia target:` in the summary:
+**Finding the target.** The tool queries Gaia around your position and picks the nearest star within 2″, after moving every Gaia star along its proper motion to your position's epoch (`--coord-epoch-mjd-utc`, default J2000). The outcome is shown as `Gaia DR3 target:` in the summary (naming the release queried):
 
 - `RESOLVED`: one clear match.
 - `NONE`: no star within 2″.
 - `AMBIGUOUS`: a second star also within 1″ of your position.
 - `PM_UNKNOWN`: the match has no proper motion in Gaia.
 - `UNAVAILABLE`: Gaia could not be queried.
+
+**Gaia release.** DR3 is the default. `--gaia-release DR4` uses Gaia DR4 instead, as an experiment: DR4 was released on 2026-12-02 and ESA is still updating it ([known issues](https://www.cosmos.esa.int/web/gaia/dr4-known-issues)), so the summary flags it. Compare with a DR3 run before relying on it.
 
 Anything but `RESOLVED` means `VSX_CROSSMATCH` and `PSF_CONTAMINATION` cannot pass: check your position.
 
@@ -135,13 +137,14 @@ With `--lightcurve-csv`, it also checks that the light curve has at least 30 dat
 | --- | --- | --- |
 | Position (required) | `--ra`, `--dec` | all |
 | Position epoch | `--coord-epoch-mjd-utc` | finding the target |
-| Survey, or your own blending radius | `--survey`, or `--radius-arcsec` | 2, 5, 6 |
-| Magnitude range (one form) | `--max-mag --min-mag --range-band`, or `--mean-mag --mean-band --amplitude-mag --amplitude-band` | 2 (amplitude), 5, 6 |
-| Period and epoch | `--period-days`, `--ephemeris-epoch-hjd-utc` | 3, 6 |
-| Time of a single bright event | `--peak-epoch-mjd-utc` | 4 |
-| Type and kind | `--variability-type`, `--variability-kind` | 6 |
-| Survey ID and references | `--survey-id`, `--references` | 6 |
-| Light curve | `--lightcurve-csv` | 6 |
+| Survey, or your own blending radius | `--survey`, or `--radius-arcsec` | 3, 6, 7 |
+| Magnitude range (one form) | `--max-mag --min-mag --range-band`, or `--mean-mag --mean-band --amplitude-mag --amplitude-band` | 3 (amplitude), 6, 7 |
+| Period and epoch | `--period-days`, `--ephemeris-epoch-hjd-utc` | 4, 7 |
+| Time of a single bright event | `--peak-epoch-mjd-utc` | 5 |
+| Type and kind | `--variability-type`, `--variability-kind` | 7 |
+| Survey ID and references | `--survey-id`, `--references` | 7 |
+| Light curve | `--lightcurve-csv` | 7 |
+| Gaia release (default DR3; DR4 experimental) | `--gaia-release` | 1, 2, 3 |
 
 Times have fixed scales so that nothing is converted silently: `--coord-epoch-mjd-utc` and `--peak-epoch-mjd-utc` are Modified Julian Dates (UTC); `--ephemeris-epoch-hjd-utc` is a full Heliocentric Julian Date (UTC), as VSX expects. `varstar-preflight --help` lists every flag.
 

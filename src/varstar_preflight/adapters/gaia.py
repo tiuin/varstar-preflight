@@ -1,14 +1,15 @@
 """Gaia cone search through the ESA Gaia Archive TAP service (TP-09, SPEC 5).
 
 Synchronous ADQL query, CSV output. The table and column names were checked
-against the live DR3 service on 2026-12-19: ``ra``/``dec`` in degrees at
+against the live DR3 service on 2026-12-19, and found identical (names, units,
+types) in DR4's ``gaiadr4.gaia_source`` on 2026-12-23: ``ra``/``dec`` in degrees at
 ``ref_epoch`` (Julian year, TCB), ``pmra`` (mu_alpha* = mu_alpha cos dec)
 and ``pmdec`` in mas/yr, ``parallax`` in mas; proper motion and parallax are
 empty for 2-parameter solutions. See the DR3 data model:
 https://gea.esac.esa.int/archive/documentation/GDR3/Gaia_archive/chap_datamodel/sec_dm_main_source_catalogue/ssec_dm_gaia_source.html
 
-Only releases in ``ENABLED_GAIA_RELEASES`` can be queried; DR4 is enabled
-once its tables are verified and a DR4 fixture passes (BACKLOG TP-09).
+DR4 (``ref_epoch`` J2017.5) is experimental while ESA is still updating it
+(``EXPERIMENTAL_GAIA_RELEASES``, BACKLOG TP-09); DR3 is the default.
 """
 
 from __future__ import annotations
@@ -30,7 +31,6 @@ from varstar_preflight.adapters.tabular import (
 )
 from varstar_preflight.config import Config
 from varstar_preflight.models import (
-    ENABLED_GAIA_RELEASES,
     CatalogResult,
     GaiaRelease,
     GaiaSource,
@@ -47,7 +47,10 @@ def endpoint(host: str) -> str:
     return f"https://{host}{GAIA_TAP_SYNC_PATH}"
 
 
-TABLES = {GaiaRelease.DR3: "gaiadr3.gaia_source"}
+TABLES = {
+    GaiaRelease.DR3: "gaiadr3.gaia_source",
+    GaiaRelease.DR4: "gaiadr4.gaia_source",
+}
 COLUMNS = (
     "source_id",
     "ra",
@@ -103,9 +106,6 @@ class GaiaAdapter:
         dec_deg: float,
         radius_arcsec: float,
     ) -> CatalogResult[GaiaSource] | Unavailable:
-        """Raises ``ValueError`` for a release that is not enabled."""
-        if release not in ENABLED_GAIA_RELEASES:
-            raise ValueError(f"Gaia {release} is not enabled yet (TP-09)")
         key = CacheKey.of(
             Source.GAIA,
             gaia_release_id(release),

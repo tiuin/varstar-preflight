@@ -22,7 +22,7 @@ This repository contains no data from these sources. Tests use synthetic data; r
 
 Entries are filled only from each provider's own pages, with the page linked and the date checked. Anything not confirmed that way is marked "to be confirmed" in bold (TP-03) and blocks a release: `python -m tests.tools.release_check` lists every such entry, every unverified citation and any draft requirements profile. Reports include the acknowledgments in their `citations` field (`SPEC.md` §4). Each source below also has an **In brief** line: this project's one-sentence summary of the provider's terms, shown in the terminal summary and at the start of every `--online` run. It is a pointer, not legal advice: the provider's own pages govern.
 
-## Gaia DR3 (DR4 once enabled) — ESA / Gaia DPAC
+## Gaia DR3 (and DR4, experimental) — ESA / Gaia DPAC
 
 Used for astrometry, proper motions, and neighbor fluxes. Checked 2026-12-18.
 
@@ -32,7 +32,10 @@ Used for astrometry, proper motions, and neighbor fluxes. Checked 2026-12-18.
 - **Papers to cite** (same page: cite both):
   - Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
   - Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data Release 3. Summary of the content and survey properties", A&A 674, A1, doi:10.1051/0004-6361/202243940
-- **DR4:** to be confirmed when DR4 is enabled (TP-09).
+- **DR4** (experimental, `--gaia-release DR4`; read 2026-12-23): the [DR4 credit and citation instructions](https://gea.esac.esa.int/archive/documentation/GDR4/Miscellaneous/sec_credit_and_citation_instructions/) ask for the same acknowledgment as DR3 and say "The Gaia data are open and free to use, provided credit is given to 'ESA/Gaia/DPAC'"; the licence is the same. They ask to cite the mission paper and the DR4 release paper, which the [DR4 bibliography](https://gea.esac.esa.int/archive/documentation/GDR4/bib.html) lists as submitted, with no journal reference yet. Reports from a DR4 run cite:
+  - Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
+  - Gaia Collaboration, Brown, A., Vallenari, A. 2026, "Gaia Data Release 4: content and properties", submitted
+- **Why DR4 is experimental:** DR4 was released on 2026-12-02. ESA's DR4 content page says the release is "pending one final update", and its [known-issues page](https://www.cosmos.esa.int/web/gaia/dr4-known-issues) is still being added to (entries dated up to 2026-12-22). One issue leaves proper motion and parallax empty in `gaia_source` for about 3 million binary sources; varstar-preflight reports those as proper motion unknown. DR4 source IDs are not DR3's. DR3 stays the default until ESA's final update is out and the DR4 paper is published (TP-09).
 
 ## VizieR — CDS, Strasbourg
 

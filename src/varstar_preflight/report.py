@@ -9,7 +9,12 @@ from __future__ import annotations
 import textwrap
 from collections.abc import Mapping
 
-from varstar_preflight.models import AuditReport, Finding
+from varstar_preflight.models import (
+    EXPERIMENTAL_GAIA_RELEASES,
+    AuditReport,
+    Finding,
+    GaiaRelease,
+)
 
 WIDTH = 88
 DATA_SOURCES_URL = (
@@ -17,6 +22,12 @@ DATA_SOURCES_URL = (
 )
 _SEVERITY_COLUMN = 13  # len("MANUAL_REVIEW")
 _INDENT = " " * (2 + _SEVERITY_COLUMN + 1)
+
+
+# ESA's known-issues page for each experimental Gaia release (TP-09).
+GAIA_KNOWN_ISSUES_URL = {
+    GaiaRelease.DR4: "https://www.cosmos.esa.int/web/gaia/dr4-known-issues",
+}
 
 
 def format_summary(report: AuditReport) -> str:
@@ -30,8 +41,15 @@ def format_summary(report: AuditReport) -> str:
         f"varstar-preflight {report.tool_version}: overall {report.overall_severity}",
         f"Position: RA {position.ra_input}, Dec {position.dec_input} "
         f"(ICRS, epoch MJD {summary.input.coord_epoch_mjd_utc} UTC)",
-        f"Gaia target: {_target(report)}",
+        f"Gaia {summary.input.gaia_release} target: {_target(report)}",
     ]
+    if summary.input.gaia_release in EXPERIMENTAL_GAIA_RELEASES:
+        lines += _wrap(
+            f"Gaia {summary.input.gaia_release} is experimental: ESA is still "
+            f"updating it ({GAIA_KNOWN_ISSUES_URL[summary.input.gaia_release]}); "
+            "compare with a DR3 run. Source IDs differ between releases.",
+            "  ",
+        )
     lines.append(_network(report))
     lines.append("")
     for finding in report.findings:

@@ -28,6 +28,20 @@ retrieved_from = [
     "https://www.cosmos.esa.int/web/gaia-users/license",
 ]
 
+# DR4 (experimental, TP-09): same acknowledgment and licence; its own release
+# paper, listed by ESA as submitted (no journal reference yet).
+[gaia.by_release.DR4]
+references = [
+    'Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia mission", A&A 595, A1, doi:10.1051/0004-6361/201629272',
+    'Gaia Collaboration, Brown, A., Vallenari, A. 2026, "Gaia Data Release 4: content and properties", submitted',
+]
+retrieved = "2026-12-23"
+retrieved_from = [
+    "https://gea.esac.esa.int/archive/documentation/GDR4/Miscellaneous/sec_credit_and_citation_instructions/",
+    "https://gea.esac.esa.int/archive/documentation/GDR4/bib.html",
+    "https://www.cosmos.esa.int/web/gaia-users/license",
+]
+
 [known_variables]
 verified = true
 terms = "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR."

@@ -196,7 +196,9 @@ def _run(
         overall_severity=worst(finding.severity for finding in findings),
         input_summary=InputSummary.of(audit_input, tgt.summary),
         findings=findings,
-        citations=citations_for(findings, load_acknowledgments()),
+        citations=citations_for(
+            findings, load_acknowledgments(), audit_input.gaia_release
+        ),
     )
 
 

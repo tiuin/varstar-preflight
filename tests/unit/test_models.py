@@ -187,7 +187,6 @@ def test_non_finite_epochs_rejected(field: str, value: float) -> None:
         {"survey": "ZTF", "radius_arcsec": 10.0},
         {"survey": "SDSS"},
         {"variability_kind": "eclipsing"},
-        {"gaia_release": "DR4"},
         {"gaia_release": "DR2"},
         {"range_band": ""},
         {"mean_band": "  "},

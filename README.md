@@ -1,6 +1,6 @@
 # varstar-preflight
 
-Checks a variable-star candidate before you submit it to the AAVSO [International Variable Star Index](https://vsx.aavso.org) (VSX). An independent hobbyist project, not affiliated with or endorsed by the AAVSO: use it alongside your own judgement.
+Checks a variable-star candidate before you submit it to the AAVSO [International Variable Star Index](https://vsx.aavso.org) (VSX). An independent project, not affiliated with or endorsed by the AAVSO: use it alongside your own judgement.
 
 ## Why
 
@@ -165,7 +165,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Thank you
 
-This hobbyist project builds on the work of the many experts and organizations who made the study of variable stars a science, such as in [DATA_SOURCES.md](DATA_SOURCES.md).
+This project builds on the work of the many experts and organizations who made the study of variable stars a science, such as in [DATA_SOURCES.md](DATA_SOURCES.md).
 
 As an 'aside':
 - **[Friedrich Wilhelm Argelander](https://en.wikipedia.org/wiki/Friedrich_Wilhelm_Argelander)** (1799-1875), who compiled the Bonner Durchmusterung, devised the step method for estimating a variable star's brightness by eye, and began the letter scheme (R, S, T, ...) still used to name variable stars.

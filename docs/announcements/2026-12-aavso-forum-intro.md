@@ -1,4 +1,4 @@
-**varstar-preflight: a free pre-submission checker for VSX candidates**
+**varstar-preflight: a pre-submission checker for VSX candidates**
 
 Hello all,
 

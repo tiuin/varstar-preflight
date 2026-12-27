@@ -28,6 +28,8 @@ varstar-preflight assists; it does not decide.
 - It only reads public catalogs. It never submits anything, to VSX or anywhere else, and never logs in for you: submitting is always your own action on the VSX site.
 - It never declares a discovery, and a clean report does not mean a submission will be accepted. A report with failures is something to possibly check further. You and the VSX moderators have the final word on decisions, using your own judgement.
 - When it cannot check something (a service is down, an input is missing), it says so instead of passing.
+- It does not analyse light curves: no period search, plots or classification. Use a tool such as AAVSO's [VStar](https://github.com/AAVSO/VStar) for that, then check the result here. It reads your light-curve CSV only to count the data points.
+- It uses no AI, and it does not write your submission's fields or remarks; it only checks what you give it.
 - What it treats as required for a submission is the maintainer's best-effort reading of the public VSX and survey pages, not reviewed by VSX moderators or the AAVSO. It can be wrong or out of date; the VSX guidelines and the moderators take precedence. [DATA_SOURCES.md](DATA_SOURCES.md) lists the pages read and how each was interpreted.
 
 ## Before you submit

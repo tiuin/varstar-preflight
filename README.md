@@ -32,7 +32,7 @@ varstar-preflight assists; it does not decide.
 
 ## Before you submit
 
-varstar-preflight covers only part of what VSX asks for. Before your first submission, read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) and the [FAQ](https://vsx.aavso.org/index.php?view=about.faq), and the moderators' advice in this [forum post (2026-07-27)](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856) and [blog post (2026-11-24)](https://aavso.org/blog/ai-and-vsx/).
+varstar-preflight covers only part of what VSX asks for. Before your first submission, read the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice), the [FAQ](https://vsx.aavso.org/index.php?view=about.faq), the [VSX Manual (PDF)](https://vsx.aavso.org/_images/Manual.pdf) and AAVSO's [How to report new variable star discoveries](https://www.aavso.org/how-report-new-variable-star-discoveries), and the moderators' advice in this [forum post (2026-07-27)](https://forums.aavso.org/t/new-people-submitting-to-vsx-things-to-keep-in-mind/4856) and [blog post (2026-11-24)](https://aavso.org/blog/ai-and-vsx/).
 
 ## Status
 

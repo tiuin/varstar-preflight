@@ -272,11 +272,19 @@ def test_window_aliases_hand_computed() -> None:
         assert alias.period_days == pytest.approx(period, abs=PERIOD_TOL)
 
 
-def test_window_aliases_skip_non_positive_frequency() -> None:
-    # 1/2 d - 1/T is negative, and 1/T - 1/T is zero: neither has a period.
-    for period in (2.0, SIDEREAL_DAY):
-        ks = [a.k for a in window_aliases(period, (SIDEREAL_DAY,), (1,))]
-        assert ks == [1]
+def test_window_aliases_fold_negative_frequency() -> None:
+    # 1/5 d - 1/T = -0.80273793 per day, observed as +0.80273793.
+    aliases = window_aliases(5.0, (SIDEREAL_DAY,), (1,))
+    assert [a.k for a in aliases] == [-1, 1]
+    expected = [1.24573661, 0.83143634]
+    for alias, period in zip(aliases, expected, strict=True):
+        assert alias.period_days == pytest.approx(period, abs=PERIOD_TOL)
+
+
+def test_window_aliases_skip_zero_frequency() -> None:
+    # 1/T - 1/T is zero, which has no period.
+    aliases = window_aliases(SIDEREAL_DAY, (SIDEREAL_DAY,), (1,))
+    assert [a.k for a in aliases] == [1]
 
 
 def test_window_aliases_reject_non_positive_period() -> None:
@@ -383,6 +391,8 @@ def test_trap_value_outranks_unavailable_catalog() -> None:
         (1.68, 0.84, "DOUBLE"),
         (0.42907490, 0.3, "WINDOW_ALIAS"),  # sidereal alias of 0.3 d
         (0.30307897, 0.3, "WINDOW_ALIAS"),  # lunar alias of 0.3 d
+        (1.24573661, 5.0, "WINDOW_ALIAS"),  # sidereal alias, negative frequency
+        (5.0, 1.24573661, "WINDOW_ALIAS"),  # and the other way round
         (0.42 * 1.004, 0.84, "HALF"),  # inside the 0.5% tolerance
         (0.42 * 1.006, 0.84, None),  # outside it
         (0.42, 0.42, None),  # same period

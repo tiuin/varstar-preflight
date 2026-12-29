@@ -185,7 +185,7 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 | `RESOLVED` | Otherwise | yes |
 
 - Ambiguity is judged after propagation, so a wide query cone alone never causes `AMBIGUOUS`.
-- `NONE`, `AMBIGUOUS`, `PM_UNKNOWN` and `UNAVAILABLE` can never yield `PASS` on checks 1 and 2: the result is `MANUAL_REVIEW`, or `WARN` for `PM_UNKNOWN` with no VSX match, unless the check's own table says otherwise.
+- `NONE`, `AMBIGUOUS`, `PM_UNKNOWN` and `UNAVAILABLE` can never yield `PASS` on checks 1 and 2. Each check's verdict table gives the result; for `UNAVAILABLE`, `PSF_CONTAMINATION` is `NOT_CHECKED`, because it needs the target's `G`.
 
 **Proper-motion track** (used by check 1): a polyline of 17 epochs evenly spaced over `vsx_track_epoch_range_jyear`, or one vertex, at the range end, for zero proper motion. A range whose start is after its end raises `ValueError`.
 
@@ -195,7 +195,7 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 
 **Why a track:** VSX coordinates are in the J2000 frame (equinox), but each entry's position epoch depends on its source catalog and is not recorded in `B/vsx/vsx`. The check therefore never assumes an epoch; it compares entries with everywhere the star has been.
 
-**Query:** one VSX cone (`B/vsx/vsx`) centred on the raw input position. Radius: `vsx_search_radius_arcsec` plus the largest distance from the input to the track.
+**Query:** one VSX cone (`B/vsx/vsx`) centred on the raw input position. Radius: `vsx_search_radius_arcsec` plus the largest distance from the input to the track (`RESOLVED`), or the distance to the Gaia catalog position (`PM_UNKNOWN`).
 
 **Track:** for a `RESOLVED` target, positions from `apply_space_motion` over `vsx_track_epoch_range_jyear` (Julian years, TCB; default from 1990.0 to the Gaia row's `ref_epoch`). No survey-epoch propagation in MVP.
 
@@ -402,6 +402,8 @@ Never `FAIL`: invalid values raise at the boundary.
 
 - `missing_fields`: sorted.
 - `missing_survey_references`: see above.
+- `variability_kind`: as declared, null if absent.
+- `lightcurve_rows`: the light curve's row count, null without `lightcurve_csv`.
 - `unchecked_requirements`: what varstar-preflight cannot check from its inputs (the profile's `unchecked` list). Listed in every finding and named in `reason`, so a `PASS` never reads as "everything checked".
 
 #### 6. `SURVEY_MAG_LIMITS` (TP-46)

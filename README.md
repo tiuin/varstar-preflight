@@ -15,7 +15,7 @@ Spotting a new variable in survey data is often the easy part. Confirming that i
 
 These are among the most common avoidable reasons a submission is sent back. varstar-preflight runs these checks against public catalogs (Gaia, VSX through VizieR, IMCCE SkyBoT) and produces a report to keep while you prepare the submission.
 
-The [user guide](docs/guide.md) explains the concepts, each check and how to read a report. The [specification](SPEC.md) is the authoritative description of what the tool does; the [project proposal](project-proposal.md) gives the background and the original plan.
+The [user guide](docs/guide.md) explains the concepts, each check and how to read a report. The [specification](SPEC.md) is the authoritative description of what the tool does.
 
 ## Who it is for
 
@@ -38,7 +38,7 @@ varstar-preflight covers only part of what VSX asks for. Before your first submi
 
 ## Status
 
-Version 1.0.0, on GitHub only (not on PyPI or conda-forge). All seven checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, known-variable catalogs, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
+Version 1.0.1, on GitHub only (not on PyPI or conda-forge). All seven checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, known-variable catalogs, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
 
 Not yet complete, pending CDS: SIMBAD is not searched yet, and CDS's recommended citation sentences are not yet confirmed. CDS's servers in Strasbourg have been down since a security incident in November 2026; VizieR's mirrors still answer, so the VSX and known-variable checks work. Both items will be completed once CDS is reachable again ([DATA_SOURCES.md](DATA_SOURCES.md), BACKLOG TP-45 and TP-03).
 
@@ -48,7 +48,7 @@ Requires Python 3.11 or newer.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install "git+https://github.com/tiuin/varstar-preflight.git@v1.0.0"
+.venv/bin/pip install "git+https://github.com/tiuin/varstar-preflight.git@v1.0.1"
 ```
 
 Or from a clone:

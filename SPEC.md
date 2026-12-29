@@ -328,6 +328,8 @@ The verdict is the worst of (a) and (b) in §3.1 order, then capped per the stal
 | (b) | Related to `P_vsx` | `MANUAL_REVIEW` | `RUN` |
 | (b) | Not related to `P_vsx` | `PASS` | `RUN` |
 
+If `P` is related to `P_vsx` as a window alias but also agrees with it within `alias_rel_tol`, the verdict stays `MANUAL_REVIEW` and `reason` says that the periods agree but the alias cannot be told apart.
+
 "No catalog period" and "catalog unavailable" are different outcomes. Provenance lists the VSX source record(s) that (b) relied on.
 
 **Metrics**

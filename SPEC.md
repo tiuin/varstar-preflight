@@ -486,7 +486,15 @@ Provenance: the target query's record and the catalog query's.
 
 The structure is published as [`schemas/varstar-preflight-report/<schema_version>.schema.json`](schemas/varstar-preflight-report/2.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditReport`; TP-50). This section adds the meaning of each key and the rules that span several fields, which are not in the schema.
 
-The report model enforces every rule in §3.1, §3.2 and this section at construction: a report that violates them cannot be built or loaded.
+The report model enforces these rules at construction, so a report that violates them cannot be built or loaded:
+
+- one finding per check ID, in report order, and `overall_severity` is the worst of them;
+- the `reason`, `reason_code` and `INPUT_MISSING` rules in §4.3;
+- a finding from stale data is never `PASS` (§3.1), nor are checks 1 and 2 without a `RESOLVED` target (§3.2);
+- `target.source_id` is present or absent as in §4.2;
+- `offline_mode` matches the input, `provided_fields` and `sources` are sorted without repeats, and `citations` has one record per source used.
+
+The verdict rules themselves (§3.2 thresholds) are applied by the checks and covered by tests; the model cannot detect a wrong verdict.
 
 ### 4.1 Top-level keys
 
@@ -510,7 +518,7 @@ The report model enforces every rule in §3.1, §3.2 and this section at constru
 | `frame` | `"ICRS"` |
 | `input` | Every audit input, with the position both as given (`ra_input`, `dec_input`) and parsed (`ra_deg`, `dec_deg`) |
 | `provided_fields` | The optional inputs the user actually set (sorted) |
-| `target` | `status`, and the Gaia `source_id`: required for `RESOLVED`/`PM_UNKNOWN`, absent for `NONE`/`UNAVAILABLE` |
+| `target` | `status`, and the Gaia `source_id`: required for `RESOLVED`/`PM_UNKNOWN`, absent for `NONE`/`UNAVAILABLE`. For `AMBIGUOUS` none is recorded (§3.2), though the model accepts one |
 
 ### 4.3 `findings`
 
@@ -559,7 +567,7 @@ One record per external source whose data any finding used, sorted by `source`. 
 | `retrieved_from` | The pages or catalog records it was copied from |
 | `via` | Credit asked by a service that served the source's data on the provider's behalf, e.g. CDS/VizieR or IRSA for Gaia (TP-57); empty otherwise |
 
-- **`via` records:** `{service, acknowledgment?, references, retrieved, retrieved_from}`, one per service named by the records' `release_or_snapshot`.
+- **`via` records:** `{service, acknowledgment?, references, retrieved, retrieved_from}`, one per service whose host sent the data (the records' `host`) and that asks for its own credit, sorted by service.
 - **Text** comes from the packaged `citations.toml`, copied only from each provider's own pages (TP-03), never improvised. An entry not yet confirmed says so in its text and blocks release.
 
 ### 4.5 Serialization

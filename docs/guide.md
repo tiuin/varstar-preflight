@@ -121,6 +121,8 @@ Needs `--survey` and a magnitude range in one of the survey's bands. Very bright
 
 `WARN` if any part of your magnitude range falls outside. No conversion between bands is attempted: magnitudes in another band give `NOT_CHECKED`.
 
+**A `PASS` may cover only the mean magnitude.** If you give `--mean-mag` and `--mean-band` without an amplitude in the same band, only the mean is compared with the range. The check can still say `PASS`, and its reason, in the terminal summary and the JSON report, says that only the mean was checked. A star whose mean is inside the range can still go outside it at its brightest or faintest, so check that yourself, or add `--amplitude-mag` and `--amplitude-band` in the same band as the mean.
+
 ### 7. `COMPLETENESS`: does the submission have what VSX asks for?
 
 Compares your input with the requirements profile:

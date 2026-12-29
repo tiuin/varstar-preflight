@@ -27,12 +27,96 @@ Single source of truth for varstar-preflight MVP behavior, contracts, and bounda
 ### 2.1 Required & Optional Inputs
 Per-field types, ranges and enums are published as [`schemas/varstar-preflight-input/<schema_version>.schema.json`](schemas/varstar-preflight-input/2.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditInput`; TP-50; same version line as the report, which embeds the input). This section defines what the fields mean and the rules across fields, which the schema cannot express.
 
-- **Required:** Sky position (`ra`, `dec`) in J2000/ICRS decimal degrees or sexagesimal.
-- **Optional:** `coord_epoch_mjd_utc` (default `51544.5`, i.e. J2000.0 = JD 2451545.0 TT; the ~64 s TT-UTC offset is ignored), the magnitude range in one of two forms ([VSX guidelines](https://vsx.aavso.org/index.php?view=about.notice) IV.c; giving fields of both -> `ValueError`): **range form** `max_mag` (magnitude at maximum light, the brightest and numerically smallest), `min_mag` (at minimum light; `max_mag < min_mag`, else `ValueError`), `range_band` (passband of both); or **mean form** `mean_mag` (a catalogue magnitude, e.g. V, taken as the mean), `mean_band`, `amplitude_mag` (> 0, observed peak-to-peak amplitude), `amplitude_band` (may differ from `mean_band`); `variability_type` (VSX type, e.g. `EA`, `RRAB`; free text, never checked against the VSX type list: that needs AAVSO's written permission to use its list, see BACKLOG TP-47), `variability_kind` (`periodic` | `aperiodic`; declared by the user, never inferred from `variability_type` or other inputs; any other value -> `ValueError`), `period_days`, `ephemeris_epoch_hjd_utc` (epoch for periodic candidates as VSX expects it: full Heliocentric JD on the UTC scale, of minimum for eclipsing, rotating, ellipsoidal and RV Tau stars, of maximum for pulsating, reflection and magnetic variables; VSX guidelines V.d and VSX manual; a value below 2400000.5, i.e. a reduced date, -> `ValueError`; distinct from `peak_epoch_mjd_utc`), `peak_epoch_mjd_utc` (observed time of a transient/flare peak, used for the SkyBoT query), `survey` (`ASAS-SN`, `ZTF`, `ATLAS`, `TESS`: the survey the candidate was found in) xor `radius_arcsec` (blending radius for the observer's own data; both given -> `ValueError`), `survey_id` (the object's ID in that survey), `references` (non-empty list of unique bibcodes or URLs for the data and papers used), `lightcurve_csv` (for the `COMPLETENESS` row count; TP-43, `varstar_preflight.adapters.lightcurve`; UTF-8 CSV, a byte-order mark allowed, comma-separated, one header row; lines that are blank or start with `#` are skipped; header names are trimmed; required columns `time_mjd_utc` (MJD on the UTC scale) and `mag`, optional `mag_err` (blank = missing, else >= 0), in any order; other columns are ignored, except that any column that looks like a time (name, case-blind, `time`, `date`, `epoch`, `t`, `jd`, `hjd`, `bjd`, `mjd` or `rjd`, alone or followed by `_` or punctuation, e.g. `time_bjd_tdb`) -> `ValueError` in MVP rather than a silent conversion or a silently ignored time; a `time_mjd_utc` value >= 2400000.5 (a JD given as MJD) -> `ValueError`; data rows are counted in file order, unsorted and with duplicates as given; read by an adapter like all external input, before any service is queried; missing/unreadable/non-UTF-8 file, no header, a missing or repeated or unnamed column, a row with a different number of fields, an empty or non-numeric `time_mjd_utc`/`mag`, or `NaN`/`inf` values -> `ValueError` naming the file and line), `gaia_release` (`DR3` default; `DR4` is experimental while ESA is still updating it after its 2026-12-02 release: the terminal summary says so and links ESA's known-issues page, BACKLOG TP-09; CLI `--gaia-release`), `offline` (boolean, default `true`: network access is opt-in, CLI `--online`; offline, only cached data is used and nothing is sent). **Network opt-in (CLI):** network access is chosen per run and never remembered: there is no saved setting, so every run that may query a service needs `--online`. Each `--online` run first prints each source's `terms` from `citations.toml` and that the user is responsible for following the providers' terms (`DATA_SOURCES.md`), before anything is sent, so the opt-in is informed every time. `audit()` prints nothing; library callers decide with `offline`. Text fields (`*_band`, `variability_type`, `survey_id`, each reference) must not be blank.
-- **Configuration:** keyword-only `config` (path to a TOML file; CLI `--config PATH`) sets any subset of the §3.2 keys, layered over the packaged defaults; unknown keys, invalid values, or an unreadable file -> `ValueError`. `config_hash` covers the effective (merged) configuration.
-- **Library-only:** keyword-only `now` (UTC `datetime`, default current time) drives cache TTL decisions and `generated_at_utc`; tests always inject it.
-- **CLI naming:** flags are the kebab-case of the field names (`--period-days`, `--coord-epoch-mjd-utc`, `--radius-arcsec`, ...). `--json PATH` writes the report (UTF-8, `\n` line endings on every platform). The terminal summary goes to stdout; logs and errors go to stderr (`-v` info, `-vv` debug). A value of `--ra`/`--dec` may start with `-` (`--dec -45:40:40.8`). `python -m varstar_preflight` is the same command.
-- **Exit codes:** derived from `overall_severity`: `0` overall `PASS`, `WARN`, or `NOT_CHECKED`; `1` at least one `FAIL`; `4` overall `MANUAL_REVIEW` (no `FAIL`); `2` invalid input (`ValueError`, invalid flags, or an unwritable `--json` path); `3` internal error. `1` takes precedence over `4`. Codes are part of the CLI contract: changing a meaning is a major version bump.
+- **Required:** `ra`, `dec`: the sky position in J2000/ICRS, as decimal degrees or sexagesimal (§2.2).
+- **Optional:** everything in the tables below. Text fields (`*_band`, `variability_type`, `survey_id`, each reference) must not be blank.
+- **Any broken rule below raises `ValueError`.**
+
+#### Position and magnitudes
+
+| Field | Meaning | Rules |
+|-------|---------|-------|
+| `coord_epoch_mjd_utc` | Epoch at which the position is valid | Default `51544.5`, i.e. J2000.0 = JD 2451545.0 TT; the ~64 s TT-UTC offset is ignored |
+| `max_mag` | Range form: magnitude at maximum light (the brightest, numerically smallest) | `max_mag < min_mag` |
+| `min_mag` | Range form: magnitude at minimum light | |
+| `range_band` | Range form: passband of both | |
+| `mean_mag` | Mean form: a catalogue magnitude (e.g. V), taken as the mean | |
+| `mean_band` | Mean form: passband of `mean_mag` | |
+| `amplitude_mag` | Mean form: observed peak-to-peak amplitude | > 0 |
+| `amplitude_band` | Mean form: passband of `amplitude_mag` | May differ from `mean_band` |
+
+The magnitude range is given in **one of the two forms** ([VSX guidelines](https://vsx.aavso.org/index.php?view=about.notice) IV.c), range or mean; giving fields of both is an error.
+
+#### Variability and times
+
+| Field | Meaning | Rules |
+|-------|---------|-------|
+| `variability_type` | VSX type, e.g. `EA`, `RRAB` | Free text, never checked against the VSX type list: that needs AAVSO's written permission to use its list (BACKLOG TP-47) |
+| `variability_kind` | `periodic` or `aperiodic` | Declared by the user, never inferred from `variability_type` or other inputs; no other value |
+| `period_days` | Period | See §2.2 |
+| `ephemeris_epoch_hjd_utc` | Epoch of a periodic candidate as VSX expects it: full Heliocentric JD on the UTC scale | At least 2400000.5 (a smaller value is a reduced date) |
+| `peak_epoch_mjd_utc` | Observed time of a transient/flare peak, used for the SkyBoT query | Distinct from `ephemeris_epoch_hjd_utc` |
+
+**Which epoch** (VSX guidelines V.d and VSX manual): of minimum for eclipsing, rotating, ellipsoidal and RV Tau stars; of maximum for pulsating, reflection and magnetic variables.
+
+#### Data source
+
+| Field | Meaning | Rules |
+|-------|---------|-------|
+| `survey` | The survey the candidate was found in: `ASAS-SN`, `ZTF`, `ATLAS`, `TESS` | Not together with `radius_arcsec` |
+| `radius_arcsec` | Blending radius for the observer's own data | Not together with `survey` |
+| `survey_id` | The object's ID in that survey | |
+| `references` | Bibcodes or URLs for the data and papers used | Non-empty list, no repeats |
+| `lightcurve_csv` | Light curve, for the `COMPLETENESS` row count | See "Light-curve CSV" below |
+
+#### Run options
+
+| Field | Meaning | Rules |
+|-------|---------|-------|
+| `gaia_release` | `DR3` (default) or `DR4`; CLI `--gaia-release` | `DR4` is experimental while ESA is still updating it after its 2026-12-02 release: the terminal summary says so and links ESA's known-issues page (BACKLOG TP-09) |
+| `offline` | Boolean, default `true`: only cached data is used and nothing is sent | Network access is opt-in, CLI `--online` (see "Network opt-in" below) |
+| `config` | Keyword-only path to a TOML file; CLI `--config PATH` | Sets any subset of the §3.2 keys, layered over the packaged defaults. Unknown keys, invalid values or an unreadable file are errors. `config_hash` covers the effective (merged) configuration |
+| `now` | Library-only, keyword-only UTC `datetime`, default current time | Drives cache TTL decisions and `generated_at_utc`; tests always inject it |
+
+#### Light-curve CSV (TP-43)
+
+Read by an adapter (`varstar_preflight.adapters.lightcurve`), like all external input, before any service is queried. Errors name the file and line.
+
+| Column | Required | Content |
+|--------|----------|---------|
+| `time_mjd_utc` | yes | MJD on the UTC scale; a value >= 2400000.5 is an error (a JD given as MJD) |
+| `mag` | yes | Magnitude |
+| `mag_err` | no | Blank = missing, else >= 0 |
+
+- **Format:** UTF-8 (a byte-order mark is allowed), comma-separated, one header row, columns in any order. Header names are trimmed. Lines that are blank or start with `#` are skipped.
+- **Counting:** data rows are counted in file order, unsorted and with duplicates as given.
+- **Other columns** are ignored, unless they look like a time. That is an error in MVP, rather than a silent conversion or a silently ignored time. A name looks like a time when, case-blind, it is `time`, `date`, `epoch`, `t`, `jd`, `hjd`, `bjd`, `mjd` or `rjd`, alone or followed by `_` or punctuation (e.g. `time_bjd_tdb`).
+- **File errors:** missing, unreadable or non-UTF-8 file.
+- **Header errors:** no header; a missing, repeated or unnamed column.
+- **Row errors:** a different number of fields than the header; an empty or non-numeric `time_mjd_utc` or `mag`; `NaN`/`inf` values.
+
+#### Network opt-in
+
+- **CLI:** network access is chosen per run and never remembered. There is no saved setting, so every run that may query a service needs `--online`.
+- Each `--online` run first prints each source's `terms` from `citations.toml` and that the user is responsible for following the providers' terms (`DATA_SOURCES.md`), before anything is sent, so the opt-in is informed every time.
+- **Library:** `audit()` prints nothing; library callers decide with `offline`.
+
+#### Command line
+
+- **Flags** are the kebab-case of the field names (`--period-days`, `--coord-epoch-mjd-utc`, `--radius-arcsec`, ...). A value of `--ra`/`--dec` may start with `-` (`--dec -45:40:40.8`).
+- **Output:** `--json PATH` writes the report (UTF-8, `\n` line endings on every platform). The terminal summary goes to stdout; logs and errors go to stderr (`-v` info, `-vv` debug).
+- `python -m varstar_preflight` is the same command.
+
+**Exit codes** are derived from `overall_severity`:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Overall `PASS`, `WARN` or `NOT_CHECKED` |
+| `1` | At least one `FAIL`; takes precedence over `4` |
+| `2` | Invalid input (`ValueError`, invalid flags, or an unwritable `--json` path) |
+| `3` | Internal error |
+| `4` | Overall `MANUAL_REVIEW` (no `FAIL`) |
+
+Codes are part of the CLI contract: changing a meaning is a major version bump.
 
 ### 2.2 Normalization & Validation Rules
 - Input coordinates are ICRS positions valid at `coord_epoch_mjd_utc`. The input carries no proper motion, so the target's motion comes from Gaia (see target resolution in §3.2) and propagation happens inside the checks, not in input parsing. Parsing only converts sexagesimal to degrees; record raw input, parsed degrees, and epoch in `input_summary`. Numbers and numeric strings are decimal degrees. Sexagesimal RA is read as hours and sexagesimal Dec as degrees, unless the string carries explicit unit markers (`h`/`d`/`m`/`s`, e.g. `123d27m21.6s`). Fields out of range (e.g. hour 24, minute or second 60) are rejected, never wrapped. RA must be in [0, 360) and Dec in [-90, 90] degrees.

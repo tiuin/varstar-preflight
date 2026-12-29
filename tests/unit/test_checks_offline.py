@@ -408,6 +408,18 @@ def test_relation_to_catalog_period(
     assert finding.severity is expected
 
 
+@pytest.mark.parametrize("period", [0.1, 1.9945, 59.06])
+def test_same_period_with_an_alias_as_close_is_explained(period: float) -> None:
+    # The lunar alias of 0.1 d is 0.34% away; 1.9945 d and 59.06 d are close
+    # to twice a window, where a period is its own alias.
+    finding = alias(period, vsx_finding(Severity.WARN, vsx_period=period))
+    assert finding.severity is Severity.MANUAL_REVIEW
+    assert finding.metrics["vsx_relation"] == "WINDOW_ALIAS"
+    assert finding.reason is not None
+    assert "agrees with the VSX period" in finding.reason
+    assert "may be an alias of the other" not in finding.reason
+
+
 def test_stale_catalog_data_caps_pass_at_warn() -> None:
     stale = vsx_finding(Severity.WARN, cache_status=CacheStatus.STALE_OFFLINE)
     finding = alias(0.42, stale)

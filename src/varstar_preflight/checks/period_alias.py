@@ -140,7 +140,13 @@ def check_period_alias(
         ):
             relation = "WINDOW_ALIAS"
         catalog_severity = Severity.MANUAL_REVIEW if relation else Severity.PASS
-        if relation:
+        if relation and _close(ratio, 1.0, tol):
+            reasons.append(
+                f"P agrees with the VSX period {vsx_period} d within {tol:.2%}, "
+                "but a sampling alias of that period is just as close, so this "
+                "check cannot tell the two apart: judge from the light curve"
+            )
+        elif relation:
             reasons.append(
                 f"P relates to the VSX period {vsx_period} d as {relation}; "
                 "one of them may be an alias of the other"

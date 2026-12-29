@@ -55,16 +55,342 @@ Per-field types, ranges and enums are published as [`schemas/varstar-preflight-i
 
 ### 3.2 Canonical Check IDs
 
-**Target resolution (shared by checks 1, 2, 3, 7).** Gaia cone search around the input position. The query radius is computed, not fixed: `target_match_radius_arcsec + (max_pm_mas_yr / 1000) * |coord_epoch - ref_epoch|` (years), so the cone covers the drift of any star moving up to `max_pm_mas_yr` (default above Barnard's Star, ~10.4″/yr), capped at `target_query_radius_cap_arcsec` (for the radius only, epochs are converted to Julian years ignoring time-scale offsets, an error of about a minute); when the cap binds, `reason` states the proper motion above which a target could be missed. Before rows exist the radius uses `gaia_ref_epoch_jyear.<release>` from config; after the query every propagation uses the `ref_epoch` read from each row (Julian year, TCB). Propagate every candidate with proper motion to `coord_epoch_mjd_utc` (`astropy` `apply_space_motion`; use parallax when present, no RV); 2-parameter candidates are compared at their catalog position. Pick the nearest within `target_match_radius_arcsec` of the input position. Ambiguity is judged after propagation, so a wide query cone alone never causes `AMBIGUOUS`. Outcomes: `RESOLVED`; `NONE` (no candidate within `target_match_radius_arcsec`); `AMBIGUOUS` (second candidate within `target_ambiguity_arcsec`); `PM_UNKNOWN` (nearest is a 2-parameter Gaia solution, no proper motion); `UNAVAILABLE` (Gaia could not be queried or did not answer; distinct from `NONE`, where Gaia answered with no candidate). `NONE`/`AMBIGUOUS`/`PM_UNKNOWN`/`UNAVAILABLE` can never yield `PASS` on checks 1 and 2 (`MANUAL_REVIEW`, or `WARN` for `PM_UNKNOWN` with no VSX match). Record the outcome and `source_id` in `input_summary.target`. Details: "use parallax when present" means a positive parallax (non-positive parallaxes are ignored, i.e. a large distance is assumed); candidates are ordered by separation, then `source_id`, so row order never matters; `AMBIGUOUS` is judged before `PM_UNKNOWN` and records no `source_id`; when the radius cap binds, the target-dependent findings' `reason` names the proper motion above which a target could be missed. A proper-motion track is a polyline of 17 epochs evenly spaced over `vsx_track_epoch_range_jyear` (one vertex, at the range end, for zero proper motion); a range whose start is after its end raises `ValueError`.
+| # | Check | Question | Needs (besides the position) | Can end in |
+|---|-------|----------|------------------------------|------------|
+| 1 | `VSX_CROSSMATCH` | Is it already in VSX? | | any verdict |
+| 2 | `PSF_CONTAMINATION` | Is a neighbor blending in? | `survey` or `radius_arcsec` | any verdict |
+| 3 | `PERIOD_ALIAS` | Is the period an artifact? | `period_days` | all but `FAIL` |
+| 4 | `SSO_SKYBOT` | Was it a known solar-system object? | `peak_epoch_mjd_utc` | `PASS`, `WARN`, `NOT_CHECKED` |
+| 5 | `COMPLETENESS` | Is anything VSX asks for missing? | | `PASS`, `WARN` |
+| 6 | `SURVEY_MAG_LIMITS` | Is it within the survey's useful range? | `survey`, magnitudes in one of its bands | `PASS`, `WARN`, `NOT_CHECKED` |
+| 7 | `KNOWN_VARIABLES` | Is it in another variable-star catalog? | | `PASS`, `WARN`, `NOT_CHECKED` |
+
+- **Numbers** are stable references (`SPEC 3.2 #7`), not the report order.
+- **Report order:** `VSX_CROSSMATCH`, `KNOWN_VARIABLES`, `PSF_CONTAMINATION`, `PERIOD_ALIAS`, `SSO_SKYBOT`, `SURVEY_MAG_LIMITS`, `COMPLETENESS`.
+- **Verdict tables** below are read top to bottom and the first matching row decides, unless the table says otherwise. The §3.1 rules apply on top: in particular, stale data caps `PASS` at `WARN`.
+- **Failed query** means timeout, 429, 5xx, another service error or an offline miss. The finding is then `NOT_CHECKED` with that query's `reason_code`.
 
 **Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
-1. `VSX_CROSSMATCH` — VSX coordinates are in the J2000 frame (equinox), but each entry's position epoch depends on its source catalog and is not recorded in `B/vsx/vsx`, so the check never assumes one. For a `RESOLVED` target, compute its proper-motion track: positions from `apply_space_motion` over `vsx_track_epoch_range_jyear` (Julian years, TCB; default from 1990.0 to the Gaia row's `ref_epoch`). No survey-epoch propagation in MVP. One VSX cone query (`B/vsx/vsx`) centered on the raw input position, radius `vsx_search_radius_arcsec` plus the largest distance from the input to the track. Per VSX entry: `sep_raw_arcsec` (to the raw input) and `sep_track_arcsec` (minimum distance to the track, computed in the tangent plane at the target, valid because tracks span at most arcminutes) with `best_match_epoch_jyear`. Without a track (`NONE`/`AMBIGUOUS`: raw input only; `PM_UNKNOWN`: raw input and the Gaia catalog position), `sep_track_arcsec` is null. `s = min(sep_raw_arcsec, sep_track_arcsec)`; the matched entry is the one with the smallest `s`. A **match** is an entry with `s <= vsx_warn_arcsec`. Severity: `s <= vsx_fail_arcsec` -> `FAIL`; `<= vsx_warn_arcsec` -> `WARN`; else `PASS` (only if target `RESOLVED` and VSX answered). `matched_only_after_propagation` is true when the matched entry has `sep_track_arcsec <= vsx_warn_arcsec` and `sep_raw_arcsec > vsx_warn_arcsec`. Metrics: `sep_raw_arcsec`, `sep_track_arcsec`, `best_match_epoch_jyear`, `matched_only_after_propagation`, `pm_mas_yr`, `high_pm` (`pm_mas_yr >= high_pm_mas_yr`), `vsx_name` and `vsx_period_days` of the matched entry (null if none; `PERIOD_ALIAS` reads `vsx_period_days`). A match is strong evidence of duplication, not proof; `reason` says so. VizieR may lag live VSX: provenance records the mirror release date and the `PASS` reason says "no match in mirror release X". Details (TP-14): for `PM_UNKNOWN`, the distance to the Gaia catalog position is metric `sep_gaia_arcsec` and counts in `s` (null otherwise); the separation metrics describe the nearest entry by `s` (ties by VSX OID) even when it is not a match, while `vsx_name` and `vsx_period_days` describe the matched entry only; `n_vsx_entries` counts the entries returned; a catalog period flagged as a limit or mean cycle (`<`, `>`, `(`) is reported as `vsx_period_days = null`, so `PERIOD_ALIAS` does not test aliases against it; with target `UNAVAILABLE` (Gaia did not answer) but VSX answered, no match is `MANUAL_REVIEW`; a match is `FAIL`/`WARN` whatever the target status.
-2. `PSF_CONTAMINATION` — Neighbors are Gaia sources other than the target's `source_id` within the survey PSF radius (`psf_radius_arcsec.<survey>`, each at least the companion distance in VSX guidelines V.f) or `radius_arcsec` of the resolved target's Gaia catalog position. Target and neighbors are compared at the same Gaia `ref_epoch`, so no propagation is needed; neighbor motion between `ref_epoch` and the survey epochs is ignored (stated MVP simplification). Without a `RESOLVED` target the cone is centered on the raw input position and the target-resolution rule above applies. If the Gaia target query is `UNAVAILABLE`, no second Gaia query is made: the finding is `NOT_CHECKED` with the target query's `reason_code` and record (the target's `G` is unknown). For each neighbor `Δm = G_neighbor - G_target` and `r = F_neighbor/F_target = 10^(-0.4 Δm)`. Severity uses the **summed** ratio `flux_ratio_total = Σr` (several faint neighbors blend as much as one bright one; this matches the ASAS-SN crowding cut, cumulative neighbor flux vs. source flux): `WARN`/`FAIL` per `flux_ratio_warn`/`flux_ratio_fail`. Metrics: `n_neighbors`, `flux_ratio_total`, `flux_ratio_brightest`, `delta_mag_brightest`. No neighbors -> `PASS` with `n_neighbors = 0`, `flux_ratio_total = 0`, brightest-neighbor metrics null. `reason` notes that blending also dilutes the measured amplitude. Uses Gaia `G` regardless of the amplitude's passband (the mismatch is recorded in `reason`); neighbors are counted by a top-hat radius, not a PSF profile. Target missing `G` -> `MANUAL_REVIEW`; any neighbor in the radius missing `G` -> `MANUAL_REVIEW` (its flux is unknown, not zero). If an amplitude `A` is known (§2.2: `min_mag - max_mag` or `amplitude_mag`) and a neighbor exists, also report `required_neighbor_fractional_variation` = $(1-10^{-0.4A})(1+r_{\text{tot}})/r$ for the brightest neighbor (`r` its own ratio, $r_{\text{tot}}$ the summed ratio: the blended light includes every neighbor) (Gaia mean fluxes stand in for fluxes at maximum light, a stated approximation); `WARN` if it is `<= max_plausible_fractional_variation` (a neighbor could produce the signal). No `survey` and no `radius_arcsec` -> `NOT_CHECKED` (`INPUT_MISSING`). Details (TP-15): thresholds are inclusive (`flux_ratio_total >= flux_ratio_fail` -> `FAIL`, `>= flux_ratio_warn` -> `WARN`), as is the radius (`sep <= radius`); the brightest neighbor is the largest `r` (ties by `source_id`); the target's `G` is that of its row in the target query. The target query's rows are reused when its cone contains the neighbor circle (centre offset + radius <= query radius); otherwise one more Gaia cone is queried at the circle, and if that query fails the finding is `NOT_CHECKED` with its `reason_code`. Provenance holds one record per source, so it lists the query whose rows were measured; a stale target query also caps `PASS` at `WARN`. A `PM_UNKNOWN` target is excluded from its own neighbors and its `G` is used, but the circle stays on the raw input and the severity is at least `MANUAL_REVIEW` (never `PASS`); `NONE`/`AMBIGUOUS` count every source in the circle, report no flux metrics, and are `MANUAL_REVIEW`. When some `G` is missing, `flux_ratio_total` and the brightest-neighbor metrics are null, while the known neighbors' sum (a lower bound) still sets `WARN`/`FAIL`, so a known `FAIL` stays `FAIL`. `required_neighbor_fractional_variation` is null unless every flux is known.
-3. `PERIOD_ALIAS` — When `period_days` is given, run two tests (a period cannot be an alias of itself, so each needs a reference). Both use one window list, `alias_window_periods_days` (default: sidereal day 0.99726957 d, lunar synodic month 29.530589 d), and one shared helper working in frequency space: window aliases of frequency `f` are `f ± k/T` for `T` in the window list and `k` in `alias_orders_k` (default `[1]`); periods are derived only for reporting, and a non-positive alias frequency yields no candidate (never `inf`). Tolerance: `alias_rel_tol` is relative on period, equal to first order to the same relative tolerance on frequency (`|ΔP/P| = |Δf/f|`). The physically exact tolerance depends on the observing baseline (`δf ≈ 1/T_baseline`); MVP does not use it (stated simplification). (a) **trap values:** `WARN` if `P` is within `alias_rel_tol` of `m*T` for `m` in `alias_multiples` (default 1/2, 1, 2) and `T` in the window list; metric `alias_candidates` lists candidate true periods `1/|1/P ± k/T|` for every window as records `{window_period_days, k, period_days}` (`k` signed). (b) **relation to catalog period:** uses the `VSX_CROSSMATCH` matched entry. If it has a period `P_vsx`, `MANUAL_REVIEW` when `P/P_vsx` is within `alias_rel_tol` of 1/2 or 2, or `P` is within `alias_rel_tol` of a window alias `1/|1/P_vsx ± k/T|`. If VSX answered with no match, or the match has no period, skip (b) and state in `reason` that aliases of a catalog period could not be checked. If `VSX_CROSSMATCH` is `NOT_CHECKED`, (b) is `NOT_CHECKED` with the same `reason_code`: "no catalog period" and "catalog unavailable" are different outcomes. Severity is the worst of (a) and (b) in §3.1 order, then capped per the stale rule; provenance lists the VSX source record(s) (b) relied on. Metrics: `period_days`, `trap_hits` (records `{window_period_days, multiple}`), `alias_candidates`, `catalog_test` (`RUN`, `NO_CATALOG_PERIOD`, `NOT_CHECKED`), `vsx_period_days`, `vsx_relation` (`HALF`, `DOUBLE`, `WINDOW_ALIAS`, or null). No `period_days` -> `NOT_CHECKED` (`INPUT_MISSING`).
-4. `SSO_SKYBOT` — When `peak_epoch_mjd_utc` is given, cone-query IMCCE SkyBoT at the input position, epoch `peak_epoch_mjd_utc`, radius `sso_radius_arcsec`, strict `timeout_s.skybot`. Any object returned -> `WARN` (metric `objects`: records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`); empty response -> `PASS` ("no known SSO", not "no SSO"); error/timeout/429/5xx -> `NOT_CHECKED`. No `peak_epoch_mjd_utc` -> `NOT_CHECKED` (`INPUT_MISSING`). Details (TP-17): every object SkyBoT returns counts (no second radius cut); `sep_arcsec` is recomputed from the returned position, ties sorted by name; a numbered object is named `(<number>) <name>`; `vmag` is null when SkyBoT gives none; a stale cached answer caps `PASS` at `WARN`.
-5. `COMPLETENESS` — **requirements profile `requirements-2026-12-19`.** VSX publishes no versioned submission schema, so varstar-preflight versions its own reading of what a submission needs: the requirement list below carries this ID, every `COMPLETENESS` finding records it in `provenance.thresholds.requirements_profile`, and any change to the list changes the ID. Sources, checked 2026-12-19 and recorded in `DATA_SOURCES.md`: the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) ("VSX guidelines" in this SPEC; section numbers refer to it), the [VSX FAQ](https://vsx.aavso.org/index.php?view=about.faq) and the [VSX manual](https://vsx.aavso.org/_images/Manual.pdf). The maintainer reviewed this reading against the pages on 2026-12-23 (TP-03), which dropped its `-draft` suffix. VSX 2.0 (announced for 2027 in the [VSX blog post of 2026-11-24](https://aavso.org/blog/ai-and-vsx/), with mandatory fields and automated checks) will need a new profile. Required fields depend on the user-declared `variability_kind`, never on which other inputs happen to be present. The rules themselves (which fields, under which condition, with guideline section references) live only in the packaged profile file [`src/varstar_preflight/profiles/<id>.toml`](src/varstar_preflight/profiles/requirements-2026-12-19.toml); this SPEC does not restate them. A rule applies always, only for a declared `variability_kind`, or only when a given input is present; the pseudo-field `magnitude_range` means one complete magnitude-range form (when no magnitude field is given it is reported as `magnitude_range`, otherwise the missing fields of the form begun are listed). The pseudo-field `survey_reference` (guidelines IX) means `references` include what the declared `survey`'s own pages ask publications using its data to cite: the profile's `survey_references` give, per survey, the page, the date it was read and groups of bibcodes or DOIs, each group matched when any reference contains one of them (ignoring case, so ADS and doi.org URLs count). Unmatched groups are listed in `metrics.missing_survey_references` and named in `reason` with the page; when `references` is absent altogether, `reason` suggests the survey's references. A survey without an entry (TESS: its archive asks for an acknowledgement, not a paper) is not checked this way. Released profiles are never edited (a new reading is a new file and ID; tests pin reviewed profiles by SHA-256). `survey`/`radius_arcsec` and `peak_epoch_mjd_utc` are not VSX fields (they feed `PSF_CONTAMINATION` and `SSO_SKYBOT`) and are never required here. If `variability_kind` is absent, kind-specific fields are not evaluated (no kind is guessed). `WARN` (listing `metrics.missing_fields`, sorted) if any required field is absent, or if `lightcurve_csv` has fewer than `min_lightcurve_points` rows; else `PASS`. Requirements varstar-preflight cannot check from its inputs (the profile's `unchecked` list) are listed in every finding as `metrics.unchecked_requirements` and named in `reason`, so a `PASS` never reads as "everything checked". Fields not required for the declared kind never cause `WARN`. Never `FAIL` (invalid values raise at the boundary).
-6. `SURVEY_MAG_LIMITS` (TP-46; reported before `COMPLETENESS`, report order is `VSX_CROSSMATCH`, `KNOWN_VARIABLES`, `PSF_CONTAMINATION`, `PERIOD_ALIAS`, `SSO_SKYBOT`, `SURVEY_MAG_LIMITS`, `COMPLETENESS`) — VSX guidelines V.e: "Always use data from surveys within their useful magnitude limits: too bright data will be saturated and too faint data will be too scattery." Per survey, the config gives the bands the limits apply to (`survey_bands.<survey>`, VSX band names) and the useful range (`survey_bright_mag.<survey>` to `survey_faint_mag.<survey>`, inclusive; defaults from the V.e table: ASAS-SN V 10-16.5, ATLAS c/o 11-18, ZTF g/r 13-21, TESS 2-15, where V.e adds that selected TESS objects go down to 19th mag; `survey_bright_mag` must be smaller than `survey_faint_mag`). The candidate's span is `max_mag` to `min_mag` (range form) or, in the mean form, `mean_mag ± amplitude_mag / 2` when `amplitude_band` equals `mean_band`, else `mean_mag` alone. `WARN` if any of the span is brighter than the bright limit (saturation) or fainter than the faint limit (scatter); else `PASS`. `NOT_CHECKED` with `INPUT_MISSING` when no `survey` is given (the limits are for survey data, not the observer's own), when neither magnitude form is complete, or when the span's band is not one of the survey's bands (no conversion between bands is attempted). Never `FAIL`. Metrics: `survey`, `band`, `magnitude_form` (`range`|`mean`), `brightest_mag`, `faintest_mag`, `too_bright`, `too_faint`; provenance thresholds: the survey's three keys; no sources.
-7. `KNOWN_VARIABLES` (TP-45; reported right after `VSX_CROSSMATCH`) — VSX guidelines I and III.c: VSX is not complete, so the candidate may already be published elsewhere. One VizieR cone query covering four known-variable catalogs: Gaia DR3 variability classifications `I/358/vclassre`, ZTF periodic variables `J/ApJS/249/18/table2`, ATLAS variables `J/AJ/156/241/table4`, and ASAS-SN variables `II/366/catv2021` (each used because its licence was confirmed, `DATA_SOURCES.md`). Centre: the target's Gaia catalog position when target resolution gave a target (`RESOLVED`, `PM_UNKNOWN`; the catalogs' epochs, 2015-2019, are near Gaia's 2016, so no propagation), otherwise the raw input position; `reason` names the centre. Radius `known_variables_radius_arcsec`; every entry returned counts (no second cut). Positions are VizieR's computed `_RAJ2000`/`_DEJ2000`. Entries with the same catalog identifier are merged (Gaia lists a source once per classifier; their classes are joined with `/`). Any entry -> `WARN` (if it is this star, it is already published: cite the catalog, compare type and period, check VSX does not list it under another name); none -> `PASS`. Every `reason` (`PASS`, `WARN`, `NOT_CHECKED`) states that SIMBAD and the wider literature were not searched (SIMBAD is future work, BACKLOG TP-45). Query failure -> `NOT_CHECKED` with its `reason_code`. A stale cached answer caps `PASS` at `WARN`. Metrics: `n_entries`; `entries`, records `{catalog, name, sep_arcsec, variability_type, period_days}` sorted by `sep_arcsec`, then catalog, then name (`catalog` the VizieR table; `period_days` null where the table gives none: Gaia, and ATLAS, which gives three fits); provenance: the target query's record and the catalog query's.
+
+#### Target resolution (shared by checks 1, 2, 3, 7)
+
+Decides which Gaia star the input position refers to. The outcome and `source_id` are recorded in `input_summary.target`.
+
+**Query:** one Gaia cone around the input position. Its radius is computed, not fixed:
+
+`target_match_radius_arcsec + (max_pm_mas_yr / 1000) * |coord_epoch - ref_epoch|` (years), capped at `target_query_radius_cap_arcsec`
+
+- The cone covers the drift of any star moving up to `max_pm_mas_yr` (default above Barnard's Star, ~10.4″/yr).
+- When the cap binds, the `reason` of the target-dependent findings states the proper motion above which a target could be missed.
+- For the radius only, epochs are converted to Julian years ignoring time-scale offsets (an error of about a minute).
+- Before rows exist, the radius uses `gaia_ref_epoch_jyear.<release>` from config. After the query, every propagation uses the `ref_epoch` read from each row (Julian year, TCB).
+
+**Choosing the target**
+
+1. Propagate every candidate with proper motion to `coord_epoch_mjd_utc` (`astropy` `apply_space_motion`, no RV). Use the parallax when it is positive; a non-positive parallax is ignored, i.e. a large distance is assumed.
+2. Compare 2-parameter candidates (no proper motion) at their catalog position.
+3. Order candidates by separation from the input position, then by `source_id`, so row order never matters.
+4. Pick the nearest within `target_match_radius_arcsec`.
+
+| Outcome (first match) | When | `source_id` recorded |
+|-----------------------|------|----------------------|
+| `UNAVAILABLE` | Gaia could not be queried or did not answer | no |
+| `NONE` | Gaia answered, with no candidate within `target_match_radius_arcsec` | no |
+| `AMBIGUOUS` | A second candidate lies within `target_ambiguity_arcsec` | no |
+| `PM_UNKNOWN` | The nearest is a 2-parameter Gaia solution, without proper motion | yes |
+| `RESOLVED` | Otherwise | yes |
+
+- Ambiguity is judged after propagation, so a wide query cone alone never causes `AMBIGUOUS`.
+- `NONE`, `AMBIGUOUS`, `PM_UNKNOWN` and `UNAVAILABLE` can never yield `PASS` on checks 1 and 2: the result is `MANUAL_REVIEW`, or `WARN` for `PM_UNKNOWN` with no VSX match, unless the check's own table says otherwise.
+
+**Proper-motion track** (used by check 1): a polyline of 17 epochs evenly spaced over `vsx_track_epoch_range_jyear`, or one vertex, at the range end, for zero proper motion. A range whose start is after its end raises `ValueError`.
+
+#### 1. `VSX_CROSSMATCH` (TP-14)
+
+**Is the candidate already in VSX?**
+
+**Why a track:** VSX coordinates are in the J2000 frame (equinox), but each entry's position epoch depends on its source catalog and is not recorded in `B/vsx/vsx`. The check therefore never assumes an epoch; it compares entries with everywhere the star has been.
+
+**Query:** one VSX cone (`B/vsx/vsx`) centred on the raw input position. Radius: `vsx_search_radius_arcsec` plus the largest distance from the input to the track.
+
+**Track:** for a `RESOLVED` target, positions from `apply_space_motion` over `vsx_track_epoch_range_jyear` (Julian years, TCB; default from 1990.0 to the Gaia row's `ref_epoch`). No survey-epoch propagation in MVP.
+
+**Separations, per VSX entry**
+
+| Separation | Measured to | Available for target |
+|------------|-------------|----------------------|
+| `sep_raw_arcsec` | the raw input position | any status |
+| `sep_track_arcsec` | the nearest point of the track, at `best_match_epoch_jyear` | `RESOLVED`, else null |
+| `sep_gaia_arcsec` | the Gaia catalog position | `PM_UNKNOWN`, else null |
+
+- `s` is the smallest available separation of an entry. The **nearest entry** has the smallest `s` (ties by VSX OID).
+- A **match** is the nearest entry when its `s <= vsx_warn_arcsec`.
+- `sep_track_arcsec` is computed in the tangent plane at the target, valid because tracks span at most arcminutes.
+
+| Situation | Verdict |
+|-----------|---------|
+| VSX query failed | `NOT_CHECKED` |
+| `s <= vsx_fail_arcsec`, whatever the target status | `FAIL` |
+| `s <= vsx_warn_arcsec`, whatever the target status | `WARN` |
+| No match, target `RESOLVED` | `PASS` |
+| No match, target `PM_UNKNOWN` | `WARN` |
+| No match, target `NONE`, `AMBIGUOUS` or `UNAVAILABLE` | `MANUAL_REVIEW` |
+
+**What `reason` must say**
+
+- On a match: it is strong evidence of duplication, not proof.
+- On `PASS`: "no match in mirror release X". VizieR may lag live VSX, so provenance records the mirror release date.
+
+**Metrics**
+
+- Of the nearest entry, even when it is not a match: `sep_raw_arcsec`, `sep_track_arcsec`, `best_match_epoch_jyear`, `sep_gaia_arcsec`.
+- Of the matched entry, null if none: `vsx_name`, `vsx_period_days` (read by `PERIOD_ALIAS`). A catalog period flagged as a limit or mean cycle (`<`, `>`, `(`) is reported as `vsx_period_days = null`, so `PERIOD_ALIAS` does not test aliases against it.
+- `matched_only_after_propagation`: true when the matched entry has `sep_track_arcsec <= vsx_warn_arcsec` and `sep_raw_arcsec > vsx_warn_arcsec`.
+- `pm_mas_yr`, and `high_pm` (`pm_mas_yr >= high_pm_mas_yr`).
+- `n_vsx_entries`: the number of entries returned.
+
+#### 2. `PSF_CONTAMINATION` (TP-15)
+
+**Could neighboring stars blend into the photometry?**
+
+**Needs:** `survey`, whose radius is `psf_radius_arcsec.<survey>` (each at least the companion distance in VSX guidelines V.f), or `radius_arcsec`.
+
+**Neighbors** are Gaia sources other than the target's `source_id` with `sep <= radius` of the circle's centre:
+
+| Target | Centre of the circle | Excluded from the neighbors |
+|--------|----------------------|------------------------------|
+| `RESOLVED` | the target's Gaia catalog position | the target |
+| `PM_UNKNOWN` | the raw input position | the target; its `G` is used |
+| `NONE`, `AMBIGUOUS` | the raw input position | nothing: every source counts, and no flux metrics are reported |
+
+**Queries**
+
+- The target query's rows are reused when its cone contains the circle (centre offset + radius <= query radius). Otherwise one more Gaia cone is queried at the circle.
+- If the target query is `UNAVAILABLE`, no second Gaia query is made, because the target's `G` is unknown.
+- Provenance holds one record per source, so it lists the query whose rows were measured. A stale target query also caps `PASS` at `WARN`.
+
+**Calculation**
+
+- Per neighbor: `Δm = G_neighbor - G_target` and `r = F_neighbor/F_target = 10^(-0.4 Δm)`.
+- Severity uses the **summed** ratio `flux_ratio_total = Σr`: several faint neighbors blend as much as one bright one. This matches the ASAS-SN crowding cut (cumulative neighbor flux vs. source flux).
+- The brightest neighbor has the largest `r` (ties by `source_id`).
+- If an amplitude `A` is known (§2.2: `min_mag - max_mag` or `amplitude_mag`) and a neighbor exists, `required_neighbor_fractional_variation` = $(1-10^{-0.4A})(1+r_{\text{tot}})/r$ for the brightest neighbor. Here `r` is its own ratio and $r_{\text{tot}}$ the summed ratio, because the blended light includes every neighbor.
+
+**When the check cannot run** (first matching row)
+
+| Situation | Verdict |
+|-----------|---------|
+| Neither `survey` nor `radius_arcsec` | `NOT_CHECKED` (`INPUT_MISSING`) |
+| Target `UNAVAILABLE` | `NOT_CHECKED`, with the target query's `reason_code` and record |
+| The second Gaia query failed | `NOT_CHECKED`, with its `reason_code` |
+
+**Otherwise** the verdict is the worst of every row that applies
+
+| Situation | Verdict |
+|-----------|---------|
+| `flux_ratio_total >= flux_ratio_fail` | `FAIL` |
+| `flux_ratio_total >= flux_ratio_warn` | `WARN` |
+| `required_neighbor_fractional_variation <= max_plausible_fractional_variation` (a neighbor could produce the signal) | `WARN` |
+| The target has no `G` | `MANUAL_REVIEW` |
+| Any neighbor in the radius has no `G` (its flux is unknown, not zero) | `MANUAL_REVIEW` |
+| Target `PM_UNKNOWN`, `NONE` or `AMBIGUOUS` | `MANUAL_REVIEW` |
+| None of the above, including no neighbors | `PASS` |
+
+When some neighbor's `G` is missing, the known neighbors' sum is a lower bound and still sets `WARN`/`FAIL`, so a known `FAIL` stays `FAIL`.
+
+**Metrics**
+
+| Metric | No neighbors | Some `G` missing |
+|--------|---------------|------------------|
+| `n_neighbors` | 0 | the count |
+| `flux_ratio_total` | 0 | null |
+| `flux_ratio_brightest`, `delta_mag_brightest` | null | null |
+| `required_neighbor_fractional_variation` | null | null |
+
+**What `reason` must say:** that blending also dilutes the measured amplitude, and any mismatch between Gaia `G` and the amplitude's passband.
+
+**Stated approximations (MVP)**
+
+- Target and neighbors are compared at the same Gaia `ref_epoch`, so nothing is propagated; neighbor motion between `ref_epoch` and the survey epochs is ignored.
+- Gaia `G` is used whatever the amplitude's passband.
+- Neighbors are counted by a top-hat radius, not a PSF profile.
+- Gaia mean fluxes stand in for fluxes at maximum light.
+
+#### 3. `PERIOD_ALIAS`
+
+**Is the period a sampling artifact, or an alias of the catalog period?**
+
+**Needs:** `period_days` (`P`). A period cannot be an alias of itself, so each of the two tests has its own reference.
+
+**Shared definitions**
+
+- **Windows `T`:** `alias_window_periods_days` (default: sidereal day 0.99726957 d, lunar synodic month 29.530589 d).
+- **Window aliases:** one shared helper works in frequency space: the aliases of frequency `f` are `f ± k/T`, for `k` in `alias_orders_k` (default `[1]`). Periods are derived only for reporting. A non-positive alias frequency yields no candidate (never `inf`).
+- **Tolerance:** `alias_rel_tol` is relative on period, equal to first order to the same relative tolerance on frequency (`|ΔP/P| = |Δf/f|`). The physically exact tolerance depends on the observing baseline (`δf ≈ 1/T_baseline`); MVP does not use it (stated simplification).
+
+**Test (a), trap values:** is `P` within `alias_rel_tol` of `m*T`, for `m` in `alias_multiples` (default 1/2, 1, 2)?
+
+**Test (b), relation to the catalog period:** uses the period `P_vsx` of the entry matched by `VSX_CROSSMATCH`. Is `P/P_vsx` within `alias_rel_tol` of 1/2 or 2, or `P` within `alias_rel_tol` of a window alias `1/|1/P_vsx ± k/T|`?
+
+The verdict is the worst of (a) and (b) in §3.1 order, then capped per the stale rule.
+
+| Test | Situation | Verdict | `catalog_test` |
+|------|-----------|---------|----------------|
+| both | No `period_days` | `NOT_CHECKED` (`INPUT_MISSING`) | |
+| (a) | Near a trap value | `WARN` | |
+| (a) | Otherwise | `PASS` | |
+| (b) | `VSX_CROSSMATCH` is `NOT_CHECKED` | `NOT_CHECKED`, same `reason_code` | `NOT_CHECKED` |
+| (b) | VSX answered with no match, or the match has no period | skipped; `reason` states that aliases of a catalog period could not be checked | `NO_CATALOG_PERIOD` |
+| (b) | Related to `P_vsx` | `MANUAL_REVIEW` | `RUN` |
+| (b) | Not related to `P_vsx` | `PASS` | `RUN` |
+
+"No catalog period" and "catalog unavailable" are different outcomes. Provenance lists the VSX source record(s) that (b) relied on.
+
+**Metrics**
+
+- `period_days`, `vsx_period_days`, `catalog_test`.
+- `trap_hits`: records `{window_period_days, multiple}`.
+- `alias_candidates`: candidate true periods `1/|1/P ± k/T|` for every window, as records `{window_period_days, k, period_days}` (`k` signed).
+- `vsx_relation`: `HALF`, `DOUBLE`, `WINDOW_ALIAS`, or null.
+
+#### 4. `SSO_SKYBOT` (TP-17)
+
+**Was a known solar-system object there at the peak?**
+
+**Needs:** `peak_epoch_mjd_utc`.
+
+**Query:** IMCCE SkyBoT cone at the input position and epoch `peak_epoch_mjd_utc`, radius `sso_radius_arcsec`, strict `timeout_s.skybot`.
+
+| Situation | Verdict |
+|-----------|---------|
+| No `peak_epoch_mjd_utc` | `NOT_CHECKED` (`INPUT_MISSING`) |
+| Query failed | `NOT_CHECKED` |
+| Any object returned | `WARN` |
+| Empty response | `PASS`: "no known SSO", not "no SSO" |
+| Empty response from a stale cached answer | `WARN` instead of `PASS` |
+
+- Every object SkyBoT returns counts; there is no second radius cut.
+- `sep_arcsec` is recomputed from the returned position.
+- A numbered object is named `(<number>) <name>`.
+
+**Metrics:** `objects`, records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`, ties by name. `vmag` is null when SkyBoT gives none.
+
+#### 5. `COMPLETENESS`
+
+**Does the submission have what VSX asks for?** Checked against the **requirements profile `requirements-2026-12-19`.**
+
+**The profile**
+
+- VSX publishes no versioned submission schema, so varstar-preflight versions its own reading of what a submission needs. The requirement list carries this ID, and every `COMPLETENESS` finding records it in `provenance.thresholds.requirements_profile`.
+- The rules themselves (which fields, under which condition, with guideline section references) live only in the packaged file [`src/varstar_preflight/profiles/<id>.toml`](src/varstar_preflight/profiles/requirements-2026-12-19.toml); this SPEC does not restate them.
+- Any change to the list changes the ID. Released profiles are never edited: a new reading is a new file and ID, and tests pin reviewed profiles by SHA-256.
+- **Sources**, checked 2026-12-19 and recorded in `DATA_SOURCES.md`: the [VSX submission guidelines](https://vsx.aavso.org/index.php?view=about.notice) ("VSX guidelines" in this SPEC; section numbers refer to it), the [VSX FAQ](https://vsx.aavso.org/index.php?view=about.faq) and the [VSX manual](https://vsx.aavso.org/_images/Manual.pdf).
+- **Review:** the maintainer reviewed this reading against the pages on 2026-12-23 (TP-03), which dropped its `-draft` suffix.
+- VSX 2.0 (announced for 2027 in the [VSX blog post of 2026-11-24](https://aavso.org/blog/ai-and-vsx/), with mandatory fields and automated checks) will need a new profile.
+
+**When a rule applies:** always, only for a declared `variability_kind`, or only when a given input is present.
+
+- Required fields depend on the user-declared `variability_kind`, never on which other inputs happen to be present. If it is absent, kind-specific fields are not evaluated (no kind is guessed).
+- Fields not required for the declared kind never cause `WARN`.
+- `survey`/`radius_arcsec` and `peak_epoch_mjd_utc` are not VSX fields (they feed `PSF_CONTAMINATION` and `SSO_SKYBOT`) and are never required here.
+
+**Pseudo-field `magnitude_range`:** one complete magnitude-range form. When no magnitude field is given it is reported as `magnitude_range`; otherwise the missing fields of the form begun are listed.
+
+**Pseudo-field `survey_reference`** (guidelines IX): `references` include what the declared `survey`'s own pages ask publications using its data to cite.
+
+- The profile's `survey_references` give, per survey, the page, the date it was read, and groups of bibcodes or DOIs.
+- A group is matched when any reference contains one of its identifiers, ignoring case, so ADS and doi.org URLs count.
+- Unmatched groups are listed in `metrics.missing_survey_references` and named in `reason` with the page.
+- When `references` is absent altogether, `reason` suggests the survey's references.
+- A survey without an entry (TESS: its archive asks for an acknowledgement, not a paper) is not checked this way.
+
+| Situation | Verdict |
+|-----------|---------|
+| Any required field is absent | `WARN` |
+| `lightcurve_csv` has fewer than `min_lightcurve_points` rows | `WARN` |
+| Otherwise | `PASS` |
+
+Never `FAIL`: invalid values raise at the boundary.
+
+**Metrics**
+
+- `missing_fields`: sorted.
+- `missing_survey_references`: see above.
+- `unchecked_requirements`: what varstar-preflight cannot check from its inputs (the profile's `unchecked` list). Listed in every finding and named in `reason`, so a `PASS` never reads as "everything checked".
+
+#### 6. `SURVEY_MAG_LIMITS` (TP-46)
+
+**Is the star within the survey's useful magnitude range?**
+
+**Why:** VSX guidelines V.e: "Always use data from surveys within their useful magnitude limits: too bright data will be saturated and too faint data will be too scattery."
+
+**Needs:** `survey`, and magnitudes in one of its bands.
+
+**Limits, per survey:** the bands they apply to (`survey_bands.<survey>`, VSX band names) and the useful range, `survey_bright_mag.<survey>` to `survey_faint_mag.<survey>`, inclusive. `survey_bright_mag` must be smaller than `survey_faint_mag`. Defaults, from the V.e table:
+
+| Survey | Bands | Useful range (mag) |
+|--------|-------|--------------------|
+| ASAS-SN | V | 10-16.5 |
+| ATLAS | c/o | 11-18 |
+| ZTF | g/r | 13-21 |
+| TESS | | 2-15 (V.e adds that selected TESS objects go down to 19th mag) |
+
+**The candidate's span**
+
+- Range form: `max_mag` to `min_mag`.
+- Mean form: `mean_mag ± amplitude_mag / 2` when `amplitude_band` equals `mean_band`, else `mean_mag` alone.
+
+| Situation | Verdict |
+|-----------|---------|
+| No `survey` (the limits are for survey data, not the observer's own) | `NOT_CHECKED` (`INPUT_MISSING`) |
+| Neither magnitude form is complete | `NOT_CHECKED` (`INPUT_MISSING`) |
+| The span's band is not one of the survey's bands (no conversion is attempted) | `NOT_CHECKED` (`INPUT_MISSING`) |
+| Any of the span is brighter than the bright limit (saturation) | `WARN` |
+| Any of the span is fainter than the faint limit (scatter) | `WARN` |
+| Otherwise | `PASS` |
+
+Never `FAIL`.
+
+**Metrics:** `survey`, `band`, `magnitude_form` (`range` or `mean`), `brightest_mag`, `faintest_mag`, `too_bright`, `too_faint`. Provenance: thresholds are the survey's three keys; no sources.
+
+#### 7. `KNOWN_VARIABLES` (TP-45)
+
+**Is the candidate already in another variable-star catalog?**
+
+**Why:** VSX guidelines I and III.c: VSX is not complete, so the candidate may already be published elsewhere.
+
+**Query:** one VizieR cone covering four catalogs, each used because its licence was confirmed (`DATA_SOURCES.md`):
+
+| Catalog | VizieR table |
+|---------|--------------|
+| Gaia DR3 variability classifications | `I/358/vclassre` |
+| ZTF periodic variables | `J/ApJS/249/18/table2` |
+| ATLAS variables | `J/AJ/156/241/table4` |
+| ASAS-SN variables | `II/366/catv2021` |
+
+- **Centre:** the target's Gaia catalog position when target resolution gave a target (`RESOLVED`, `PM_UNKNOWN`), otherwise the raw input position; `reason` names the centre. Nothing is propagated: the catalogs' epochs, 2015-2019, are near Gaia's 2016.
+- **Radius:** `known_variables_radius_arcsec`. Every entry returned counts (no second cut).
+- **Positions** are VizieR's computed `_RAJ2000`/`_DEJ2000`.
+- **Merging:** entries with the same catalog identifier are merged. Gaia lists a source once per classifier; their classes are joined with `/`.
+
+| Situation | Verdict |
+|-----------|---------|
+| Query failed | `NOT_CHECKED` |
+| Any entry | `WARN` |
+| No entry | `PASS` |
+| No entry, from a stale cached answer | `WARN` instead of `PASS` |
+
+**What `reason` must say**
+
+- On an entry: if it is this star, it is already published, so cite the catalog, compare type and period, and check VSX does not list it under another name.
+- Always (`PASS`, `WARN`, `NOT_CHECKED`): SIMBAD and the wider literature were not searched (SIMBAD is future work, BACKLOG TP-45).
+
+**Metrics**
+
+- `n_entries`.
+- `entries`: records `{catalog, name, sep_arcsec, variability_type, period_days}` sorted by `sep_arcsec`, then catalog, then name. `catalog` is the VizieR table. `period_days` is null where the table gives none: Gaia, and ATLAS, which gives three fits.
+
+Provenance: the target query's record and the catalog query's.
 
 ---
 

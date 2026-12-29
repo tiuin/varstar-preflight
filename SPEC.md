@@ -484,32 +484,102 @@ Provenance: the target query's record and the catalog query's.
 
 ## 4. `AuditReport` JSON Schema Contract
 
-Top-level keys (versioned via `schema_version`, e.g. `"2.0.0"`):
+The structure is published as [`schemas/varstar-preflight-report/<schema_version>.schema.json`](schemas/varstar-preflight-report/2.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditReport`; TP-50). This section adds the meaning of each key and the rules that span several fields, which are not in the schema.
 
-The structure is published as [`schemas/varstar-preflight-report/<schema_version>.schema.json`](schemas/varstar-preflight-report/2.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditReport`; TP-50). A change to it needs a `schema_version` bump (tests pin every schema file by SHA-256); the rules below that span several fields are not in the schema.
+The report model enforces every rule in §3.1, §3.2 and this section at construction: a report that violates them cannot be built or loaded.
 
+### 4.1 Top-level keys
 
-- `schema_version`: string
-- `tool_version`: string
-- `config_hash`: SHA-256 hex digest of effective configuration
-- `generated_at_utc`: ISO-8601 UTC timestamp
-- `offline_mode`: boolean
-- `overall_severity`: worst finding severity per §3.1 order
-- `input_summary`: `frame` (`"ICRS"`); `input`, every audit input with the position both as given (`ra_input`, `dec_input`) and parsed (`ra_deg`, `dec_deg`); `provided_fields`, the optional inputs the user actually set (sorted); `target` (`status`, Gaia `source_id`: required for `RESOLVED`/`PM_UNKNOWN`, absent for `NONE`/`UNAVAILABLE`)
-- `findings`: list of objects, each containing:
-  - `check_id`: one of Section 3.2 IDs
-  - `severity`: one of Section 3.1 severities
-  - `summary`: short string
-  - `reason`: string (required for `NOT_CHECKED`, `MANUAL_REVIEW`, `WARN`, `FAIL`)
-  - `reason_code`: enum from §3.1 (required for `NOT_CHECKED`, else null; `INPUT_MISSING` implies `provenance.sources` is empty)
-  - `metrics`: object; keys carry unit suffixes (e.g. `sep_arcsec`, `flux_ratio`); values are scalars (number, string, bool, null), lists of scalars, or lists of flat records whose values are scalars with suffixed keys. No deeper nesting.
-  - `provenance`: object with `thresholds` (config values the check used) and `sources`, a list with one record per external source the finding depends on, sorted by `source` (`source`, `release_or_snapshot`, `host`, `query_timestamp_utc`, `cache_status`, `attempts`, `parameters`). A finding that depends on another finding's data (e.g. `PERIOD_ALIAS` on the VSX match) lists that source too. `sources` is empty when no query was attempted (`INPUT_MISSING`, or checks with no external data). Timings and other volatile values are logged, never reported (reruns must be byte-identical)
-- `citations`: list of `{source, acknowledgment, references, terms, retrieved, retrieved_from, via}` records (`via`: credit asked by a service that served the source's data on the provider's behalf, `{service, acknowledgment?, references, retrieved, retrieved_from}` per service named by the records' `release_or_snapshot`, e.g. CDS/VizieR or IRSA for Gaia (TP-57), empty otherwise; `retrieved`: the date, `YYYY-MM-DD`, the text was read from the provider; `retrieved_from`: the pages or catalog records it was copied from; `references`: the papers and data-service credits the provider asks to be cited (for Gaia, those of the release queried, `gaia_release`), e.g. "CDS/VizieR, catalogue B/vsx" for VSX read through VizieR; `terms`: one sentence summarising, in this project's words, the provider's terms of use for its data, e.g. a non-commercial licence, with the full terms and their pages in `DATA_SOURCES.md`; it informs, it is not legal advice), one per external source whose data any finding used (a `MISS` record obtained no data and is not cited), sorted by `source`; text comes from the packaged `citations.toml`, copied only from each provider's own pages (TP-03), never improvised; an entry not yet confirmed says so in its text and blocks release
-- `disclaimer`: string
+| Key | Content |
+|-----|---------|
+| `schema_version` | String, e.g. `"2.0.0"`; versions these keys (§4.6) |
+| `tool_version` | String |
+| `config_hash` | SHA-256 hex digest of effective configuration |
+| `generated_at_utc` | ISO-8601 UTC timestamp |
+| `offline_mode` | Boolean |
+| `overall_severity` | Worst finding severity per §3.1 order |
+| `input_summary` | What was asked, and the target found (§4.2) |
+| `findings` | List, one object per check (§4.3) |
+| `citations` | List, one record per external source used (§4.4) |
+| `disclaimer` | String |
 
-Serialization: canonical JSON (keys sorted, 2-space indent, UTF-8, trailing newline, timestamps as ISO-8601 with `Z`), so identical reports are byte-identical. A source record's `cache_status` is `MISS` when no usable data was obtained; `attempts` (0 offline, >0 after failed fetches) tells which. The report model enforces every rule in §3.1, §3.2 and this section at construction: a report that violates them cannot be built or loaded.
+### 4.2 `input_summary`
 
-Schema changes follow semver: removing/renaming a key or tightening a rule (data valid before becomes invalid) is major, adding one is minor, and patch changes only descriptions, never what validates. **Published at (TP-51):** each schema's `$id` is its file in the GitHub repository, `https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/<format>/<version>.schema.json`; should the repository ever move, later versions take the new address and released files keep theirs. Reports do not carry `$schema`: `schema_version` names the report schema at that address. The same rules version every published format: `schemas/<format>/<MAJOR.MINOR.PATCH>.schema.json`, one immutable file per version, for `varstar-preflight-input`, `varstar-preflight-report` and `varstar-preflight-profile` (the requirements profile file format, §3.2 #5). Requirements profiles themselves are content, identified by date (`requirements-<YYYY-MM-DD>`), not by semver.
+| Key | Content |
+|-----|---------|
+| `frame` | `"ICRS"` |
+| `input` | Every audit input, with the position both as given (`ra_input`, `dec_input`) and parsed (`ra_deg`, `dec_deg`) |
+| `provided_fields` | The optional inputs the user actually set (sorted) |
+| `target` | `status`, and the Gaia `source_id`: required for `RESOLVED`/`PM_UNKNOWN`, absent for `NONE`/`UNAVAILABLE` |
+
+### 4.3 `findings`
+
+| Key | Content |
+|-----|---------|
+| `check_id` | One of the §3.2 IDs |
+| `severity` | One of the §3.1 severities |
+| `summary` | Short string |
+| `reason` | String; required for `NOT_CHECKED`, `MANUAL_REVIEW`, `WARN`, `FAIL` |
+| `reason_code` | Enum from §3.1; required for `NOT_CHECKED`, else null. `INPUT_MISSING` implies `provenance.sources` is empty |
+| `metrics` | Object, see below |
+| `provenance` | Object with `thresholds` (config values the check used) and `sources`, see below |
+
+**`metrics`**
+
+- Keys carry unit suffixes (e.g. `sep_arcsec`, `flux_ratio`).
+- Values are scalars (number, string, bool, null), lists of scalars, or lists of flat records whose values are scalars with suffixed keys. No deeper nesting.
+
+**`provenance.sources`:** one record per external source the finding depends on, sorted by `source`.
+
+| Key | Content |
+|-----|---------|
+| `source` | The source's name (§5.1) |
+| `release_or_snapshot` | The data release (§5.1) |
+| `host` | The host that sent the data (§5.1) |
+| `query_timestamp_utc` | When the data was fetched (§5.6) |
+| `cache_status` | See §5.6. `MISS` when no usable data was obtained |
+| `attempts` | Requests made. With `MISS`, it tells why there is no data: 0 offline, >0 after failed fetches |
+| `parameters` | The query parameters |
+
+- A finding that depends on another finding's data (e.g. `PERIOD_ALIAS` on the VSX match) lists that source too.
+- `sources` is empty when no query was attempted (`INPUT_MISSING`, or checks with no external data).
+- Timings and other volatile values are logged, never reported (reruns must be byte-identical).
+
+### 4.4 `citations`
+
+One record per external source whose data any finding used, sorted by `source`. A `MISS` record obtained no data and is not cited.
+
+| Key | Content |
+|-----|---------|
+| `source` | The source's name |
+| `acknowledgment` | The credit text |
+| `references` | The papers and data-service credits the provider asks to be cited, e.g. "CDS/VizieR, catalogue B/vsx" for VSX read through VizieR. For Gaia, those of the release queried (`gaia_release`) |
+| `terms` | One sentence summarising, in this project's words, the provider's terms of use for its data, e.g. a non-commercial licence. The full terms and their pages are in `DATA_SOURCES.md`; it informs, it is not legal advice |
+| `retrieved` | The date, `YYYY-MM-DD`, the text was read from the provider |
+| `retrieved_from` | The pages or catalog records it was copied from |
+| `via` | Credit asked by a service that served the source's data on the provider's behalf, e.g. CDS/VizieR or IRSA for Gaia (TP-57); empty otherwise |
+
+- **`via` records:** `{service, acknowledgment?, references, retrieved, retrieved_from}`, one per service named by the records' `release_or_snapshot`.
+- **Text** comes from the packaged `citations.toml`, copied only from each provider's own pages (TP-03), never improvised. An entry not yet confirmed says so in its text and blocks release.
+
+### 4.5 Serialization
+
+Canonical JSON, so identical reports are byte-identical: keys sorted, 2-space indent, UTF-8, trailing newline, timestamps as ISO-8601 with `Z`.
+
+### 4.6 Schema versions
+
+These rules version every published format: `varstar-preflight-input`, `varstar-preflight-report` and `varstar-preflight-profile` (the requirements profile file format, §3.2 #5).
+
+| Change | Version bump |
+|--------|--------------|
+| Removing or renaming a key, or tightening a rule (data valid before becomes invalid) | major |
+| Adding a key | minor |
+| Descriptions only, never what validates | patch |
+
+- **Files:** `schemas/<format>/<MAJOR.MINOR.PATCH>.schema.json`, one immutable file per version. Tests pin every schema file by SHA-256, so a change to the structure needs a `schema_version` bump.
+- **Published at (TP-51):** each schema's `$id` is its file in the GitHub repository, `https://raw.githubusercontent.com/tiuin/varstar-preflight/main/schemas/<format>/<version>.schema.json`. Should the repository ever move, later versions take the new address and released files keep theirs.
+- **Reports do not carry `$schema`:** `schema_version` names the report schema at that address.
+- **Requirements profiles themselves** are content, identified by date (`requirements-<YYYY-MM-DD>`), not by semver.
 
 ---
 

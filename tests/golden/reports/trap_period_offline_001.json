@@ -141,6 +141,11 @@
       "metrics": {
         "alias_candidates": [
           {
+            "k": -1,
+            "period_days": 32684.092742747023,
+            "window_period_days": 0.99726957
+          },
+          {
             "k": 1,
             "period_days": 0.4986423923839367,
             "window_period_days": 0.99726957

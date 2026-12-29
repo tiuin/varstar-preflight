@@ -38,7 +38,9 @@ THRESHOLD_KEYS = (
 class WindowAlias:
     """Period seen when a true period is sampled with a window ``T``.
 
-    Frequencies add: ``1/alias = 1/period + k/T`` with ``k`` signed.
+    Frequencies add: ``1/alias = |1/period + k/T|`` with ``k`` signed. A
+    negative sum is seen as its absolute value: the light curve is the same,
+    only run backwards in phase.
     """
 
     window_period_days: float
@@ -51,8 +53,7 @@ def window_aliases(
 ) -> tuple[WindowAlias, ...]:
     """All window aliases of ``period_days``, in window order then signed k.
 
-    Aliases with a non-positive frequency have no period and are omitted
-    (never infinite).
+    An alias frequency of zero has no period and is omitted (never infinite).
     """
     if period_days <= 0:
         raise ValueError("period_days must be positive")
@@ -60,7 +61,7 @@ def window_aliases(
     aliases = []
     for window in windows_days:
         for k in sorted({s * order for order in orders for s in (-1, 1)}):
-            alias_frequency = frequency + k / window
+            alias_frequency = abs(frequency + k / window)
             if alias_frequency > 0:
                 aliases.append(WindowAlias(window, k, 1.0 / alias_frequency))
     return tuple(aliases)

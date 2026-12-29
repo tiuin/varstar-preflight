@@ -225,7 +225,7 @@ When some neighbor's `G` is missing, the known neighbors' sum is a lower bound a
 **Shared definitions**
 
 - **Windows `T`:** `alias_window_periods_days` (default: sidereal day 0.99726957 d, lunar synodic month 29.530589 d).
-- **Window aliases:** one shared helper works in frequency space: the aliases of frequency `f` are `f ± k/T`, for `k` in `alias_orders_k` (default `[1]`). Periods are derived only for reporting. A non-positive alias frequency yields no candidate (never `inf`).
+- **Window aliases:** one shared helper works in frequency space: the aliases of frequency `f` are `|f ± k/T|` (a negative frequency is observed as its absolute value), for `k` in `alias_orders_k` (default `[1]`). Periods are derived only for reporting. An alias frequency of zero yields no candidate (never `inf`).
 - **Tolerance:** `alias_rel_tol` is relative on period, equal to first order to the same relative tolerance on frequency (`|ΔP/P| = |Δf/f|`). The physically exact tolerance depends on the observing baseline (`δf ≈ 1/T_baseline`); MVP does not use it (stated simplification).
 
 **Test (a), trap values:** is `P` within `alias_rel_tol` of `m*T`, for `m` in `alias_multiples` (default 1/2, 1, 2)?

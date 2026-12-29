@@ -16,9 +16,11 @@ file lock. Before each request ``ServiceGuard.admit`` checks:
 
 A refused request is reported, never sent; the caller maps it to
 ``NOT_CHECKED`` (``RATE_LIMITED``). If the state cannot be read or written
-(say, a read-only cache directory) requests are refused too: the guard fails
-closed. Time is injected (``now``: UTC wall clock, ``sleep``); wall time is
-needed because monotonic clocks are not shared between processes.
+(say, a read-only cache directory) or its contents are damaged, requests are
+refused too: the guard fails closed. A damaged file is never overwritten; the
+refusal names it, so the user can look at it and delete it. Time is injected
+(``now``: UTC wall clock, ``sleep``); wall time is needed because monotonic
+clocks are not shared between processes.
 """
 
 from __future__ import annotations
@@ -39,7 +41,13 @@ from varstar_preflight.config import Config
 logger = logging.getLogger(__name__)
 
 STATE_DIR = "services"
-STATE_FORMAT = 2  # 2: cool-downs per host (TP-56)
+# 2: cool-downs per host (TP-56). A file in any other format is refused as
+# damaged, so a new format needs a step that upgrades older files (TP-60).
+STATE_FORMAT = 2
+
+
+class DamagedStateError(Exception):
+    """A state file whose contents cannot be understood."""
 
 
 @dataclass(frozen=True)
@@ -171,7 +179,7 @@ class ServiceGuard:
 
         Otherwise returns why the request must not be sent: a cool-down of
         ``host``, the daily budget, a slot later than ``max_wait_s`` from now,
-        or a state file that cannot be used.
+        or a state file that cannot be used or is damaged.
         """
         name = self.service
         try:
@@ -217,6 +225,13 @@ class ServiceGuard:
                 f"the {name} request limits could not be read or updated in the "
                 f"cache directory ({exc.strerror or exc}); no request sent"
             )
+        except DamagedStateError as exc:
+            logger.error("%s: %s", name, exc)
+            return (
+                f"the file that tracks {name} request limits is damaged, so "
+                f"recent requests and rest periods are unknown: {exc}. Look at "
+                "it, and delete it to start counting again; no request sent"
+            )
         if wait_s > 0:
             logger.debug("%s: waiting %.1f s for the next request slot", name, wait_s)
             self._sleep(wait_s)
@@ -237,7 +252,7 @@ class ServiceGuard:
                 cooldowns = dict(state.cooldowns)
                 cooldowns[host] = _CoolDown(until, reason, since)
                 self._write(replace(state, cooldowns=cooldowns))
-        except OSError as exc:
+        except (OSError, DamagedStateError) as exc:
             logger.error("%s: could not record cool-down: %s", name, exc)
             return
         logger.warning(
@@ -253,7 +268,7 @@ class ServiceGuard:
                     return
                 cooldowns = {h: c for h, c in state.cooldowns.items() if h != host}
                 self._write(replace(state, cooldowns=cooldowns))
-        except OSError as exc:
+        except (OSError, DamagedStateError) as exc:
             logger.error("%s: could not record success: %s", self.service, exc)
 
     def failing_since(self, host: str) -> datetime | None:
@@ -261,7 +276,7 @@ class ServiceGuard:
         try:
             with self._locked():
                 current = self._read().cooldowns.get(host)
-        except OSError:
+        except (OSError, DamagedStateError):
             return None
         return None if current is None else current.failing_since_utc
 
@@ -273,15 +288,14 @@ class ServiceGuard:
         return now.astimezone(UTC)
 
     def _read(self) -> _State:
+        """The saved state; a fresh one only when there is no file yet."""
         try:
-            text = self._state_path.read_text(encoding="utf-8")
+            return _State.from_json(self._state_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return _State()
-        try:
-            return _State.from_json(text)
-        except (ValueError, KeyError, TypeError) as exc:  # JSONDecodeError too
-            logger.warning("ignoring unreadable %s: %s", self._state_path, exc)
-            return _State()
+        # ValueError covers JSONDecodeError and UnicodeDecodeError.
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise DamagedStateError(f"{self._state_path} ({exc})") from exc
 
     def _write(self, state: _State) -> None:
         write_text_atomic(self._state_path, state.to_json())

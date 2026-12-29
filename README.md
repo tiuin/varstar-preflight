@@ -137,7 +137,7 @@ Every answer from a service is cached on your machine, one small JSON file per q
 
 - **Where:** `$VARSTAR_PREFLIGHT_CACHE_DIR` if set (an absolute path), otherwise your user cache directory (`~/.cache/varstar-preflight` on Linux). The shared service limits live there too, under `services/`.
 - **How long:** each service has its own freshness period, `ttl_days` (VSX changes often and is refreshed soonest; a Gaia release never changes). Online, an expired entry is fetched again; if that fails, the old one is used and the report says so (`STALE_FALLBACK`). Offline, an expired entry is used but marked `STALE_OFFLINE`, and the check cannot report `PASS`; set `allow_stale_offline = false` to get `NOT_CHECKED` instead.
-- **Clearing it:** delete the `gaia/`, `vsx/`, `known_variables/` and `skybot/` folders; the next `--online` run fetches the answers again. Keep `services/`: it holds the shared service limits.
+- **Clearing it:** delete the `gaia/`, `vsx/`, `known_variables/` and `skybot/` folders; the next `--online` run fetches the answers again. Keep `services/`: it holds the shared service limits. If a report says one of its files is damaged, online checks for that service stop until you delete the file it names; look at it first, and leave some time before going online again, because the record of recent requests is lost.
 
 Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(config=...)` in Python); [`default_config.toml`](src/varstar_preflight/default_config.toml) lists every key and its default.
 

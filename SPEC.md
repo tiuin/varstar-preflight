@@ -564,7 +564,7 @@ One service may serve several sources (VizieR: VSX, the known-variable catalogs 
 
 `host` names the host that sent the data (e.g. `vizier.cfa.harvard.edu`), since mirrors may lag each other (VizieR) or round values differently (Gaia, TP-57).
 
-- It is read from a VizieR answer's server line when it names a known host, else kept from the fetch with the cache entry (TAP answers do not name their host).
+- It is the host the answer was fetched from, kept with the cache entry. For entries stored without one, it is read from a VizieR answer's server line when that names a known host (TAP answers do not name their host).
 - It is `null` when no data was obtained or the host is unknown (cache entries written before hosts were recorded).
 
 ### 5.2 Failures and retries
@@ -638,7 +638,7 @@ Every request passes through limits shared by all varstar-preflight processes of
 - After a 429: `cooldown_after_rate_limit_s.<service>` or the `Retry-After`, whichever is longer.
 - After any other failure (another 4xx, 5xx, timeouts, unreachable, an undecodable or unparseable answer): `cooldown_after_error_s.<service>`.
 
-**When a limit refuses a request**, it is not sent. The query is `Unavailable` with `RATE_LIMITED` (stale cache data, if any, is served as `STALE_FALLBACK`) and the reason names the limit. If the state file cannot be read or written, requests are refused (fail closed).
+**When a limit refuses a request**, it is not sent. The query is `Unavailable` with `RATE_LIMITED` (stale cache data, if any, is served as `STALE_FALLBACK`) and the reason names the limit. If the state file cannot be read or written, or its contents are damaged (including a format this version does not know), requests are refused (fail closed). A damaged file is never overwritten: the reason names it, so the user can look at it and delete it.
 
 **Fixed bounds** that no configuration may pass. The config is rejected with `ValueError`, never clamped:
 

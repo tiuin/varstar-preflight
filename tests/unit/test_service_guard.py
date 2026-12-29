@@ -36,7 +36,11 @@ from varstar_preflight.adapters.http_client import (
     RetrySettings,
     TransportTimeout,
 )
-from varstar_preflight.adapters.service_guard import GuardLimits, ServiceGuard
+from varstar_preflight.adapters.service_guard import (
+    STATE_FORMAT,
+    GuardLimits,
+    ServiceGuard,
+)
 from varstar_preflight.adapters.vsx import VsxAdapter
 from varstar_preflight.models import CatalogResult, ReasonCode, Source, Unavailable
 
@@ -185,11 +189,50 @@ def test_cool_down_is_extended_never_shortened(tmp_path: Path) -> None:
 # --- Robustness --------------------------------------------------------------
 
 
-def test_unreadable_state_starts_afresh(tmp_path: Path) -> None:
-    (tmp_path / "services").mkdir()
-    (tmp_path / "services" / "vizier.json").write_text("{not json", encoding="utf-8")
-    assert guard(tmp_path, FakeClock()).admit(HOST, max_wait_s=100.0) is None
+@pytest.mark.parametrize(
+    "damaged",
+    [
+        b"",
+        b"{not json",
+        b"\xff\xfe",
+        b"[]",
+        b'{"format": 1}',
+        b'{"format": 2, "cooldowns": {"vizier.cfa.harvard.edu": 5}}',
+        b'{"format": 2, "requests": -1}',
+    ],
+)
+def test_damaged_state_refuses_and_is_kept(tmp_path: Path, damaged: bytes) -> None:
+    path = tmp_path / "services" / "vizier.json"
+    path.parent.mkdir()
+    path.write_bytes(damaged)
+    damaged_guard = guard(tmp_path, FakeClock())
+    refusal = damaged_guard.admit(HOST, max_wait_s=100.0)
+    assert refusal is not None
+    assert "damaged" in refusal and str(path) in refusal and "delete it" in refusal
+    # Nothing else overwrites the file either: the user decides.
+    damaged_guard.cool_down(HOST, 600.0, "HTTP 500")
+    damaged_guard.record_success(HOST)
+    assert damaged_guard.failing_since(HOST) is None
+    assert path.read_bytes() == damaged
+    path.unlink()
+    assert damaged_guard.admit(HOST, max_wait_s=100.0) is None
     assert state(tmp_path)["requests"] == 1
+
+
+def test_damaged_state_sends_nothing(tmp_path: Path) -> None:
+    path = tmp_path / "services" / "vizier.json"
+    path.parent.mkdir()
+    path.write_text("{not json", encoding="utf-8")
+    client, transport, _ = guarded(tmp_path, [])
+    outcome = failed(client.fetch(REQUEST))
+    assert outcome.reason_code is ReasonCode.RATE_LIMITED
+    assert outcome.attempts == 0 and transport.sent == []
+
+
+def test_state_format_change_needs_an_upgrade_step() -> None:
+    """TP-60: before changing this number, upgrade files in the older format;
+    otherwise every existing user's file is refused as damaged."""
+    assert STATE_FORMAT == 2
 
 
 def test_unusable_state_directory_fails_closed(tmp_path: Path) -> None:

@@ -515,22 +515,170 @@ Schema changes follow semver: removing/renaming a key or tightening a rule (data
 
 ## 5. Data Access, Caching & Resilience
 
-- **Sources and services:** a *source* is a dataset with its own cache, TTL, timeout and citation; a *service* answers queries at a set of hosts and owns their traffic limits (`config.SERVICE_OF_HOST`: `vizier`, `gaia` for the ESA Gaia archive, `irsa`, `skybot`). One service may serve several sources (VizieR: VSX, the known-variable catalogs and a copy of Gaia DR3), and one source may be read from several services (Gaia, TP-57); each request counts against its host's service. Sources: VizieR `B/vsx/vsx` cone query (local snapshot backend is post-MVP, TP-33), the known-variable catalogs (§3.2 #7) in one VizieR cone query (source `known_variables`), Gaia (`DR3` default, from VizieR's copy `I/355/gaiadr3`, the ESA Gaia archive or IRSA; `DR4`, experimental, from the ESA archive only), IMCCE SkyBoT. Endpoints: VizieR's ASU tab-separated interface (`https://<mirror>/viz-bin/asu-tsv`, see Mirrors; decimal-degree `RAJ2000`/`DEJ2000`), for Gaia the same ASU interface on `I/355/gaiadr3` (`Source`, `RA_ICRS`, `DE_ICRS` at Ep=2016.0, `pmRA`, `pmDE`, `Plx`, `Gmag`), the ESA Gaia archive TAP sync service (`https://gea.esac.esa.int/tap-server/tap/sync`, ADQL, CSV, tables `gaiadr3.gaia_source` and `gaiadr4.gaia_source`) and IRSA's (`https://irsa.ipac.caltech.edu/TAP/sync`, table `gaia_dr3_source`, same columns), and the SkyBoT cone search (`https://ssp.imcce.fr/webservices/skybot/api/conesearch.php`, plain text, epoch as a UTC Julian date, geocentric observer, asteroids, planets and comets; an empty cone is HTTP 204 with no body). `release_or_snapshot` is `vizier:B/vsx/vsx@<table version>` for VSX (the version from the response's table title, e.g. `@2026-10-18`; bare `vizier:B/vsx/vsx` when absent or when no data was obtained), `vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021` for the known-variable catalogs (published catalogs carry no version), `gaia<release>` (e.g. `gaiadr3`) for Gaia, and `skybot` for SkyBoT (the service publishes no version). The record's `host` names the host that sent the data (e.g. `vizier.cfa.harvard.edu`), since mirrors may lag each other (VizieR) or round values differently (Gaia, TP-57): read from a VizieR answer's server line when it names a known host, else kept from the fetch with the cache entry (TAP answers do not name their host); `null` when no data was obtained or the host is unknown (cache entries written before hosts were recorded). VSX entries keep the catalog's variability flag and period flags as given; a non-positive catalog period is missing. A response whose columns or units differ from the expected ones, or a Gaia cone with more than 20000 sources, is `BAD_RESPONSE`.
-- **Failure model:** adapters return `Unavailable(reason_code, reason, record)` (one source record; `reason_code` is never `INPUT_MISSING`, which means no query was made) instead of raising for timeouts/429/5xx/offline misses; `api` maps it to `NOT_CHECKED`.
-- **No scraping:** Zero `aavso.org` HTML scraping or parsing. Use standard VO/service endpoints (VizieR, Gaia TAP, SkyBoT cone search).
-- **Polite clients:** every request sends `User-Agent: varstar-preflight/<version> (+https://github.com/tiuin/varstar-preflight)`, with no user or machine details, and waits at least `min_request_interval_s.<service>` since the previous request to that service (VizieR: `vizier`, for VSX, the known-variable catalogs and Gaia asked of a VizieR host), sent by any varstar-preflight process of the same user (see Service limits).
-- **Retry policy:** only adapters retry, via one shared helper. Timeouts, connection errors, 429 (honoring `Retry-After` if it fits the budget), and 5xx are retried up to `max_attempts.<source>` with exponential backoff from `backoff_base_s`, all within `total_budget_s.<source>`. Other 4xx and unparseable or schema-changed responses are never retried (`BAD_RESPONSE`). Exhaustion -> `Unavailable` carrying the last failure's `reason_code`; `provenance.attempts` records the count. A service that cannot be reached (DNS failure, refused or reset connection) is `SERVER_ERROR`. `Retry-After` is read as seconds, or as an HTTP-date measured against the response's `Date` header (no wall clock is read); a value that does not fit the remaining budget ends the retries, and an unusable one falls back to the backoff delay. A 2xx body that is not valid text in its declared charset (default UTF-8) is `BAD_RESPONSE`.
-- **Service limits (TP-52):** varstar-preflight must stay a polite client of free services however it is configured or scripted, including by a careless or hostile user. Every request to a service passes through limits shared by all varstar-preflight processes of the user: a per-service state file under `<cache dir>/services/`, updated under an exclusive file lock. (1) **Spacing:** each request takes the next free slot, `min_request_interval_s.<service>` after the previous one, and waits for it; a slot further away than the query's remaining `total_budget_s` is refused. (2) **Daily budget:** at most `daily_request_budget.<service>` requests per UTC day; cache hits do not count. (3) **Cool-downs:** a host that fails a query for good gets no requests for a while (cool-downs are per host, so the service's other mirrors are still asked; spacing and the daily budget are per service): after a 429, for `cooldown_after_rate_limit_s.<service>` or the `Retry-After`, whichever is longer; after any other failure (another 4xx, 5xx, timeouts, unreachable, an undecodable or unparseable answer), for `cooldown_after_error_s.<service>`. A request refused by a limit is not sent: the query is `Unavailable` with `RATE_LIMITED` (stale cache data, if any, is served as `STALE_FALLBACK`) and the reason names the limit. If the state file cannot be read or written, requests are refused (fail closed). **Fixed bounds** that no configuration may pass (the config is rejected with `ValueError`, never clamped): `min_request_interval_s` >= 5 s, `backoff_base_s` >= 5 s, `max_attempts` <= 5, `cooldown_after_rate_limit_s` >= 600 s, `cooldown_after_error_s` >= 300 s, `daily_request_budget` <= 500, and every configured query radius (`target_query_radius_cap_arcsec`, `vsx_search_radius_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `sso_radius_arcsec`) <= 600″; the user's `radius_arcsec` is bounded in the input schema. The bounds are constants in `varstar_preflight.config`, the defaults (stricter) in the packaged config. Endpoints are fixed in code; only their order among the known mirrors is configurable (see Mirrors).
-- **Mirrors (TP-56):** to spare each service's main server, a query goes first to a well-known official mirror. `config.KNOWN_HOSTS` lists, per kind of data (the `mirrors` keys), the main server and the official HTTPS mirrors verified to serve the same data in the same format (`vizier`, for VSX and the known-variable catalogs: `vizier.cfa.harvard.edu`, `vizier.idia.ac.za`, `vizier.cds.unistra.fr`; `gaia` (TP-57): VizieR's copy of DR3 at `vizier.cfa.harvard.edu` and `vizier.idia.ac.za`, the ESA archive `gea.esac.esa.int`, and IRSA `irsa.ipac.caltech.edu`; `skybot`: `ssp.imcce.fr`; no others are known to qualify). For Gaia, "the same data" means the same sources and values to within rounding far below Gaia's errors and any check's tolerance (VizieR and IRSA give proper motion to 0.001 mas/yr, parallax to 0.0001 mas, positions to 1e-11 degrees), checked live on 2026-12-23; the ESA archive is Gaia's home and the only host for DR4. `mirrors.<key>` orders a non-empty subset of them (defaults: VizieR at CfA and IDIA, then CDS; Gaia: VizieR at CfA and IDIA, then ESA, then IRSA); a host not listed for that key, or listed twice, is rejected; a Gaia release no listed host has is a `ValueError`. Hosts are tried in order within one `total_budget_s`: each host but the last gets one attempt, the last the full retry policy. A host that fails, or whose answer cannot be parsed, is cooled down (above) and the next host is asked; one that is cooling down is skipped without a request. A host's first failure time is kept until it answers again. When every host fails, the reason names each host's failure, and if a host has failed for a day or more, asks the user to report it at `https://github.com/tiuin/varstar-preflight/issues` (it may have moved or closed); hosts change only with a SPEC change and a release.
-- **Cache & TTL policy:**
-  - Cache key: source + release + query parameters in canonical form (coordinates rounded to `cache_coord_precision_deg`, sorted keys). TTL is per source (`ttl_days.<source>`).
-  - Cache miss + online: fetch, store, `cache_status="FETCHED"`; fetch failure -> `NOT_CHECKED`.
-  - Cache hit within TTL: serve cached, `cache_status="HIT"`.
-  - Cache hit past TTL + online: refresh; on failure, serve stale with `cache_status="STALE_FALLBACK"` (finding capped per §3.1).
-  - Cache hit past TTL + offline: serve stale with `cache_status="STALE_OFFLINE"` (or `NOT_CHECKED`/`STALE_DISALLOWED` if `allow_stale_offline` is false).
-  - Cache miss + offline: `NOT_CHECKED` (`cache_status="MISS"`).
-  - A record's `query_timestamp_utc` is when its data was fetched (the injected `now` at fetch time; `null` for `MISS`). An unparseable fetched response is `BAD_RESPONSE` and is never stored; a cache entry that is unreadable or no longer parses counts as absent.
-- **Cache location:** `$VARSTAR_PREFLIGHT_CACHE_DIR` if set (must be absolute, else `ValueError`); otherwise the per-user cache directory: Windows `%LOCALAPPDATA%\varstar-preflight\Cache`, macOS `~/Library/Caches/varstar-preflight`, elsewhere `$XDG_CACHE_HOME/varstar-preflight` (default `~/.cache`). One UTF-8 JSON file per query; writes are atomic (temporary file, then rename).
+**One query, step by step**
+
+1. Look in the cache (§5.6). A fresh entry is used and nothing is sent.
+2. Offline, use a stale entry if allowed, otherwise report `NOT_CHECKED`.
+3. Online, ask the hosts in `mirrors` order (§5.3), each request passing the service limits (§5.5).
+4. Store a readable answer in the cache. If every host fails, serve a stale entry if there is one, otherwise report `NOT_CHECKED`.
+
+**Two terms**
+
+- A **source** is a dataset with its own cache, TTL, timeout and citation.
+- A **service** answers queries at a set of hosts and owns their traffic limits (`config.SERVICE_OF_HOST`: `vizier`, `gaia` for the ESA Gaia archive, `irsa`, `skybot`).
+
+One service may serve several sources (VizieR: VSX, the known-variable catalogs and a copy of Gaia DR3), and one source may be read from several services (Gaia, TP-57). Each request counts against its host's service.
+
+**No scraping:** zero `aavso.org` HTML scraping or parsing. Use standard VO/service endpoints (VizieR, Gaia TAP, SkyBoT cone search).
+
+### 5.1 Sources and endpoints
+
+| Source | Data | Read from |
+|--------|------|-----------|
+| VSX | `B/vsx/vsx`, one cone query (local snapshot backend is post-MVP, TP-33) | VizieR |
+| `known_variables` | The known-variable catalogs (§3.2 #7), in one cone query | VizieR |
+| Gaia `DR3` (default) | `I/355/gaiadr3` at VizieR; `gaiadr3.gaia_source` at ESA; `gaia_dr3_source` at IRSA | VizieR, the ESA Gaia archive or IRSA |
+| Gaia `DR4` (experimental) | `gaiadr4.gaia_source` | the ESA archive only |
+| SkyBoT | Known solar-system objects | IMCCE |
+
+| Service | Endpoint | Protocol |
+|---------|----------|----------|
+| VizieR | `https://<mirror>/viz-bin/asu-tsv` (§5.3) | ASU, tab-separated |
+| ESA Gaia archive | `https://gea.esac.esa.int/tap-server/tap/sync` | TAP sync, ADQL, CSV |
+| IRSA | `https://irsa.ipac.caltech.edu/TAP/sync` | TAP sync, same columns as ESA |
+| SkyBoT | `https://ssp.imcce.fr/webservices/skybot/api/conesearch.php` | Cone search, plain text |
+
+- **VizieR columns:** decimal-degree `RAJ2000`/`DEJ2000`; for Gaia, `Source`, `RA_ICRS`, `DE_ICRS` at Ep=2016.0, `pmRA`, `pmDE`, `Plx`, `Gmag`.
+- **SkyBoT query:** epoch as a UTC Julian date, geocentric observer; asteroids, planets and comets. An empty cone is HTTP 204 with no body.
+- **VSX entries** keep the catalog's variability flag and period flags as given; a non-positive catalog period is missing.
+- **`BAD_RESPONSE`:** a response whose columns or units differ from the expected ones, or a Gaia cone with more than 20000 sources.
+
+**What a source record says about its origin**
+
+| Source | `release_or_snapshot` |
+|--------|-----------------------|
+| VSX | `vizier:B/vsx/vsx@<table version>`, the version from the response's table title (e.g. `@2026-10-18`); bare `vizier:B/vsx/vsx` when absent or when no data was obtained |
+| Known variables | `vizier:I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021` (published catalogs carry no version) |
+| Gaia | `gaia<release>`, e.g. `gaiadr3` |
+| SkyBoT | `skybot` (the service publishes no version) |
+
+`host` names the host that sent the data (e.g. `vizier.cfa.harvard.edu`), since mirrors may lag each other (VizieR) or round values differently (Gaia, TP-57).
+
+- It is read from a VizieR answer's server line when it names a known host, else kept from the fetch with the cache entry (TAP answers do not name their host).
+- It is `null` when no data was obtained or the host is unknown (cache entries written before hosts were recorded).
+
+### 5.2 Failures and retries
+
+**Failure model:** for timeouts, 429, 5xx and offline misses, adapters do not raise. They return `Unavailable(reason_code, reason, record)` with one source record, and `api` maps it to `NOT_CHECKED`. Its `reason_code` is never `INPUT_MISSING`, which means no query was made.
+
+**Retries:** only adapters retry, via one shared helper.
+
+| Answer | Retried | `reason_code` |
+|--------|---------|---------------|
+| Timeout | yes | `TIMEOUT` |
+| Service cannot be reached (DNS failure, refused or reset connection) | yes | `SERVER_ERROR` |
+| 5xx | yes | `SERVER_ERROR` |
+| 429 | yes, honoring `Retry-After` if it fits the budget | `RATE_LIMITED` |
+| Other 4xx | never | `BAD_RESPONSE` |
+| Unparseable or schema-changed response | never | `BAD_RESPONSE` |
+| 2xx body that is not valid text in its declared charset (default UTF-8) | never | `BAD_RESPONSE` |
+
+- **Limits:** up to `max_attempts.<source>` attempts, with exponential backoff from `backoff_base_s`, all within `total_budget_s.<source>`.
+- **When attempts run out:** `Unavailable` carries the last failure's `reason_code`; `provenance.attempts` records the count.
+- **`Retry-After`** is read as seconds, or as an HTTP-date measured against the response's `Date` header (no wall clock is read). A value that does not fit the remaining budget ends the retries; an unusable one falls back to the backoff delay.
+
+### 5.3 Mirrors (TP-56)
+
+**Why:** to spare each service's main server, a query goes first to a well-known official mirror.
+
+`config.KNOWN_HOSTS` lists, per kind of data (the `mirrors` keys), the main server and the official HTTPS mirrors verified to serve the same data in the same format. No others are known to qualify. In default order:
+
+| `mirrors` key | Hosts |
+|---------------|-------|
+| `vizier` (VSX and the known-variable catalogs) | `vizier.cfa.harvard.edu` (CfA), `vizier.idia.ac.za` (IDIA), `vizier.cds.unistra.fr` (CDS) |
+| `gaia` (TP-57) | VizieR's copy of DR3 at `vizier.cfa.harvard.edu` and `vizier.idia.ac.za`, the ESA archive `gea.esac.esa.int`, IRSA `irsa.ipac.caltech.edu` |
+| `skybot` | `ssp.imcce.fr` |
+
+**Configuration**
+
+- `mirrors.<key>` orders a non-empty subset of that key's hosts. A host not listed for that key, or listed twice, is rejected.
+- A Gaia release that no listed host has is a `ValueError`. The ESA archive is Gaia's home and the only host for DR4.
+- Endpoints are fixed in code; only their order among the known mirrors is configurable. Hosts change only with a SPEC change and a release.
+
+**Trying hosts**
+
+1. Hosts are tried in order within one `total_budget_s`. Each host but the last gets one attempt; the last gets the full retry policy.
+2. A host that is cooling down (§5.5) is skipped without a request.
+3. A host that fails, or whose answer cannot be parsed, is cooled down and the next host is asked.
+4. When every host fails, the reason names each host's failure.
+
+A host's first failure time is kept until it answers again. When every host fails and one has failed for a day or more, the reason also asks the user to report it at `https://github.com/tiuin/varstar-preflight/issues` (it may have moved or closed).
+
+**"The same data" for Gaia** means the same sources, and values to within rounding far below Gaia's errors and any check's tolerance. VizieR and IRSA give proper motion to 0.001 mas/yr, parallax to 0.0001 mas and positions to 1e-11 degrees (checked live on 2026-12-23).
+
+### 5.4 Polite clients
+
+- Every request sends `User-Agent: varstar-preflight/<version> (+https://github.com/tiuin/varstar-preflight)`, with no user or machine details.
+- Every request waits at least `min_request_interval_s.<service>` since the previous request to that service, sent by any varstar-preflight process of the same user (§5.5). For VSX, the known-variable catalogs and Gaia asked of a VizieR host, the service is `vizier`.
+
+### 5.5 Service limits (TP-52)
+
+**Why:** varstar-preflight must stay a polite client of free services however it is configured or scripted, including by a careless or hostile user.
+
+Every request passes through limits shared by all varstar-preflight processes of the user. They are kept in a per-service state file under `<cache dir>/services/`, updated under an exclusive file lock.
+
+| Limit | Applies per | Rule |
+|-------|-------------|------|
+| **Spacing** | service | Each request takes the next free slot, `min_request_interval_s.<service>` after the previous one, and waits for it. A slot further away than the query's remaining `total_budget_s` is refused |
+| **Daily budget** | service | At most `daily_request_budget.<service>` requests per UTC day; cache hits do not count |
+| **Cool-down** | host | A host that fails a query for good gets no requests for a while; the service's other mirrors are still asked |
+
+**Cool-down length**
+
+- After a 429: `cooldown_after_rate_limit_s.<service>` or the `Retry-After`, whichever is longer.
+- After any other failure (another 4xx, 5xx, timeouts, unreachable, an undecodable or unparseable answer): `cooldown_after_error_s.<service>`.
+
+**When a limit refuses a request**, it is not sent. The query is `Unavailable` with `RATE_LIMITED` (stale cache data, if any, is served as `STALE_FALLBACK`) and the reason names the limit. If the state file cannot be read or written, requests are refused (fail closed).
+
+**Fixed bounds** that no configuration may pass. The config is rejected with `ValueError`, never clamped:
+
+| Setting | Bound |
+|---------|-------|
+| `min_request_interval_s` | >= 5 s |
+| `backoff_base_s` | >= 5 s |
+| `max_attempts` | <= 5 |
+| `cooldown_after_rate_limit_s` | >= 600 s |
+| `cooldown_after_error_s` | >= 300 s |
+| `daily_request_budget` | <= 500 |
+| Every configured query radius: `target_query_radius_cap_arcsec`, `vsx_search_radius_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `sso_radius_arcsec` | <= 600″ |
+
+The user's `radius_arcsec` is bounded in the input schema. The bounds are constants in `varstar_preflight.config`; the defaults (stricter) are in the packaged config.
+
+### 5.6 Cache and TTL
+
+**Key:** source + release + query parameters in canonical form (coordinates rounded to `cache_coord_precision_deg`, sorted keys). TTL is per source (`ttl_days.<source>`).
+
+| Cache entry | Online | Offline |
+|-------------|--------|---------|
+| Within TTL | Serve cached: `HIT` | Serve cached: `HIT` |
+| Past TTL | Refresh: `FETCHED`; on failure, serve stale: `STALE_FALLBACK` (finding capped per §3.1) | Serve stale: `STALE_OFFLINE`; if `allow_stale_offline` is false, `NOT_CHECKED` with `STALE_DISALLOWED` |
+| None | Fetch and store: `FETCHED`; on failure, `NOT_CHECKED` | `NOT_CHECKED` (`cache_status="MISS"`) |
+
+`HIT`, `FETCHED`, `STALE_FALLBACK`, `STALE_OFFLINE` and `MISS` are `cache_status` values; `STALE_DISALLOWED` is a `reason_code`.
+
+- `query_timestamp_utc` is when a record's data was fetched (the injected `now` at fetch time; `null` for `MISS`).
+- An unparseable fetched response is `BAD_RESPONSE` and is never stored.
+- A cache entry that is unreadable or no longer parses counts as absent.
+
+**Cache location:** `$VARSTAR_PREFLIGHT_CACHE_DIR` if set (must be absolute, else `ValueError`); otherwise the per-user cache directory:
+
+| System | Directory |
+|--------|-----------|
+| Windows | `%LOCALAPPDATA%\varstar-preflight\Cache` |
+| macOS | `~/Library/Caches/varstar-preflight` |
+| Elsewhere | `$XDG_CACHE_HOME/varstar-preflight` (default `~/.cache`) |
+
+One UTF-8 JSON file per query; writes are atomic (temporary file, then rename).
 
 ---
 

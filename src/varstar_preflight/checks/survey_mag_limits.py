@@ -60,6 +60,25 @@ def magnitude_span(audit_input: AuditInput) -> MagnitudeSpan | None:
     return None
 
 
+def _mean_only_note(audit_input: AuditInput) -> str | None:
+    """Why only the mean magnitude was compared, or ``None`` if the span is full."""
+    i = audit_input
+    if i.mean_mag is None:
+        return None
+    if i.amplitude_mag is None:
+        why = "amplitude_mag was not given"
+    elif i.amplitude_band is None:
+        why = "amplitude_band was not given"
+    elif i.amplitude_band != i.mean_band:
+        why = f"the amplitude is in {i.amplitude_band}, not {i.mean_band}"
+    else:
+        return None
+    return (
+        f"only the mean magnitude was checked, because {why}: check yourself "
+        "that the star stays within the range at its brightest and faintest"
+    )
+
+
 def check_survey_mag_limits(audit_input: AuditInput, config: Config) -> Finding:
     survey = audit_input.survey
     if survey is None:
@@ -113,6 +132,9 @@ def check_survey_mag_limits(audit_input: AuditInput, config: Config) -> Finding:
         severity = Severity.PASS
         summary = "within the survey's useful magnitude range"
         reason = f"{span.band} {shown} is within {useful}"
+    note = _mean_only_note(audit_input)
+    if note is not None:
+        reason += f"; {note}"
     return Finding(
         check_id=CheckId.SURVEY_MAG_LIMITS,
         severity=severity,

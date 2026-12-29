@@ -126,6 +126,41 @@ def test_not_checked_without_comparable_input(fields: dict[str, Any]) -> None:
     assert finding.provenance.sources == ()
 
 
+@pytest.mark.parametrize(
+    ("amplitude", "why"),
+    [
+        ({}, "amplitude_mag was not given"),
+        ({"amplitude_mag": 1.0}, "amplitude_band was not given"),
+        (
+            {"amplitude_mag": 1.0, "amplitude_band": "V"},
+            "the amplitude is in V, not o",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    ("mean", "severity"), [(17.6, Severity.PASS), (18.5, Severity.WARN)]
+)
+def test_mean_alone_is_checked_and_said_so(
+    amplitude: dict[str, Any], why: str, mean: float, severity: Severity
+) -> None:
+    finding = check(survey="ATLAS", mean_mag=mean, mean_band="o", **amplitude)
+    assert finding.severity is severity
+    assert "only the mean magnitude was checked" in finding.reason
+    assert why in finding.reason
+
+
+def test_full_span_has_no_mean_only_note() -> None:
+    full = check(
+        survey="ATLAS",
+        mean_mag=16.0,
+        mean_band="o",
+        amplitude_mag=1.0,
+        amplitude_band="o",
+    )
+    for finding in (full, ranged("ATLAS", "o", 15.5, 16.5)):
+        assert "only the mean" not in finding.reason
+
+
 def test_provenance_records_the_limits_used() -> None:
     finding = ranged("ZTF", "g", 14.0, 15.0)
     assert finding.provenance.thresholds == {

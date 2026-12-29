@@ -424,12 +424,12 @@ Never `FAIL`: invalid values raise at the boundary.
 **The candidate's span**
 
 - Range form: `max_mag` to `min_mag`.
-- Mean form: `mean_mag ± amplitude_mag / 2` when `amplitude_band` equals `mean_band`, else `mean_mag` alone.
+- Mean form: `mean_mag ± amplitude_mag / 2` when `amplitude_band` equals `mean_band`, else `mean_mag` alone (no amplitude, no amplitude band, or another band). `reason` then says that only the mean was checked, and why.
 
 | Situation | Verdict |
 |-----------|---------|
 | No `survey` (the limits are for survey data, not the observer's own) | `NOT_CHECKED` (`INPUT_MISSING`) |
-| Neither magnitude form is complete | `NOT_CHECKED` (`INPUT_MISSING`) |
+| Neither `max_mag`, `min_mag` and `range_band`, nor `mean_mag` and `mean_band`, are given | `NOT_CHECKED` (`INPUT_MISSING`) |
 | The span's band is not one of the survey's bands (no conversion is attempted) | `NOT_CHECKED` (`INPUT_MISSING`) |
 | Any of the span is brighter than the bright limit (saturation) | `WARN` |
 | Any of the span is fainter than the faint limit (scatter) | `WARN` |

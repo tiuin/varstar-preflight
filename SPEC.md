@@ -10,15 +10,76 @@ Single source of truth for varstar-preflight MVP behavior, contracts, and bounda
 
 ## 1. Scope & Interfaces
 
-- **Primary interface:** CLI `varstar-preflight` (thin wrapper over the library; no check logic or catalog I/O).
-- **Library interface:** `varstar_preflight.audit(ra, dec, *, <§2.1 fields>, config=None, now=None, services=None) -> AuditReport`. A field left `None` is "not given" (its default applies and it is absent from `provided_fields`). `config` is an override file (§6). Library-only seams: `now` (UTC datetime; default the system clock) and `services` (a `DataServices` implementation; default the packaged adapters over the user's cache directory and the §5 service limits, which reach the network only when `offline` is false). Raises `ValueError` for invalid input or config.
-- **Read-only, never submits (permanent, not an MVP limit; TP-55):** varstar-preflight is a checker. It never submits, uploads or registers anything with VSX or any other service. It never logs in or handles credentials, and it never acts for the user on any website. Submitting is always the user's own action, through VSX's own interface. Network traffic is only catalog queries (position, radius, epoch) to the read-only endpoints of §5 (VizieR and its mirrors, Gaia at ESA and its mirrors, SkyBoT at IMCCE/LTE). The one network component refuses any other host, plain HTTP, and redirects that leave those hosts. Adding a host is a SPEC change, and a submission service is never one.
-- **Non-goals (MVP):** Automated variability classification, authoritative period finding, full literature search, hosted web service, GUI, real-time alert ingestion, plots (OPTIONAL future work, BACKLOG TP-23/24/25/49).
-- **Versioning:** versioned things follow [Semantic Versioning 2.0.0](https://semver.org/) (`MAJOR.MINOR.PATCH`) as closely as each allows. A change that can break a user of the versioned thing is major, a backward-compatible addition is minor, and a fix that changes no contract is patch. This applies to:
-  - The **tool** (package version, CLI and library). Breaking changes include changing an exit code's meaning (§2.1), removing or renaming a flag, input field or config key, and tightening what input or config is accepted. Python packaging requires PEP 440 spelling for pre-releases, so they are written like `1.1.0rc1`, not `1.1.0-rc.1`. Released schema files are never amended; a change gets a new version.
-  - The **published formats**, each versioned on its own: the input and report JSON Schemas (`schema_version`) and the requirements-profile TOML format (`format_version`), with one immutable schema file per version (§4).
-  - Not semver: **requirements profiles** are content identified by date (§3.2 #5), and the **packaged default config** is identified by its `config_hash` (§6).
-- **Disclaimers:** Assistance only; never claim discovery, approval, or submission readiness. Include explicit disclaimers in all human-readable outputs.
+varstar-preflight checks a variable-star candidate before it is submitted to VSX. It is assistance only.
+
+### 1.1 Interfaces
+
+- **CLI (primary):** `varstar-preflight`, a thin wrapper over the library with no check logic or catalog I/O.
+- **Library:** `varstar_preflight.audit()`, which returns an `AuditReport` (§4):
+
+```python
+audit(ra, dec, *, <§2.1 fields>, config=None, now=None, services=None) -> AuditReport
+```
+
+| Argument | Meaning | If left `None` |
+|----------|---------|----------------|
+| §2.1 fields | The candidate and the run options | "Not given": the field's default applies, and it is absent from `provided_fields` |
+| `config` | A configuration override file (§6) | The packaged defaults |
+| `now` (library only) | The current time, as a UTC datetime | The system clock |
+| `services` (library only) | Where catalog data comes from: a `DataServices` implementation | The packaged adapters, over the user's cache directory and the §5 service limits. They reach the network only when `offline` is false |
+
+Invalid input or config raises `ValueError`.
+
+### 1.2 Read-only, never submits (TP-55)
+
+This is permanent, not an MVP limit. varstar-preflight is a checker:
+
+- It never submits, uploads or registers anything with VSX or any other service.
+- It never logs in or handles credentials.
+- It never acts for the user on any website. Submitting is always the user's own action, through VSX's own interface.
+
+**Network traffic** is only catalog queries (position, radius, epoch) to the read-only endpoints of §5: VizieR and its mirrors, Gaia at ESA and its mirrors, and SkyBoT at IMCCE/LTE. The one network component refuses any other host, plain HTTP, and redirects that leave those hosts.
+
+Adding a host is a SPEC change, and a submission service is never one.
+
+### 1.3 Non-goals (MVP)
+
+- Automated variability classification
+- Authoritative period finding
+- Full literature search
+- Hosted web service
+- GUI
+- Real-time alert ingestion
+- Plots (OPTIONAL future work, BACKLOG TP-23, TP-24, TP-25, TP-49)
+
+### 1.4 Versioning
+
+Versions follow [Semantic Versioning 2.0.0](https://semver.org/) (`MAJOR.MINOR.PATCH`) as closely as each versioned thing allows:
+
+| Part | Raised for |
+|------|------------|
+| Major | A change that can break a user of the versioned thing |
+| Minor | A backward-compatible addition |
+| Patch | A fix that changes no contract |
+
+Each of these has its own version or identifier:
+
+| Thing | Identified by |
+|-------|---------------|
+| The tool: package, CLI and library | Package version (semver) |
+| Input and report JSON Schemas | `schema_version` (semver, §4.6) |
+| Requirements-profile TOML format | `format_version` (semver, §4.6) |
+| A requirements profile | Its date, not semver (§3.2 #5) |
+| The packaged default config | Its `config_hash`, not semver (§6) |
+
+- **Breaking changes to the tool** include changing an exit code's meaning (§2.1), removing or renaming a flag, input field or config key, and tightening what input or config is accepted.
+- **Pre-releases of the tool** are written like `1.1.0rc1`, not `1.1.0-rc.1`, because Python packaging requires PEP 440 spelling.
+- **Schema files:** there is one immutable file per version. A released file is never amended; a change gets a new version.
+
+### 1.5 Disclaimers
+
+- Never claim discovery, approval or submission readiness.
+- Every human-readable output includes an explicit disclaimer.
 
 ---
 

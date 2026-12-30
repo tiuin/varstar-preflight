@@ -426,6 +426,7 @@ If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be t
 - `sep_arcsec` is recomputed from the returned position.
 - A numbered object is named `(<number>) <name>`; a comet by its full designation, e.g. `62P/Tsuchinshan`.
 - SkyBoT covers asteroids, planets, their moons, and comets. Glare from a bright planet beyond `sso_radius_arcsec` is not detected.
+- **Stated simplifications:** positions are geocentric, so an object closer than about 0.3 au can appear more than 30″ away for a ground observer; and SkyBoT's position is taken as given, although for a comet it can be off by arcminutes. Either can turn a real object into a `PASS`.
 
 **Metrics:** `objects`, every object returned, as records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`, ties by name. `vmag` is null when SkyBoT gives none, which for a comet it writes as 0.0.
 

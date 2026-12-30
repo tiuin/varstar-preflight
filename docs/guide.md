@@ -9,7 +9,7 @@ varstar-preflight checks one candidate variable star before you submit it to [VS
 - **Audit:** one check of one candidate. Running the `varstar-preflight` command once, or calling `audit()` in Python once, is one audit.
 - **Input:** what you tell the tool about the candidate. Only the sky position is required. Everything else is optional, but most checks need some of it (see [What to give](#what-to-give)). Invalid input, such as a declination of 95° or a minimum brighter than the maximum, stops the audit with an error before anything is queried.
 - **Target:** the Gaia star the tool decides your position refers to. Gaia is the European Space Agency's star catalog, with precise positions, proper motions (how fast a star moves across the sky) and brightnesses. Several checks start from the target.
-- **Check:** one question the audit answers. There are six, described [below](#the-six-checks).
+- **Check:** one question the audit answers. There are seven, described [below](#the-seven-checks).
 - **Finding:** the answer to one check. It has:
   - a **severity** (the verdict below);
   - a one-line summary and a reason in plain words;
@@ -104,9 +104,9 @@ The metric `alias_candidates` lists the periods your signal could really have if
 Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known asteroids, comets, planets and moons within 30″ of your position at that moment.
 
 - `WARN`: at least one known object was there; the metric `objects` lists them with distance and magnitude.
-- `PASS`: none known, or only ones far too faint to affect your survey's data, which the reason names. That needs `--survey`; without it every object counts. Comets always count, because they can suddenly become much brighter than predicted. An unknown object is still possible.
+- `PASS`: none found at the predicted positions, or only ones far too faint to affect your survey's data, which the reason names. That needs `--survey`; without it every object counts. Comets always count, because they can suddenly become much brighter than predicted. An unknown object is still possible.
 
-Use it for transients and flares; it does not apply to a regular variable.
+Use it for transients and flares; it does not apply to a regular variable. It can miss comets and near-Earth asteroids: see [Known issues](#known-issues).
 
 ### 6. `SURVEY_MAG_LIMITS`: is the star within the survey's useful range?
 
@@ -132,6 +132,35 @@ Compares your input with the requirements profile:
 - For survey data: `--survey-id`, `--references`, and among the references the papers the survey asks to be cited (for example Masci et al. 2019 or Bellm et al. 2019 for ZTF).
 
 With `--lightcurve-csv`, it also checks that the light curve has at least 30 data points. `WARN` lists what is missing in `missing_fields`; this check never fails. Every finding also lists what the tool cannot check (`unchecked_requirements`): light-curve plots, the literature beyond VSX, and your variability type against the VSX type list.
+
+## Quirks and assumptions
+
+Real data is incomplete and sometimes wrong. This is how the tool handles that in general, and what is left to you.
+
+**The general rule:** the tool never guesses. Missing data is reported as missing, never as a pass, and the reason says what was assumed.
+
+| Situation | What the tool does | What you should do |
+| --- | --- | --- |
+| No epoch given for your position | Assumes J2000 | Give `--coord-epoch-mjd-utc` if you measured it on recent images: a fast star will have moved |
+| Your star is not in Gaia (common for very bright stars) | Searches VSX around your position; does not judge blending | Judge blending yourself |
+| Gaia has no proper motion for the star | Uses Gaia's position as it is, and names the star if it is just outside the 2″ limit | Check that it is your star |
+| Two stars are too close to tell apart | Reports `AMBIGUOUS` instead of choosing | Decide which one you observed |
+| A catalog value is missing | Treats it as unknown, never as zero | Read the reason |
+| Another catalog gives a type or period | Quotes it without checking it | Compare with your own data: automatic classifications can be badly wrong |
+| Your period is close to both the VSX period and an alias of it | Passes only if it is clearly nearer the VSX period; otherwise `MANUAL_REVIEW` | Give all the reliable digits, above all for periods under about 3.5 hours |
+| Neighbours near the edge of the survey's radius | Counts every Gaia star inside fully and none outside, in Gaia's G brightness | Treat the ratio as an estimate; with a wide radius, expect warnings in crowded fields |
+| A solar-system object too faint for your survey | Lists it without a warning, but only if you give `--survey`; comets always count | Give `--survey` |
+| A service fails or sends an unreadable answer | Tries the next mirror, then an older cached answer, then reports `NOT_CHECKED` | Try again later |
+| The daily request limit is used up | Reports `RATE_LIMITED`; a new star takes about three of VizieR's 100 requests a day | Continue the next day (UTC) |
+
+### Known issues
+
+These can hide a real problem behind a normal-looking result:
+
+| Issue | Effect | What to do |
+| --- | --- | --- |
+| Only the nearest VSX match is named | In a close pair, the report may name the other star | Look at all VSX entries near your position |
+| Minor-planet positions can be off, for comets by arcminutes, and are calculated for the centre of the Earth | `SSO_SKYBOT` can say `PASS` although a comet, or an asteroid passing close to Earth, was there | For a sudden brightening, also use JPL's [Small-Body Identification Tool](https://ssd.jpl.nasa.gov/tools/sb_ident.html) for your site and time |
 
 ## What to give
 

@@ -143,6 +143,11 @@ Settings such as `ttl_days` go in a TOML file passed with `--config` (`audit(con
 
 ### Known limits
 
+Real data is incomplete and sometimes wrong. The guide's [Quirks and assumptions](docs/guide.md#quirks-and-assumptions) explains how the tool handles that, and its [Known issues](docs/guide.md#known-issues) lists what can hide a real problem. The most important points:
+
+- **A `PASS` is not proof.** It means the tool found nothing in the data it could read.
+- **Your position is taken as J2000** unless you give its epoch with `--coord-epoch-mjd-utc`.
+- **The minor-planet check can miss** comets and asteroids passing close to Earth.
 - **VSX data can lag.** VSX is read through VizieR, which may be a few days behind the live index. "No match" means no match in the VizieR release and mirror named in the report.
 - **Not checked:** literature beyond VSX, plots, and the variability type against the VSX type list. Every completeness result lists these as `unchecked_requirements`.
 - **Old VSX positions.** VSX does not record the epoch of each position, so the duplicate check follows the star's proper-motion track from 1990 to the Gaia epoch. Positions from older plate catalogs can fall outside that range; widen it with the `vsx_track_epoch_range_jyear` setting.

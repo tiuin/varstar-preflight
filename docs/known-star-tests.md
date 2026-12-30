@@ -85,14 +85,32 @@ A `FAIL` on `VSX_CROSSMATCH` is the **right** answer for every star below: all a
 
 Cyg X-1 and the Crab pulsar ran with the TP-63 fix already in place; the other 18 ran before it.
 
+### Solar-system tests: 2026-12-30, version 1.0.1 plus TP-64 (`36d0b5d`), 10 tests
+
+Only `SSO_SKYBOT` was run. The positions came from JPL Horizons (geocentric), so SkyBoT was tested against an independent source.
+
+| Object | Peak (MJD UTC) | Survey | Expected | Result |
+|--------|----------------|--------|----------|--------|
+| Vesta | 59000.5 | ASAS-SN | `WARN` | as expected |
+| Asteroid 300000, far too faint | 59000.5 | ASAS-SN | `PASS`, named as too faint | as expected |
+| Apophis, near its 2021 flyby | 59280.0 | ZTF | `WARN` | as expected |
+| Vesta's position 30 days later | 59030.5 | ASAS-SN | `PASS`, nothing found | as expected |
+| Comet 62P, far too faint | 59000.5 | ZTF | `WARN` | as expected |
+| Comet NEOWISE (C/2020 F3) | 59045.0 | ASAS-SN | `WARN` | **`PASS`** (finding 5) |
+| Uranus | 59100.0 | TESS | `WARN` | as expected, with its moons |
+| Neptune | 59100.0 | ASAS-SN | `WARN` | as expected, with its moons |
+| Himalia, moon of Jupiter | 59000.5 | ASAS-SN | `WARN` | as expected |
+| Valetudo, moon without a magnitude | 59000.5 | ZTF | `WARN` | as expected |
+
 ## Findings
 
-| # | Star | What happened | Status |
+| # | Object | What happened | Status |
 |---|------|---------------|--------|
 | 1 | Mira | Its Gaia entry has no proper motion, so it lay outside the 2″ match radius and the report did not mention it | Fixed: TP-61 |
 | 2 | UV Cet | Both stars of the pair are in VSX and lie within the `FAIL` distance, but the report names only the nearest match. The position given was also nearly 2″ off | Open |
 | 3 | SX Phe, HW Vir | A correct period shorter than about 3.5 hours always got `MANUAL_REVIEW`: its one-month alias falls inside the 0.5% tolerance. The report said the alias was "just as close" even though the given period agreed with VSX over a thousand times better | Fixed: TP-63. Replayed from the cache, both now `PASS`, and no other star changed |
 | 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. At the time every object SkyBoT returned counted | Fixed: TP-64. Replayed from the cache, it now gives `PASS` and names the asteroid |
+| 5 | Comet NEOWISE | SkyBoT placed it about 6 arcminutes from JPL's position, outside the search radius, so the check said `PASS` | Limit of the service: documented for users (TP-65) |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed.
 

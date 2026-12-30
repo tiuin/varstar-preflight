@@ -50,7 +50,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 
-**Pace:** a test takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 tests. Solar-system tests can run on SkyBoT alone, which has its own limit of 50 requests a day. Never raise a service limit to go faster (SPEC §5.5).
+**Pace:** a test takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 tests. Solar-system tests can run on SkyBoT alone, which has its own limit of 50 requests a day. Never raise a service limit just to go faster. Exception, for two planned test days only: 250 VizieR requests a day, set in a config file outside the repository, with tests about 2 minutes apart (90 to 150 seconds, random). That is within the fixed bounds of SPEC §5.5, and the default for users stays 100.
 
 **Before a release:** run a fixed set of 15 to 20 objects covering the main groups. Repeat the full set only after a major change to the matching or the data sources.
 

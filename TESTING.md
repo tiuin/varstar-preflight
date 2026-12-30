@@ -120,6 +120,8 @@ expected_overall: FAIL
 
 The note holds references, checksums, inputs, and our expected outputs; it never holds response content. The runner fails (not skips) if a stored response's checksum differs from the note, telling the maintainer to re-record. Strip headers, tokens, and user paths from stored responses. Re-record only when intentionally updating a release; note the `TP-NN` ID in the commit message.
 
+**Live runs against known stars (by hand, TP-62).** [docs/known-star-tests.md](docs/known-star-tests.md) holds the plan, the stars tried, the inputs and the results. Never part of CI.
+
 ---
 
 ## 6. Target Sizes & Commands

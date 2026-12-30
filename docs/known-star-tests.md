@@ -1,0 +1,125 @@
+# Live tests against known variable stars
+
+Real stars that varstar-preflight has been run against by hand, what each one was meant to test, and what happened (BACKLOG TP-62).
+
+These runs are not part of CI. They need the live services, and the answers can change when a catalog is updated. The automatic tests are described in [TESTING.md](../TESTING.md).
+
+**What this file leaves out:** catalog data. Results are in our own words ("half period caught"), with no periods, identifiers or magnitudes copied from a catalog (AGENTS.md, Data Licensing). Positions and periods under [Inputs](#inputs) are what the tester typed in.
+
+## Plan
+
+**Target:** about 100 stars, chosen to cover different situations. The mix matters more than the number: a famous star mostly tests one thing, whether the tool finds a star that is already in VSX.
+
+| Group | Stars | What it tests |
+|-------|-------|---------------|
+| Known variables of many types | 35 | Missed duplicates |
+| Ordinary stars not in VSX | 25 | False alarms |
+| Crowded fields and close pairs | 15 | Wrong star chosen, blending |
+| Fast movers, or no Gaia proper motion | 10 | Position handling |
+| Wrong periods given on purpose | 10 | `PERIOD_ALIAS` |
+| Asteroids at a known place and time | 5 | `SSO_SKYBOT` |
+
+**Next round:** the ordinary stars. False alarms have not been tested live yet. These should be faint, typical survey stars, because that is what users submit.
+
+**What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 11% for 27 stars, 3% for 100. These stars are hand-picked, so this is only a rough guide.
+
+**Pace:** a star takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 stars. Never raise a service limit to go faster (SPEC §5.5).
+
+**Before a release:** run a fixed set of 15 to 20 stars covering every group. Repeat the full set only after a major change to the matching or the data sources.
+
+**When a star shows a problem:** record it under [Findings](#findings), add a backlog task, and guard the fix with a synthetic test.
+
+## Results
+
+A `FAIL` on `VSX_CROSSMATCH` is the **right** answer for every star below: all are already in VSX.
+
+### Round 1: 2026-12-30, version 1.0.1 (`71ccf9a`), 7 stars
+
+| Star | Type | Why chosen | In VSX found | Other results |
+|------|------|------------|--------------|---------------|
+| RR Lyr | RRAB | Fairly fast mover | yes | Correct period: `PASS` |
+| W UMa | EW | Half the true period given | yes | Half period caught |
+| Delta Cep | DCEP | Classic Cepheid | yes | Correct period: `PASS` |
+| Algol | EA | Very bright | yes | No Gaia target; correct period: `PASS` |
+| Mira | M | Very bright, fast mover | yes | No Gaia target (finding 1); correct period: `PASS` |
+| SS Cyg | UGSS | Dwarf nova, no period given | yes | |
+| R CrB | RCB | Fading star, no period given | yes | |
+
+### Round 2: 2026-12-30, version 1.0.1 plus TP-61 (`3aba010`), 20 stars
+
+| Star | Type | Why chosen | In VSX found | Other results |
+|------|------|------------|--------------|---------------|
+| Proxima Cen | UV | Very fast mover, crowded field | yes | Blending: `MANUAL_REVIEW`, some neighbors have no magnitude |
+| Barnard's Star | BY | Fastest-moving star | yes | |
+| UV Cet | UV | Fast mover in a close pair | yes, as its companion BL Cet | Finding 2 |
+| T CrB | NR | Half the true period given | yes | Half period caught |
+| AM Her | AM | One-day alias given | yes | Alias caught; too bright for ZTF: `WARN` |
+| DQ Her | NA | Double the true period given | yes | Double period caught |
+| Eta Car | SDOR | Very bright, in a nebula | yes | Gaia target without proper motion; blending: `MANUAL_REVIEW`; too bright for ASAS-SN: `WARN` |
+| Betelgeuse | SRC | Among the brightest stars | yes | No Gaia target; blending: `MANUAL_REVIEW`; correct period: `PASS` |
+| Polaris | DCEPS | Next to the celestial pole | yes | No Gaia target; correct period: `PASS` |
+| SX Phe | SXPHE | Fast mover, very short period | yes | Correct period: `MANUAL_REVIEW` (finding 3) |
+| V838 Mon | LRN | Rare type, nebula | yes | Blending: `PASS` |
+| FU Ori | FUOR | Rare type | yes | Blending and minor planets: `PASS` |
+| T Tau | INS | Close multiple star | yes | Minor planets: `PASS` |
+| Epsilon Aur | EA | 27-year period | yes | Correct period: `PASS` |
+| HW Vir | EA | Very short period | yes | Correct period: `MANUAL_REVIEW` (finding 3); blending, minor planets and magnitude limits: `PASS` |
+| CY Aqr | SXPHE | One-day alias given | yes | Alias caught; blending and magnitude limits: `PASS` |
+| BL Lac | BLLAC | A galaxy, not a star | yes | Blending: `PASS`; too bright for ZTF: `WARN` |
+| Boyajian's Star | * | Unusual type | yes | Blending in the wide TESS radius: `FAIL`, as neighbors together outshine it |
+| Cyg X-1 | ELL | X-ray binary | yes | Correct period and blending: `PASS`; too bright for ASAS-SN: `WARN` |
+| Crab pulsar | PSR | 0.03-second period | yes | VSX gives no period to compare; minor planets: `WARN` (finding 4) |
+
+Cyg X-1 and the Crab pulsar ran with the TP-63 fix already in place; the other 18 ran before it.
+
+## Findings
+
+| # | Star | What happened | Status |
+|---|------|---------------|--------|
+| 1 | Mira | Its Gaia entry has no proper motion, so it lay outside the 2″ match radius and the report did not mention it | Fixed: TP-61 |
+| 2 | UV Cet | Both stars of the pair are in VSX and lie within the `FAIL` distance, but the report names only the nearest match. The position given was also nearly 2″ off | Open |
+| 3 | SX Phe, HW Vir | A correct period shorter than about 3.5 hours always got `MANUAL_REVIEW`: its one-month alias falls inside the 0.5% tolerance. The report said the alias was "just as close" even though the given period agreed with VSX over a thousand times better | Fixed: TP-63. Replayed from the cache, both now `PASS`, and no other star changed |
+| 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. Every object SkyBoT returns counts (SPEC §3.2 #4) | Open |
+
+Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed.
+
+## Inputs
+
+Run one star at a time, so the request spacing is respected:
+
+```bash
+varstar-preflight --online --ra 19:25:27.91 --dec +42:47:03.7 \
+    --variability-type RRAB --variability-kind periodic --period-days 0.5668
+```
+
+Positions are J2000. A period marked † is wrong on purpose.
+
+| Star | RA | Dec | Period (d) | Survey | Magnitudes | Peak (MJD UTC) |
+|------|----|-----|------------|--------|------------|----------------|
+| RR Lyr | 19:25:27.91 | +42:47:03.7 | 0.5668 | | | |
+| W UMa | 09:43:45.47 | +55:57:09.1 | 0.166817 † | | | |
+| Delta Cep | 22:29:10.27 | +58:24:54.7 | 5.36627 | | | |
+| Algol | 03:08:10.13 | +40:57:20.3 | 2.86733 | | | |
+| Mira | 02:19:20.79 | -02:58:39.5 | 332 | | | |
+| SS Cyg | 21:42:42.80 | +43:35:09.9 | | | | |
+| R CrB | 15:48:34.41 | +28:09:24.3 | | | | |
+| Proxima Cen | 14:29:42.95 | -62:40:46.2 | | TESS | | |
+| Barnard's Star | 17:57:48.50 | +04:41:36.1 | | | | |
+| UV Cet | 01:39:01.54 | -17:57:01.8 | | | | 59000.5 |
+| T CrB | 15:59:30.16 | +25:55:12.6 | 113.78 † | | V 2.0 to 10.8 | |
+| AM Her | 18:16:13.25 | +49:52:04.9 | 0.1141674 † | ZTF | g 12.3 to 15.7 | |
+| DQ Her | 18:07:30.26 | +45:51:32.6 | 0.387242 † | | | |
+| Eta Car | 10:45:03.55 | -59:41:03.9 | | ASAS-SN | V -0.8 to 7.9 | |
+| Betelgeuse | 05:55:10.31 | +07:24:25.4 | 423 | TESS | V 0.0 to 1.6 | |
+| Polaris | 02:31:49.09 | +89:15:50.8 | 3.9696 | | V 1.86 to 2.13 | |
+| SX Phe | 23:46:32.90 | -41:34:54.8 | 0.05496438 | | | |
+| V838 Mon | 07:04:04.82 | -03:50:50.6 | | ATLAS | | |
+| FU Ori | 05:45:22.36 | +09:04:12.3 | | ASAS-SN | | 59000.5 |
+| T Tau | 04:21:59.43 | +19:32:06.4 | | | | 59000.5 |
+| Epsilon Aur | 05:01:58.13 | +43:49:23.9 | 9892 | | | |
+| HW Vir | 12:44:20.24 | -08:40:16.8 | 0.11671955 | ASAS-SN | V 10.48 to 11.38 | 59000.5 |
+| CY Aqr | 22:37:47.86 | +01:32:03.8 | 0.065017 † | ASAS-SN | V 10.42 to 11.2 | |
+| BL Lac | 22:02:43.29 | +42:16:40.0 | | ZTF | g 12.4 to 17.2 | |
+| Boyajian's Star | 20:06:15.46 | +44:27:24.8 | | TESS | | |
+| Cyg X-1 | 19:58:21.68 | +35:12:05.8 | 5.59983 | ASAS-SN | V 8.72 to 8.93 | |
+| Crab pulsar | 05:34:31.97 | +22:00:52.1 | 0.00000039 | ZTF | | 59000.5 |

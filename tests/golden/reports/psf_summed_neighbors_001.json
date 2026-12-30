@@ -76,7 +76,7 @@
       "via": []
     }
   ],
-  "config_hash": "0dda0d521d8f2a2d089303bf930b194e3e2e55d4b22c6cc7eab85d1d962330f9",
+  "config_hash": "9a9ef32f4412502cb7f72fc73b4a9c22c0b772a258164a7fa0f1addab7c55355",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {
@@ -129,6 +129,7 @@
           "target_ambiguity_arcsec": 1.0,
           "target_match_radius_arcsec": 2.0,
           "target_query_radius_cap_arcsec": 300.0,
+          "unknown_pm_note_mas_yr": 500.0,
           "vsx_fail_arcsec": 2.0,
           "vsx_search_radius_arcsec": 30.0,
           "vsx_track_epoch_range_jyear.end": null,
@@ -182,7 +183,8 @@
           "max_pm_mas_yr": 10500.0,
           "target_ambiguity_arcsec": 1.0,
           "target_match_radius_arcsec": 2.0,
-          "target_query_radius_cap_arcsec": 300.0
+          "target_query_radius_cap_arcsec": 300.0,
+          "unknown_pm_note_mas_yr": 500.0
         }
       },
       "reason": "no entry within 16.0\" of the target's Gaia position (Gaia 1141) in Gaia DR3 variability, ZTF periodic variables, ATLAS variables, ASAS-SN variables; SIMBAD and the wider literature were not searched; check them yourself (VSX guidelines I, III.c: VSX is not complete)",
@@ -224,7 +226,8 @@
           "psf_radius_arcsec.ASAS-SN": 30.0,
           "target_ambiguity_arcsec": 1.0,
           "target_match_radius_arcsec": 2.0,
-          "target_query_radius_cap_arcsec": 300.0
+          "target_query_radius_cap_arcsec": 300.0,
+          "unknown_pm_note_mas_yr": 500.0
         }
       },
       "reason": "2 Gaia source(s) other than the target within 30.0\"; summed neighbor-to-target flux ratio 0.126 (FAIL at >= 1.0, WARN at >= 0.1); blending also dilutes the measured amplitude; Gaia 1142 (15.0\" away) would have to vary by 659% of its own flux to produce the 0.5 mag amplitude; ratios use Gaia G mean magnitudes counted inside a top-hat radius, not a PSF profile; the amplitude is in V; target Gaia 1141, 0.12\" from the input",

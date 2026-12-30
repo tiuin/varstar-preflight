@@ -31,6 +31,7 @@ THRESHOLD_KEYS = (
     "target_ambiguity_arcsec",
     "target_match_radius_arcsec",
     "target_query_radius_cap_arcsec",
+    "unknown_pm_note_mas_yr",
 )
 
 DAYS_PER_JULIAN_YEAR = 365.25
@@ -98,12 +99,16 @@ class TargetResolution:
 
     ``target`` is the chosen candidate for ``RESOLVED`` and ``PM_UNKNOWN``
     and ``None`` otherwise. ``candidates`` are all sources within
-    ``target_match_radius_arcsec``, nearest first.
+    ``target_match_radius_arcsec``, nearest first. ``possible_drift`` is set
+    only for ``NONE``: the nearest source without proper motion that could be
+    the target, had it moved since the input epoch. It is named in the note
+    and never changes the outcome.
     """
 
     status: TargetStatus
     target: Candidate | None
     candidates: tuple[Candidate, ...]
+    possible_drift: Candidate | None = None
 
     @property
     def summary(self) -> TargetSummary:
@@ -131,7 +136,30 @@ class TargetResolution:
                 f"target AMBIGUOUS: Gaia {ids} both lie within "
                 f'{config.target_ambiguity_arcsec}" of the input'
             )
-        return f'target NONE: no Gaia source within {match}" of the input'
+        none = f'target NONE: no Gaia source within {match}" of the input'
+        if self.possible_drift is None:
+            return none
+        return (
+            f"{none}; Gaia {self.possible_drift.source.source_id}, "
+            f'{self.possible_drift.sep_arcsec:.1f}" away, has no proper motion in '
+            "Gaia, so it could not be moved to the input epoch: it may be this "
+            "star if the star moves fast, so compare them yourself"
+        )
+
+
+def _nearest_first(candidate: Candidate) -> tuple[float, int]:
+    return candidate.sep_arcsec, candidate.source.source_id
+
+
+def _drift_limit_arcsec(
+    source: GaiaSource, coord_epoch_mjd_utc: float, config: Config
+) -> float:
+    """How far from the input a source of unknown proper motion is worth naming."""
+    years = abs(mjd_to_jyear(coord_epoch_mjd_utc) - source.ref_epoch_jyear)
+    return (
+        config.target_match_radius_arcsec
+        + config.unknown_pm_note_mas_yr / 1000.0 * years
+    )
 
 
 def resolve_target(
@@ -157,16 +185,22 @@ def resolve_target(
         )
     )
     candidates = []
+    drifters = []
     for source in rows:
         ra, dec = moved.get(source.source_id, (source.ra_deg, source.dec_deg))
         sep = separation_arcsec(ra_deg, dec_deg, ra, dec)
         if sep <= config.target_match_radius_arcsec:
             propagated = source.source_id in moved
             candidates.append(Candidate(source, ra, dec, sep, propagated))
-    candidates.sort(key=lambda c: (c.sep_arcsec, c.source.source_id))
+        elif source.source_id not in moved and sep <= _drift_limit_arcsec(
+            source, coord_epoch_mjd_utc, config
+        ):
+            drifters.append(Candidate(source, ra, dec, sep, propagated=False))
+    candidates.sort(key=_nearest_first)
     found = tuple(candidates)
     if not found:
-        return TargetResolution(TargetStatus.NONE, None, found)
+        possible_drift = min(drifters, key=_nearest_first, default=None)
+        return TargetResolution(TargetStatus.NONE, None, found, possible_drift)
     if len(found) > 1 and found[1].sep_arcsec <= config.target_ambiguity_arcsec:
         return TargetResolution(TargetStatus.AMBIGUOUS, None, found)
     nearest = found[0]

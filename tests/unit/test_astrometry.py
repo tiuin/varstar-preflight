@@ -265,6 +265,52 @@ def test_source_outside_match_radius_is_none() -> None:
     assert result.status is TargetStatus.NONE
 
 
+def test_none_names_a_source_without_pm_that_may_have_drifted() -> None:
+    # Limit at J2000: 2" + 0.5"/yr * 16 yr = 10".
+    near, far = offset(150.0, 20.0, 0.0, -4.0), offset(150.0, 20.0, 6.0, 0.0)
+    rows = (star(*far, pmra=None, source_id=12), star(*near, pmra=None, source_id=11))
+    for ordered in (rows, rows[::-1]):
+        result = resolve_target(ordered, 150.0, 20.0, J2000, CONFIG)
+        assert result.status is TargetStatus.NONE
+        assert result.summary.source_id is None
+        assert result.candidates == ()
+        assert 'Gaia 11, 4.0" away, has no proper motion' in result.note(CONFIG)
+
+
+@pytest.mark.parametrize(
+    ("north_arcsec", "pmra", "named"),
+    [
+        (9.9, None, True),
+        (10.1, None, False),  # beyond the limit
+        (4.0, 0.0, False),  # known not to move
+    ],
+)
+def test_possible_drift_limit(
+    north_arcsec: float, pmra: float | None, named: bool
+) -> None:
+    row = star(*offset(150.0, 20.0, 0.0, north_arcsec), pmra=pmra, source_id=11)
+    result = resolve_target((row,), 150.0, 20.0, J2000, CONFIG)
+    assert result.status is TargetStatus.NONE
+    assert (result.possible_drift is not None) is named
+    assert ("Gaia 11" in result.note(CONFIG)) is named
+
+
+def test_no_drift_when_the_input_is_at_the_catalog_epoch() -> None:
+    row = star(*offset(150.0, 20.0, 0.0, 3.0), pmra=None)
+    epoch_2016 = Time(2016.0, format="jyear", scale="tcb").utc.mjd
+    result = resolve_target((row,), 150.0, 20.0, epoch_2016, CONFIG)
+    assert result.status is TargetStatus.NONE
+    assert result.possible_drift is None
+
+
+def test_possible_drift_is_not_named_when_a_target_is_found() -> None:
+    drifter = star(*offset(150.0, 20.0, 0.0, 4.0), pmra=None, source_id=11)
+    rows = (star(source_id=1), drifter)
+    result = resolve_target(rows, 150.0, 20.0, J2000, CONFIG)
+    assert result.status is TargetStatus.RESOLVED
+    assert result.possible_drift is None
+
+
 def test_high_pm_star_resolves_only_after_propagation() -> None:
     # Catalog position (2016) is 16" north of the J2000 input; 1"/yr north.
     ra, dec = offset(150.0, 20.0, 0.0, 16.0)

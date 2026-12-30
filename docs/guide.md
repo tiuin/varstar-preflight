@@ -50,7 +50,7 @@ The report lists them in this order. The first four share one step, finding the 
 **Finding the target.** The tool queries Gaia around your position and picks the nearest star within 2″, after moving every Gaia star along its proper motion to your position's epoch (`--coord-epoch-mjd-utc`, default J2000). The outcome is shown as `Gaia DR3 target:` in the summary (naming the release queried):
 
 - `RESOLVED`: one clear match.
-- `NONE`: no star within 2″.
+- `NONE`: no star within 2″. If a Gaia star without a proper motion lies a little further out, the reason names it: a fast-moving star can be there because Gaia measured it in 2016. Mira is an example. Compare the two yourself.
 - `AMBIGUOUS`: a second star also within 1″ of your position.
 - `PM_UNKNOWN`: the match has no proper motion in Gaia.
 - `UNAVAILABLE`: Gaia could not be queried.

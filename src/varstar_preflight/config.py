@@ -203,6 +203,7 @@ class Config(FrozenConfigModel):
     target_ambiguity_arcsec: Positive
     max_pm_mas_yr: Positive
     target_query_radius_cap_arcsec: Positive
+    unknown_pm_note_mas_yr: Positive
     gaia_ref_epoch_jyear: PerGaiaRelease
     high_pm_mas_yr: Positive
     # VSX_CROSSMATCH

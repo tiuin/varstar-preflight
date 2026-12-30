@@ -76,6 +76,8 @@ Gaps between the VSX submission guidelines and varstar-preflight (SPEC §3.2 #5,
 - [x] **TP-46:** Survey magnitude limits: `WARN` when the given magnitudes fall outside the survey's useful range (guidelines V.e, e.g. ASAS-SN V 10-16.5, ZTF g/r 13-21, ATLAS c/o 11-18), with the ranges in config and cited. Landed as a sixth check, `SURVEY_MAG_LIMITS` (`varstar_preflight.checks.survey_mag_limits`, reported before `COMPLETENESS`): config keys `survey_bands`, `survey_bright_mag`, `survey_faint_mag` per survey, defaults quoted from V.e (checked 2026-12-19); only magnitudes in a survey band are compared, else `NOT_CHECKED`; report schema 2.0.0 amended in place (unreleased); golden category 11
 - [x] **TP-48:** Survey references: suggest the standard reference for the declared `survey` (e.g. ZTF: Masci et al. 2019, 2019PASP..131a8003M) when `references` lacks it; bibcodes taken from the survey's own pages. Landed in `COMPLETENESS` as the profile pseudo-field `survey_reference` with per-survey `survey_references` (ASAS-SN, ATLAS, ZTF; pages read 2026-12-19); profile format 1.1.0; metric `missing_survey_references`
 
+- [x] **TP-61:** When target resolution gives `NONE`, name a nearby Gaia source without proper motion that may be the target (seen on Mira, 3.8" from its Gaia DR3 position, in a live test on 2026-12-30). Landed as one clause in the target note, limited by the new config key `unknown_pm_note_mas_yr`; no severity, status or schema change
+
 ## OPTIONAL (future)
 Mandatory is only what lints a candidate or makes the checks more accurate before submission (decided 2026-12-19). Everything below is nice to have, not needed for that, and is left for the future; an item moves back only if it turns out to affect checking accuracy.
 

@@ -38,6 +38,13 @@ max_pm_mas_yr = 10500.0
 # motions could be missed.
 target_query_radius_cap_arcsec = 300.0
 
+# When no target is found, a Gaia source without proper motion is named in the
+# report if a star this fast could have drifted to it between the input epoch
+# and Gaia's. A judgement: at J2000 it reaches 8" past the match radius, enough
+# for a fast nearby star without naming unrelated sources in crowded fields.
+# Only the wording depends on it, never a severity.
+unknown_pm_note_mas_yr = 500.0
+
 # Proper motion above which a VSX match is flagged as a high-PM duplicate
 # (metric high_pm). 100 mas/yr moves a star 1.6" between J2000 and J2016.
 high_pm_mas_yr = 100.0

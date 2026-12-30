@@ -1,6 +1,6 @@
 {
   "citations": [],
-  "config_hash": "0dda0d521d8f2a2d089303bf930b194e3e2e55d4b22c6cc7eab85d1d962330f9",
+  "config_hash": "9a9ef32f4412502cb7f72fc73b4a9c22c0b772a258164a7fa0f1addab7c55355",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {
@@ -42,6 +42,7 @@
           "target_ambiguity_arcsec": 1.0,
           "target_match_radius_arcsec": 2.0,
           "target_query_radius_cap_arcsec": 300.0,
+          "unknown_pm_note_mas_yr": 500.0,
           "vsx_fail_arcsec": 2.0,
           "vsx_search_radius_arcsec": 30.0,
           "vsx_track_epoch_range_jyear.end": null,
@@ -92,7 +93,8 @@
           "max_pm_mas_yr": 10500.0,
           "target_ambiguity_arcsec": 1.0,
           "target_match_radius_arcsec": 2.0,
-          "target_query_radius_cap_arcsec": 300.0
+          "target_query_radius_cap_arcsec": 300.0,
+          "unknown_pm_note_mas_yr": 500.0
         }
       },
       "reason": "offline, and this known_variables query is not in the cache; SIMBAD and the wider literature were not searched; check them yourself (VSX guidelines I, III.c: VSX is not complete)",
@@ -127,7 +129,8 @@
           "max_pm_mas_yr": 10500.0,
           "target_ambiguity_arcsec": 1.0,
           "target_match_radius_arcsec": 2.0,
-          "target_query_radius_cap_arcsec": 300.0
+          "target_query_radius_cap_arcsec": 300.0,
+          "unknown_pm_note_mas_yr": 500.0
         }
       },
       "reason": "target UNAVAILABLE: offline, and this gaia query is not in the cache; neighbor fluxes need the target's Gaia G",

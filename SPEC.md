@@ -762,21 +762,61 @@ One UTF-8 JSON file per query; writes are atomic (temporary file, then rename).
 
 ## 6. Outputs & Configuration
 
-- **Outputs:** JSON `AuditReport`, terminal summary (naming the Gaia release, flagging an experimental one, and stating whether the run was offline, or online and which services it sent requests to, from the provenance `attempts`), no other report formats (the terminal summary includes the `citations` acknowledgments and each cited source's `terms`; optional remark text for the VSX form is BACKLOG TP-21, OPTIONAL, not report output). No plots: they are aids for the submitter, not a check, so they are OPTIONAL future work (BACKLOG TP-23, TP-24, TP-25, TP-49), as is everything not needed to check a candidate's accuracy before submission (BACKLOG "OPTIONAL"). Whether a submission includes the light curve plots VSX requires (guidelines IV.d-e) cannot be seen from varstar-preflight's inputs, so `light_curve_plot` is always listed in `unchecked_requirements`.
-- **Configuration:** All thresholds, PSF radii, alias tolerances, TTLs, and timeouts live in declarative config (no hardcoded check cutoffs): packaged `default_config.toml` (every key, with rationale comments) plus an optional user override file (§2.1). `config_hash` is the SHA-256 of the effective configuration as canonical JSON (sorted keys, no whitespace), independent of key order.
-- **Portability & Quality Gates:** Pure Python, `pathlib`, UTF-8 (code stays portable); CI runs and the maintainer tests on Ubuntu only (Windows and macOS are untested; contributors may add them, BACKLOG TP-58); 100% golden-set severity match; zero false `FAIL`s on clean negative controls; reproducible reports for fixed inputs, config hash, and snapshots.
+**Outputs**
+
+There are two, and no other report formats:
+
+| Output | Contents |
+|--------|----------|
+| JSON | The full `AuditReport` (§4) |
+| Terminal summary | The findings, plus the items below |
+
+The terminal summary also states:
+
+- **The Gaia release** used, flagged if it is experimental.
+- **Network use:** that the run was offline, or that it was online and which services it sent requests to (from the provenance `attempts`).
+- **Data credits:** the acknowledgments in `citations`, and each cited source's `terms`.
+
+**Not produced**
+
+Anything not needed to check a candidate's accuracy before submission is OPTIONAL future work (BACKLOG "OPTIONAL"). That includes:
+
+- **Plots** (TP-23, TP-24, TP-25, TP-49): they are aids for the submitter, not a check.
+- **Remark text for the VSX form** (TP-21): it would not be part of the report.
+
+VSX requires light curve plots with a submission (guidelines IV.d-e). varstar-preflight cannot see from its inputs whether they are included, so `light_curve_plot` is always listed in `unchecked_requirements`.
+
+**Configuration**
+
+All thresholds, PSF radii, alias tolerances, TTLs and timeouts live in declarative config; no check has a hardcoded cutoff. The effective configuration has two layers:
+
+1. The packaged `default_config.toml`, which holds every key with a comment giving its rationale.
+2. An optional user override file on top (`config`, §2.1).
+
+`config_hash` identifies the result: the SHA-256 of the effective configuration as canonical JSON (sorted keys, no whitespace), so the order of keys in a file does not matter.
+
+**Portability**
+
+- The code is pure Python and stays portable: `pathlib` paths, UTF-8 text.
+- CI and the maintainer test on Ubuntu only. Windows and macOS are untested; contributors may add them (BACKLOG TP-58).
+
+**Quality gates**
+
+- Every golden case gives its expected severities (100% match).
+- Clean negative controls give no `FAIL`.
+- The same inputs, `config_hash` and snapshots give the same report.
 
 ### 6.1 Dependencies
 
-`pyproject.toml` is the list pip reads; this table records why each runtime dependency exists and where it may be imported. Adding, removing, or changing one updates both in the same commit (AGENTS.md stop conditions).
+`pyproject.toml` is the list pip reads. This section records why each runtime dependency exists and which modules may import it. Adding, removing or changing one updates both in the same commit (AGENTS.md stop conditions).
 
-- **Python:** `requires-python` is the highest of (a) the oldest CPython release still receiving security fixes and (b) the floors required by the runtime dependencies below. Currently `>=3.11`.
-- **Runtime dependencies:** lower bounds only (`>=`), no upper caps. Optional features would use extras, imported lazily.
-- **Dev tools:** the `dev` dependency group, installed at the exact versions in `dev-constraints.txt` for reproducible local and CI runs.
+| Package | Minimum | Why | May be imported by |
+|---------|---------|-----|--------------------|
+| `astropy` | 8.0 | Angle parsing, time scales, proper-motion propagation | `models`, `checks`, `api`, `adapters` |
+| `pydantic` | 2.14 | Frozen, strictly validated boundary models (inputs, reports, packaged TOML) | `models`, `config`, `provenance` |
 
-| Package | Minimum | Extra | Why | May be imported by |
-|---------|---------|-------|-----|--------------------|
-| `astropy` | 8.0 | | Angle parsing, time scales, proper-motion propagation | `models`, `checks`, `api`, `adapters` |
-| `pydantic` | 2.14 | | Frozen, strictly validated boundary models (inputs, reports, packaged TOML) | `models`, `config`, `provenance` |
-
-Minimums are the oldest versions tested. Imports outside the listed modules need a table update first; `tests/unit/test_module_boundaries.py` enforces the last column.
+- **Versions:** each minimum is the oldest version tested. Bounds are lower only (`>=`), with no upper caps.
+- **Imports** from any other module need a change to this table first. `tests/unit/test_module_boundaries.py` enforces the last column.
+- **Optional features** would use extras, imported lazily. There are none now.
+- **Python:** `requires-python` is currently `>=3.11`. It is the higher of the oldest CPython release still receiving security fixes and the highest floor the runtime dependencies require.
+- **Dev tools:** the `dev` dependency group, installed at the exact versions in `dev-constraints.txt` so that local and CI runs are reproducible.

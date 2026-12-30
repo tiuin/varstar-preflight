@@ -14,7 +14,9 @@ These runs are not part of CI. They need the live services, and the answers can 
 |-------|-------|---------------|
 | **Variable stars** | **100** | |
 | Known variables of many types | 50 | Missed duplicates |
-| Crowded fields, clusters and close pairs | 20 | Wrong star chosen, blending |
+| Double stars, under 1″ to about 10″ apart | 8 | Wrong star chosen, `AMBIGUOUS`, naming every VSX match |
+| Triple and multiple stars | 4 | The same, with more than one wrong choice |
+| Crowded fields and star clusters | 8 | Wrong star chosen, blending |
 | Fast movers, or no Gaia proper motion | 15 | Position handling |
 | Wrong periods given on purpose | 15 | `PERIOD_ALIAS` |
 | **Ordinary stars** | **58** | |
@@ -34,6 +36,12 @@ These runs are not part of CI. They need the live services, and the answers can 
 | Stars with transiting planets | 3 | Shallow, regular dips that look like an eclipsing binary |
 | Nebulae | 3 | Not stars, but can have a star-like core |
 
+**Double and triple stars** here are those seen as separate stars. Eclipsing and other very close pairs count as known variables. The 12 tests include pairs where only one star varies, and pairs that Gaia sees as one star. They check these assumptions:
+
+- The star nearest to the given position is the target, unless a second one is also within 1″ of that position: then the tool says `AMBIGUOUS` and does not choose.
+- A pair that Gaia sees as one star is treated as one star.
+- The verdict and the VSX period come from the nearest VSX entry, even if the other star is the variable one.
+
 A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star orbiting one) is in round 2, and quasars and gravitational lenses are listed above.
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
@@ -46,7 +54,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **Before a release:** run a fixed set of 15 to 20 objects covering the main groups. Repeat the full set only after a major change to the matching or the data sources.
 
-**When a star shows a problem:** record it under [Findings](#findings), add a backlog task, and guard the fix with a synthetic test.
+**When a test shows a problem:** record it under [Findings](#findings), add a backlog task, and guard the fix with a synthetic test. If it shows an assumption that can mislead a user, state it in the guide's [Quirks and assumptions](guide.md#quirks-and-assumptions).
 
 ## Results
 

@@ -95,7 +95,7 @@ Blending also dilutes the amplitude you measure, so the true amplitude may be la
 Needs `--period-days`. Two tests, each within 0.5% of the period:
 
 - **Trap values (`WARN`):** half, once or twice a sidereal day (0.997 d) or a lunar month (29.53 d). Observing once a night or once a month makes these periods appear in data that does not have them.
-- **Against the VSX period (`MANUAL_REVIEW`):** if `VSX_CROSSMATCH` matched an entry with a period, is yours half or double it, or a daily or monthly alias of it? One of the two periods may be wrong.
+- **Against the VSX period (`MANUAL_REVIEW`):** if `VSX_CROSSMATCH` matched an entry with a period, is yours half or double it, or a daily or monthly alias of it? One of the two periods may be wrong. Below about 3.5 hours, a period and its monthly aliases are very close together, so give your period with all its reliable digits: with too few, the check cannot tell them apart and asks for a review.
 
 The metric `alias_candidates` lists the periods your signal could really have if it is an alias.
 

@@ -1,6 +1,6 @@
 {
   "citations": [],
-  "config_hash": "9a9ef32f4412502cb7f72fc73b4a9c22c0b772a258164a7fa0f1addab7c55355",
+  "config_hash": "86b7ddf455eb4cb802efebfed9e0385ec92e610889dab3a003235cccb4934ef9",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {
@@ -145,6 +145,7 @@
       "provenance": {
         "sources": [],
         "thresholds": {
+          "alias_agreement_factor": 10.0,
           "alias_multiples": [
             0.5,
             1.0,

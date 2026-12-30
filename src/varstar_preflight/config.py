@@ -224,6 +224,7 @@ class Config(FrozenConfigModel):
     max_plausible_fractional_variation: Annotated[float, Field(gt=0.0, le=1.0)]
     # PERIOD_ALIAS
     alias_rel_tol: Annotated[float, Field(gt=0.0, lt=1.0)]
+    alias_agreement_factor: Annotated[float, Field(ge=1.0)]
     alias_multiples: Annotated[tuple[Positive, ...], Field(min_length=1)]
     alias_window_periods_days: Annotated[tuple[Positive, ...], Field(min_length=1)]
     alias_orders_k: Annotated[tuple[PositiveInt, ...], Field(min_length=1)]

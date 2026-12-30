@@ -408,16 +408,67 @@ def test_relation_to_catalog_period(
     assert finding.severity is expected
 
 
-@pytest.mark.parametrize("period", [0.1, 1.9945, 59.06])
-def test_same_period_with_an_alias_as_close_is_explained(period: float) -> None:
-    # The lunar alias of 0.1 d is 0.34% away; 1.9945 d and 59.06 d are close
-    # to twice a window, where a period is its own alias.
-    finding = alias(period, vsx_finding(Severity.WARN, vsx_period=period))
+@pytest.mark.parametrize(
+    ("period", "vsx_period"),
+    [
+        (0.1, 0.1),  # its lunar aliases are 0.34% away
+        (0.05496, 0.0549644),  # a few digits short, still far nearer than an alias
+        (0.02, 0.02),
+    ],
+)
+def test_short_period_agreeing_with_vsx_passes(
+    period: float, vsx_period: float
+) -> None:
+    finding = alias(period, vsx_finding(Severity.WARN, vsx_period=vsx_period))
+    assert finding.severity is Severity.PASS
+    assert finding.metrics["vsx_relation"] is None
+    assert finding.metrics["catalog_test"] == "RUN"
+
+
+@pytest.mark.parametrize(
+    ("period", "vsx_period"),
+    [
+        (0.055, 0.0549644),  # rounded: only ~2 times nearer than the alias
+        (0.10017, 0.1),  # halfway to the lunar alias
+    ],
+)
+def test_short_period_too_coarse_to_tell_from_an_alias(
+    period: float, vsx_period: float
+) -> None:
+    finding = alias(period, vsx_finding(Severity.WARN, vsx_period=vsx_period))
     assert finding.severity is Severity.MANUAL_REVIEW
     assert finding.metrics["vsx_relation"] == "WINDOW_ALIAS"
     assert finding.reason is not None
     assert "agrees with the VSX period" in finding.reason
+    assert "more digits" in finding.reason
     assert "may be an alias of the other" not in finding.reason
+
+
+def test_lunar_alias_of_a_short_period_is_still_flagged() -> None:
+    lunar_alias = 1.0 / (1.0 / 0.1 - 1.0 / 29.530589)
+    finding = alias(lunar_alias, vsx_finding(Severity.WARN, vsx_period=0.1))
+    assert finding.severity is Severity.MANUAL_REVIEW
+    assert finding.metrics["vsx_relation"] == "WINDOW_ALIAS"
+
+
+@pytest.mark.parametrize("period", [1.9945, 59.06])
+def test_same_period_at_twice_a_window_is_only_a_trap_value(period: float) -> None:
+    # There a period is its own alias, so agreeing with VSX is no alias
+    # relation; test (a) still warns about the trap value.
+    finding = alias(period, vsx_finding(Severity.WARN, vsx_period=period))
+    assert finding.severity is Severity.WARN
+    assert finding.metrics["vsx_relation"] is None
+
+
+def test_agreement_factor_is_read_from_config(tmp_path: Path) -> None:
+    override = tmp_path / "strict.toml"
+    override.write_text("alias_agreement_factor = 1.0\n", encoding="utf-8")
+    finding = check_period_alias(
+        make(period_days=0.055),
+        load_config(override),
+        vsx_finding(Severity.WARN, vsx_period=0.0549644),
+    )
+    assert finding.severity is Severity.PASS
 
 
 def test_stale_catalog_data_caps_pass_at_warn() -> None:
@@ -439,6 +490,7 @@ def test_alias_candidates_are_reported() -> None:
 
 def test_thresholds_recorded() -> None:
     assert set(alias(0.42, NO_MATCH).provenance.thresholds) == {
+        "alias_agreement_factor",
         "alias_multiples",
         "alias_orders_k",
         "alias_rel_tol",

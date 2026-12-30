@@ -215,7 +215,7 @@ Codes are part of the CLI contract: changing a meaning is a major version bump.
 - **Verdict tables** below are read top to bottom and the first matching row decides, unless the table says otherwise. The §3.1 rules apply on top: in particular, stale data caps `PASS` at `WARN`.
 - **Failed query** means timeout, 429, 5xx, another service error or an offline miss. The finding is then `NOT_CHECKED` with that query's `reason_code`.
 
-**Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `unknown_pm_note_mas_yr`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
+**Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `unknown_pm_note_mas_yr`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_agreement_factor`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
 
 #### Target resolution (shared by checks 1, 2, 3, 7)
 
@@ -376,7 +376,9 @@ When some neighbor's `G` is missing, the known neighbors' sum is a lower bound a
 
 **Test (a), trap values:** is `P` within `alias_rel_tol` of `m*T`, for `m` in `alias_multiples` (default 1/2, 1, 2)?
 
-**Test (b), relation to the catalog period:** uses the period `P_vsx` of the entry matched by `VSX_CROSSMATCH`. Is `P/P_vsx` within `alias_rel_tol` of 1/2 or 2, or `P` within `alias_rel_tol` of a window alias `1/|1/P_vsx ± k/T|`?
+**Test (b), relation to the catalog period:** uses the period `P_vsx` of the entry matched by `VSX_CROSSMATCH`. Is `P/P_vsx` within `alias_rel_tol` of 1/2 or 2, or `P` within `alias_rel_tol` of a window alias `1/|1/P_vsx ± k/T|`? A window alias does not count when `P` is the same period, as defined next.
+
+**Same period:** the relative difference between `P` and `P_vsx`, times `alias_agreement_factor` (default 10), is at most the relative difference between `P` and the nearest window alias. This matters for periods below about 3.5 hours, whose lunar aliases all lie within `alias_rel_tol` of the period itself.
 
 The verdict is the worst of (a) and (b) in §3.1 order, then capped per the stale rule.
 
@@ -390,7 +392,7 @@ The verdict is the worst of (a) and (b) in §3.1 order, then capped per the stal
 | (b) | Related to `P_vsx` | `MANUAL_REVIEW` | `RUN` |
 | (b) | Not related to `P_vsx` | `PASS` | `RUN` |
 
-If `P` is related to `P_vsx` as a window alias but also agrees with it within `alias_rel_tol`, the verdict stays `MANUAL_REVIEW` and `reason` says that the periods agree but the alias cannot be told apart.
+If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be the same period, and a window alias is also within `alias_rel_tol`, the verdict is `MANUAL_REVIEW` and `reason` says that the two cannot be told apart.
 
 "No catalog period" and "catalog unavailable" are different outcomes. Provenance lists the VSX source record(s) that (b) relied on.
 

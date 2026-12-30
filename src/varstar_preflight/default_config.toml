@@ -100,6 +100,12 @@ max_plausible_fractional_variation = 0.5
 # lunar month, where 0.5% is slightly more cautious.
 alias_rel_tol = 0.005
 
+# How many times closer P must be to the VSX period than to any window alias of
+# it to count as the same period. Needed because the lunar aliases of a period
+# below ~3.5 h all lie within alias_rel_tol of the period itself. 10 is a
+# judgement: a period given to 4 significant digits usually passes.
+alias_agreement_factor = 10.0
+
 # Multiples m of each window period T flagged as trap values (P near m*T).
 # ASAS-SN found period spikes at ~1, 2, 14.8, 29.5 and 60 d [ASN-X].
 alias_multiples = [0.5, 1.0, 2.0]

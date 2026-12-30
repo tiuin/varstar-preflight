@@ -27,6 +27,7 @@ from varstar_preflight.models import (
 VSX_PERIOD_METRIC = "vsx_period_days"
 
 THRESHOLD_KEYS = (
+    "alias_agreement_factor",
     "alias_multiples",
     "alias_orders_k",
     "alias_rel_tol",
@@ -67,8 +68,27 @@ def window_aliases(
     return tuple(aliases)
 
 
+def _rel_diff(value: float, target: float) -> float:
+    return abs(value / target - 1.0)
+
+
 def _close(value: float, target: float, rel_tol: float) -> bool:
-    return abs(value / target - 1.0) <= rel_tol
+    return _rel_diff(value, target) <= rel_tol
+
+
+def _is_window_alias(period: float, vsx_period: float, config: Config) -> bool:
+    """Whether ``period`` is near a window alias of ``vsx_period``.
+
+    Not when it agrees with ``vsx_period`` itself ``alias_agreement_factor``
+    times better than with the nearest alias: then it is that period.
+    """
+    aliases = window_aliases(
+        vsx_period, config.alias_window_periods_days, config.alias_orders_k
+    )
+    nearest = min((_rel_diff(period, a.period_days) for a in aliases), default=None)
+    if nearest is None or nearest > config.alias_rel_tol:
+        return False
+    return _rel_diff(period, vsx_period) * config.alias_agreement_factor > nearest
 
 
 def check_period_alias(
@@ -134,17 +154,15 @@ def check_period_alias(
             relation = "HALF"
         elif _close(ratio, 2.0, tol):
             relation = "DOUBLE"
-        elif any(
-            _close(period, alias.period_days, tol)
-            for alias in window_aliases(vsx_period, windows, config.alias_orders_k)
-        ):
+        elif _is_window_alias(period, vsx_period, config):
             relation = "WINDOW_ALIAS"
         catalog_severity = Severity.MANUAL_REVIEW if relation else Severity.PASS
         if relation and _close(ratio, 1.0, tol):
             reasons.append(
                 f"P agrees with the VSX period {vsx_period} d within {tol:.2%}, "
-                "but a sampling alias of that period is just as close, so this "
-                "check cannot tell the two apart: judge from the light curve"
+                "but a sampling alias of that period is also within it, and the "
+                "agreement is not close enough to tell the two apart: give more "
+                "digits of P if you have them, or judge from the light curve"
             )
         elif relation:
             reasons.append(

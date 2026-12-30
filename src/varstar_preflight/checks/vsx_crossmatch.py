@@ -195,6 +195,9 @@ def check_vsx_crossmatch(
                 f"its period is flagged {entry.period_limit_flag!r} (a limit or "
                 "mean cycle), so it is not used as a catalog period"
             )
+        others = [d for d in distances[1:] if d.nearest_arcsec <= fail_r]
+        if others:
+            reasons.append(_also_matching(others, fail_r))
     elif target_status is TargetStatus.RESOLVED:
         severity, summary = Severity.PASS, "no VSX match"
         reasons.append(f'no VSX entry within {warn_r}" in mirror release {release}')
@@ -253,6 +256,22 @@ def check_vsx_crossmatch(
             else usable_period(matched.entry),
         },
         provenance=provenance,
+    )
+
+
+def _also_matching(others: list[EntryDistance], fail_r: float) -> str:
+    """Names every further entry within ``vsx_fail_arcsec``, e.g. a close pair."""
+    named = []
+    for other in others:
+        entry = other.entry
+        note = VARIABILITY_FLAG_NOTES.get(entry.variability_flag)
+        named.append(
+            f'{entry.name} (OID {entry.oid}, {other.nearest_arcsec:.2f}"'
+            + (f", {note})" if note else ")")
+        )
+    return (
+        f'also within {fail_r}": {", ".join(named)}; your star may be any of '
+        "these, so compare with each"
     )
 
 

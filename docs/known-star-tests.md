@@ -107,7 +107,7 @@ Only `SSO_SKYBOT` was run. The positions came from JPL Horizons (geocentric), so
 | # | Object | What happened | Status |
 |---|------|---------------|--------|
 | 1 | Mira | Its Gaia entry has no proper motion, so it lay outside the 2″ match radius and the report did not mention it | Fixed: TP-61 |
-| 2 | UV Cet | Both stars of the pair are in VSX and lie within the `FAIL` distance, but the report names only the nearest match. The position given was also nearly 2″ off | Open |
+| 2 | UV Cet | Both stars of the pair are in VSX and lie within the `FAIL` distance, but the report names only the nearest match. The position given was also nearly 2″ off | Fixed: TP-66. Replayed from the cache, the report names both |
 | 3 | SX Phe, HW Vir | A correct period shorter than about 3.5 hours always got `MANUAL_REVIEW`: its one-month alias falls inside the 0.5% tolerance. The report said the alias was "just as close" even though the given period agreed with VSX over a thousand times better | Fixed: TP-63. Replayed from the cache, both now `PASS`, and no other star changed |
 | 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. At the time every object SkyBoT returned counted | Fixed: TP-64. Replayed from the cache, it now gives `PASS` and names the asteroid |
 | 5 | Comet NEOWISE | SkyBoT placed it about 6 arcminutes from JPL's position, outside the search radius, so the check said `PASS` | Limit of the service: documented for users (TP-65) |

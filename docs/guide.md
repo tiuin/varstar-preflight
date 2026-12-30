@@ -145,6 +145,7 @@ Real data is incomplete and sometimes wrong. This is how the tool handles that i
 | Your star is not in Gaia (common for very bright stars) | Searches VSX around your position; does not judge blending | Judge blending yourself |
 | Gaia has no proper motion for the star | Uses Gaia's position as it is, and names the star if it is just outside the 2″ limit | Check that it is your star |
 | Two stars are too close to tell apart | Reports `AMBIGUOUS` instead of choosing | Decide which one you observed |
+| Several VSX entries are near your position | Names every one within 2″; further out, only the nearest. The period comparison uses the nearest | Compare your star with each one named |
 | A catalog value is missing | Treats it as unknown, never as zero | Read the reason |
 | Another catalog gives a type or period | Quotes it without checking it | Compare with your own data: automatic classifications can be badly wrong |
 | Your period is close to both the VSX period and an alias of it | Passes only if it is clearly nearer the VSX period; otherwise `MANUAL_REVIEW` | Give all the reliable digits, above all for periods under about 3.5 hours |
@@ -155,11 +156,10 @@ Real data is incomplete and sometimes wrong. This is how the tool handles that i
 
 ### Known issues
 
-These can hide a real problem behind a normal-looking result:
+This can hide a real problem behind a normal-looking result:
 
 | Issue | Effect | What to do |
 | --- | --- | --- |
-| Only the nearest VSX match is named | In a close pair, the report may name the other star | Look at all VSX entries near your position |
 | Minor-planet positions can be off, for comets by arcminutes, and are calculated for the centre of the Earth | `SSO_SKYBOT` can say `PASS` although a comet, or an asteroid passing close to Earth, was there | For a sudden brightening, also use JPL's [Small-Body Identification Tool](https://ssd.jpl.nasa.gov/tools/sb_ident.html) for your site and time |
 
 ## What to give

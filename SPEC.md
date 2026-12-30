@@ -285,6 +285,7 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 **What `reason` must say**
 
 - On a match: it is strong evidence of duplication, not proof.
+- When further entries also have `s <= vsx_fail_arcsec` (a close pair, or a duplicate in VSX): the name, OID, `s` and any variability-flag note of each, nearest first (TP-66). The verdict and metrics still come from the nearest entry.
 - On `PASS`: "no match in mirror release X". VizieR may lag live VSX, so provenance records the mirror release date.
 
 **Metrics**

@@ -208,6 +208,34 @@ def test_nearest_entry_wins_and_ties_go_to_lower_oid() -> None:
 # --- Catalog flags -----------------------------------------------------------
 
 
+def test_every_entry_within_fail_radius_is_named() -> None:
+    entries = (
+        vsx_entry(1.9, 0.0, oid=13, variability_flag=3),
+        vsx_entry(0.3, 0.0, oid=11, period=0.5),
+        vsx_entry(0.0, 1.2, oid=12, period=0.7),
+        vsx_entry(2.5, 0.0, oid=14),  # beyond the FAIL radius: not named
+    )
+    finding = crossmatch((gaia(),), entries)
+    assert finding.severity is Severity.FAIL
+    assert finding.metrics["vsx_name"] == "TEST J000011"
+    assert finding.metrics["vsx_period_days"] == 0.5
+    reason = finding.reason
+    assert reason is not None
+    order = [reason.index(f"TEST J{oid:06d}") for oid in (11, 12, 13)]
+    assert order == sorted(order)
+    assert "possible duplicate)" in reason
+    assert "TEST J000014" not in reason
+
+
+@pytest.mark.parametrize("nearest_arcsec", [0.3, 5.0])
+def test_a_single_close_entry_is_named_alone(nearest_arcsec: float) -> None:
+    entries = (vsx_entry(nearest_arcsec, 0.0, oid=11), vsx_entry(9.0, 0.0, oid=12))
+    finding = crossmatch((gaia(),), entries)
+    assert finding.reason is not None
+    assert "also within" not in finding.reason
+    assert "TEST J000012" not in finding.reason
+
+
 @pytest.mark.parametrize("flag", ["<", ">", "("])
 def test_limit_flagged_period_is_not_a_catalog_period(flag: str) -> None:
     finding = crossmatch((gaia(),), (vsx_entry(0.5, 0.0, limit_flag=flag),))

@@ -21,7 +21,7 @@ from varstar_preflight.models import Source, Survey
 
 # Changes only when a default value or the set of keys changes. Update it in
 # the same commit as default_config.toml, after reviewing the change.
-PINNED_DEFAULT_HASH = "86b7ddf455eb4cb802efebfed9e0385ec92e610889dab3a003235cccb4934ef9"
+PINNED_DEFAULT_HASH = "5eba0574353b8bc7128c73ca15e9b4253ec2dbbd8349481b5979303ace631e3f"
 
 SPEC = Path(__file__).resolve().parents[2] / "SPEC.md"
 
@@ -68,6 +68,18 @@ def test_every_survey_has_a_psf_radius() -> None:
         Survey.ATLAS: 8.0,
         Survey.TESS: 120.0,
     }
+
+
+def test_no_survey_aperture_exceeds_its_blending_radius() -> None:
+    config = load_config()
+    apertures = {s: config.aperture_radius_arcsec.get(s) for s in Survey}
+    assert apertures == {
+        Survey.ASAS_SN: 17.0,
+        Survey.ZTF: 2.0,
+        Survey.ATLAS: 7.0,
+        Survey.TESS: 120.0,
+    }
+    assert all(apertures[s] <= config.psf_radius_arcsec.get(s) for s in Survey)
 
 
 def test_per_source_lookup() -> None:

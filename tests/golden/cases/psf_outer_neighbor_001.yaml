@@ -1,0 +1,40 @@
+id: psf_outer_neighbor_001
+tp_id: TP-67
+description: >
+  Category 3. A ZTF candidate with a brighter Gaia neighbor 2.5 arcsec from
+  the target: inside the 4 arcsec ZTF blending radius but outside its 2
+  arcsec aperture, so PSF_CONTAMINATION warns instead of failing.
+now_utc: "2026-12-01T00:00:00Z"
+input:
+  ra: 122.375
+  dec: -12.875
+  max_mag: 15.1
+  min_mag: 15.6
+  range_band: r
+  variability_type: L
+  variability_kind: aperiodic
+  survey: ZTF
+  survey_id: TEST ZTF-0000001
+  references: [TEST-REF-0002, "2019PASP..131a8002B"]
+  offline: true
+fixture_bundle: tests/fixtures/psf_outer_neighbor
+pinned_snapshots:
+  vsx: vizier:B/vsx/vsx@2099-01-01
+  gaia: gaiadr3
+expected:
+  VSX_CROSSMATCH: {severity: PASS, metrics: {n_vsx_entries: 0}}
+  KNOWN_VARIABLES: PASS
+  PSF_CONTAMINATION:
+    severity: WARN
+    metrics:
+      n_neighbors: 1
+      flux_ratio_total: {value: 1.4454, abs_tol: 1.0e-4}
+      flux_ratio_aperture: 0
+      flux_ratio_brightest: {value: 1.4454, abs_tol: 1.0e-4}
+      delta_mag_brightest: {value: -0.4, abs_tol: 1.0e-9}
+  PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SSO_SKYBOT: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}
+  SURVEY_MAG_LIMITS: PASS
+  COMPLETENESS: PASS
+expected_overall: WARN
+expected_exit_code: 0

@@ -46,7 +46,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-**Next rounds, in order:** the first 25 ordinary stars (started 2026-12-30), then quasars and galaxies, then the rest.
+**Next rounds, in order:** double and triple stars, crowded fields and the two lensed quasars, then the rest.
 
 **What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 
@@ -116,6 +116,34 @@ Only `SSO_SKYBOT` was run. The positions came from JPL Horizons (geocentric), so
 | Himalia, moon of Jupiter | 59000.5 | ASAS-SN | `WARN` | as expected |
 | Valetudo, moon without a magnitude | 59000.5 | ZTF | `WARN` | as expected |
 
+### Ordinary stars: 2026-12-30, version 1.1.0, 25 stars
+
+A random sample from Gaia DR3 (magnitude 13 to 16, with proper motion). Each was given an invented period, peak time and small amplitude, as an ASAS-SN candidate. The position given was up to 1″ off. Stars 1 to 5 were the pilot.
+
+| Check | Result |
+|-------|--------|
+| VSX and the other catalogs | No false match among 23 stars. The other two matched rightly: Gaia lists both as variable, and both are in VSX |
+| Target | 24 right. For one, two Gaia stars lie within 1″ of the position given: `AMBIGUOUS`, as designed |
+| `PERIOD_ALIAS`, `SURVEY_MAG_LIMITS` | `PASS` for all |
+| `SSO_SKYBOT` | `PASS` for 14; `NOT_CHECKED` for 11, as SkyBoT had a fault for about 25 minutes |
+| `PSF_CONTAMINATION` | 15 `FAIL`, 6 `WARN`, 3 `PASS`, 1 `MANUAL_REVIEW` (finding 6) |
+
+### Other objects: 2026-12-30, version 1.1.0, 26 objects
+
+All as ASAS-SN candidates, without period or peak time. Positions came from the NASA/IPAC Extragalactic Database (NED), or from published papers for the microlensing events.
+
+| Object | In VSX found | Other results |
+|--------|--------------|---------------|
+| Quasars and active galaxies: 3C 273, 3C 279, OJ 287, Mrk 421, Mrk 501, PKS 2155-304, NGC 4151, 3C 454.3, TON 618 | yes, all 9 | All also in another catalog; right Gaia target each time |
+| Supernovae: SN 1987A, SN 2011fe, SN 2014J, SN 2018cow, SN 2023ixf | yes, all 5 | One clear Gaia target only for SN 2014J, and that has no proper motion |
+| Microlensing: Gaia16aye, OGLE-2011-BLG-0462 | yes, both | VSX flags the first as constant or non-existing, and the report says so |
+| Galaxies M87, M32, M51, M105, NGC 4889, IC 1101 | no | No single Gaia target: `MANUAL_REVIEW` |
+| Galaxy M104 | no | Gaia target without proper motion, listed as an active galaxy in Gaia's variability tables: `WARN` |
+| Galaxy NGC 7331 | no | `WARN` for a supernova near its center |
+| Galaxies NGC 1300, M110 | no | `PASS` in every catalog, like an unlisted star (finding 7); blending: `FAIL` |
+
+The two lensed quasars were left for the next day by the daily limit.
+
 ## Findings
 
 | # | Object | What happened | Status |
@@ -125,8 +153,10 @@ Only `SSO_SKYBOT` was run. The positions came from JPL Horizons (geocentric), so
 | 3 | SX Phe, HW Vir | A correct period shorter than about 3.5 hours always got `MANUAL_REVIEW`: its one-month alias falls inside the 0.5% tolerance. The report said the alias was "just as close" even though the given period agreed with VSX over a thousand times better | Fixed: TP-63. Replayed from the cache, both now `PASS`, and no other star changed |
 | 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. At the time every object SkyBoT returned counted | Fixed: TP-64. Replayed from the cache, it now gives `PASS` and names the asteroid |
 | 5 | Comet NEOWISE | SkyBoT placed it about 6 arcminutes from JPL's position, outside the search radius, so the check said `PASS` | Limit of the service: documented for users (TP-65) |
+| 6 | Ordinary stars | 15 of 25 random stars got a blending `FAIL` at ASAS-SN's 30″ radius, so the verdict said little about any one star | Fixed: TP-67. Replayed from the cache, 8 get `FAIL` and the other 7 `WARN`; no star lost its warning |
+| 7 | NGC 1300, M110 | A galaxy that Gaia sees as one clear source passes every catalog check, and nothing says it is not a star | Limit of the tool: documented for users in the guide and README. A SIMBAD check (TP-45) would help |
 
-Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed.
+Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed. Later the same day CfA redirected every request to the same address, and CDS was down, so VSX data came only from IDIA.
 
 ## Inputs
 

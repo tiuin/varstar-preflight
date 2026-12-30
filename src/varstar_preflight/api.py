@@ -349,12 +349,17 @@ def _psf_finding(
     survey = audit_input.survey
     keys = (*tgt.threshold_keys, *psf_contamination.THRESHOLD_KEYS)
     if survey is not None:
-        keys = (*keys, f"psf_radius_arcsec.{survey.value}")
+        keys = (
+            *keys,
+            f"psf_radius_arcsec.{survey.value}",
+            f"aperture_radius_arcsec.{survey.value}",
+        )
     thresholds = config.values_for(keys)
     if survey is not None:
         radius = config.psf_radius_arcsec.get(survey.value)
+        aperture = config.aperture_radius_arcsec.get(survey.value)
     elif audit_input.radius_arcsec is not None:
-        radius = audit_input.radius_arcsec
+        radius = aperture = audit_input.radius_arcsec
     else:
         return Finding.not_checked(
             CheckId.PSF_CONTAMINATION,
@@ -398,6 +403,7 @@ def _psf_finding(
         )
     return psf_contamination.check_psf_contamination(
         query=query,
+        aperture_arcsec=aperture,
         rows=measured.rows,
         target_status=answer.resolution.status,
         target_note=tgt.note,

@@ -454,8 +454,23 @@ SCENES = (
     Scene(
         name="psf_blend_fail",
         description=(
+            "A brighter Gaia neighbor 1.5 arcsec from the target, inside the "
+            "ZTF aperture (category 3, FAIL)."
+        ),
+        ra=122.375,
+        dec=-12.875,
+        gaia=(
+            Star(1081, 0.0, 0.0, g_mag=15.0, pm=(5.0, -3.0)),
+            Star(1082, 1.5, 0.0, g_mag=14.6, pm=(-1.0, 2.0)),
+        ),
+        vsx=(),
+        fetched={"gaia": RECENT, "vsx": RECENT},
+    ),
+    Scene(
+        name="psf_outer_neighbor",
+        description=(
             "A brighter Gaia neighbor 2.5 arcsec from the target, inside the "
-            "ZTF blending radius (category 3, FAIL)."
+            "ZTF blending radius but outside its aperture (category 3, WARN)."
         ),
         ra=122.375,
         dec=-12.875,

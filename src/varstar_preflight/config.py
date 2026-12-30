@@ -215,6 +215,7 @@ class Config(FrozenConfigModel):
     known_variables_radius_arcsec: Positive
     # PSF_CONTAMINATION
     psf_radius_arcsec: PerSurvey[Positive]
+    aperture_radius_arcsec: PerSurvey[Positive]
     # Survey magnitude limits (VSX guidelines V.e)
     survey_bands: PerSurvey[Annotated[tuple[NonBlank, ...], Field(min_length=1)]]
     survey_bright_mag: PerSurvey[float]

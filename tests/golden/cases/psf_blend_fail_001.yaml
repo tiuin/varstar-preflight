@@ -1,8 +1,8 @@
 id: psf_blend_fail_001
 tp_id: TP-15
 description: >
-  Category 3. A ZTF candidate with a brighter Gaia neighbor 2.5 arcsec from
-  the target, inside the 4 arcsec ZTF blending radius: the neighbor alone
+  Category 3. A ZTF candidate with a brighter Gaia neighbor 1.5 arcsec from
+  the target, inside the 2 arcsec ZTF aperture: the neighbor alone
   outshines the target, so PSF_CONTAMINATION fails. Nothing in VSX nearby.
 now_utc: "2026-12-01T00:00:00Z"
 input:
@@ -29,6 +29,7 @@ expected:
     metrics:
       n_neighbors: 1
       flux_ratio_total: {value: 1.4454, abs_tol: 1.0e-4}
+      flux_ratio_aperture: {value: 1.4454, abs_tol: 1.0e-4}
       flux_ratio_brightest: {value: 1.4454, abs_tol: 1.0e-4}
       delta_mag_brightest: {value: -0.4, abs_tol: 1.0e-9}
   PERIOD_ALIAS: {severity: NOT_CHECKED, reason_code: INPUT_MISSING}

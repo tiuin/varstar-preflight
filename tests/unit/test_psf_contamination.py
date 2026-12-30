@@ -90,10 +90,12 @@ def psf(
     amplitude: tuple[float, str] | None = None,
     status: CacheStatus = CacheStatus.FETCHED,
     target_status: CacheStatus = CacheStatus.FETCHED,
+    aperture: float = RADIUS,
 ) -> Finding:
     resolution = target.resolve_target(rows, RA, DEC, J2000_MJD_UTC, CONFIG)
     return check_psf_contamination(
         query=plan_psf_query(resolution, RA, DEC, RADIUS),
+        aperture_arcsec=aperture,
         rows=rows,
         target_status=resolution.status,
         target_note=f"target {resolution.status}",
@@ -119,6 +121,7 @@ def test_no_neighbors_is_pass_with_zero_total() -> None:
     assert finding.metrics == {
         "n_neighbors": 0,
         "flux_ratio_total": 0,
+        "flux_ratio_aperture": 0,
         "flux_ratio_brightest": None,
         "delta_mag_brightest": None,
         "required_neighbor_fractional_variation": None,
@@ -170,6 +173,46 @@ def test_brightest_neighbor_ties_break_by_source_id() -> None:
         star(-4.0, 0.0, source_id=5, g=15.0),
     )
     assert "Gaia 5 " in (psf(rows, amplitude=(0.5, "V")).reason or "")
+
+
+# --- Survey aperture (TP-67) ---------------------------------------------------
+
+
+def test_bright_neighbor_outside_the_aperture_only_warns() -> None:
+    rows = (the_target(), star(8.0, 0.0, source_id=2, g=11.5))
+    finding = psf(rows, aperture=6.0)
+    assert finding.severity is Severity.WARN
+    assert finding.metrics["flux_ratio_total"] == pytest.approx(10.0)
+    assert finding.metrics["flux_ratio_aperture"] == 0
+    assert "within 6.0\", the survey's aperture" in (finding.reason or "")
+
+
+def test_aperture_is_inclusive() -> None:
+    """The target sits 0.3" east, so the neighbor is just inside 6"."""
+    rows = (the_target(), star(6.2999, 0.0, source_id=2, g=14.0))
+    assert psf(rows, aperture=6.0).severity is Severity.FAIL
+
+
+def test_only_the_flux_inside_the_aperture_counts_toward_fail() -> None:
+    """Together the two outshine the target; the inner one alone does not."""
+    rows = (
+        the_target(),
+        star(4.0, 0.0, source_id=2, g=14.5),
+        star(8.0, 0.0, source_id=3, g=14.5),
+    )
+    assert psf(rows).severity is Severity.FAIL
+    finding = psf(rows, aperture=6.0)
+    assert finding.severity is Severity.WARN
+    assert finding.metrics["flux_ratio_aperture"] == pytest.approx(
+        flux_ratio(14.5, 14.0)
+    )
+
+
+def test_missing_g_makes_the_aperture_sum_unknown() -> None:
+    rows = (the_target(), star(8.0, 0.0, source_id=2, g=None))
+    finding = psf(rows, aperture=6.0)
+    assert finding.severity is Severity.MANUAL_REVIEW
+    assert finding.metrics["flux_ratio_aperture"] is None
 
 
 # --- Could a neighbor be the variable? ---------------------------------------
@@ -306,6 +349,19 @@ def test_neighbor_query_is_centred_on_the_target() -> None:
         the_target().ra_deg,
         the_target().dec_deg,
     )
+
+
+def test_survey_aperture_comes_from_config_and_is_recorded() -> None:
+    """An equal star 7.5" away is inside ATLAS's 8" but not its 7"."""
+    services = GaiaField((the_target(), star(7.8, 0.0, source_id=2, g=14.0)))
+    finding = audit_psf(services, survey="ATLAS")
+    assert finding.severity is Severity.WARN
+    assert finding.provenance.thresholds["aperture_radius_arcsec.ATLAS"] == 7.0
+
+
+def test_own_radius_is_the_aperture() -> None:
+    services = GaiaField((the_target(), star(7.8, 0.0, source_id=2, g=14.0)))
+    assert audit_psf(services, radius_arcsec=8.0).severity is Severity.FAIL
 
 
 def test_target_cone_rows_are_reused_when_they_cover_the_circle() -> None:

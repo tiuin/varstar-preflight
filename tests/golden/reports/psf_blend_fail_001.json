@@ -62,7 +62,7 @@
       "via": []
     }
   ],
-  "config_hash": "86b7ddf455eb4cb802efebfed9e0385ec92e610889dab3a003235cccb4934ef9",
+  "config_hash": "5eba0574353b8bc7128c73ca15e9b4253ec2dbbd8349481b5979303ace631e3f",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {
@@ -182,6 +182,7 @@
       "check_id": "PSF_CONTAMINATION",
       "metrics": {
         "delta_mag_brightest": -0.40000000000000036,
+        "flux_ratio_aperture": 1.4454397707459279,
         "flux_ratio_brightest": 1.4454397707459279,
         "flux_ratio_total": 1.4454397707459279,
         "n_neighbors": 1,
@@ -204,6 +205,7 @@
           }
         ],
         "thresholds": {
+          "aperture_radius_arcsec.ZTF": 2.0,
           "flux_ratio_fail": 1.0,
           "flux_ratio_warn": 0.1,
           "gaia_ref_epoch_jyear.DR3": 2016.0,
@@ -216,7 +218,7 @@
           "unknown_pm_note_mas_yr": 500.0
         }
       },
-      "reason": "1 Gaia source(s) other than the target within 4.0\"; summed neighbor-to-target flux ratio 1.45 (FAIL at >= 1.0, WARN at >= 0.1); blending also dilutes the measured amplitude; Gaia 1082 (2.5\" away) would have to vary by 62% of its own flux to produce the 0.5 mag amplitude; ratios use Gaia G mean magnitudes counted inside a top-hat radius, not a PSF profile; the amplitude is in r; target Gaia 1081, 0.09\" from the input",
+      "reason": "1 Gaia source(s) other than the target within 4.0\"; summed neighbor-to-target flux ratio 1.45 (1.45 within 2.0\") (FAIL at >= 1.0 within 2.0\", the survey's aperture; WARN at >= 0.1); blending also dilutes the measured amplitude; Gaia 1082 (1.5\" away) would have to vary by 62% of its own flux to produce the 0.5 mag amplitude; ratios use Gaia G mean magnitudes counted inside a top-hat radius, not a PSF profile; the amplitude is in r; target Gaia 1081, 0.09\" from the input",
       "reason_code": null,
       "severity": "FAIL",
       "summary": "heavily blended"

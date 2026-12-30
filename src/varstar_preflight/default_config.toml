@@ -85,6 +85,7 @@ flux_ratio_warn = 0.1
 # Summed ratio for FAIL: neighbors together at least as bright as the target
 # dominate the light. This is the ASAS-SN crowding cut: cumulative neighbor
 # flux exceeding the source's own flux marks a heavily blended source [ASN-X].
+# Only neighbors inside aperture_radius_arcsec count here (TP-67).
 flux_ratio_fail = 1.0
 
 # If a neighbor alone would need to vary by at most this fraction of its own
@@ -180,6 +181,16 @@ start = 1990.0
 ASAS-SN = 30.0
 ZTF = 4.0
 ATLAS = 8.0
+TESS = 120.0
+
+# Neighbors within this distance are inside the survey's own aperture, and only
+# they can make the blending check FAIL (TP-67): the VSX guidelines V.f
+# distances quoted above. Farther neighbors, out to psf_radius_arcsec, can
+# only WARN. A value above psf_radius_arcsec has no further effect.
+[aperture_radius_arcsec]
+ASAS-SN = 17.0
+ZTF = 2.0
+ATLAS = 7.0
 TESS = 120.0
 
 # Useful magnitude range of each survey's data (SURVEY_MAG_LIMITS), from VSX

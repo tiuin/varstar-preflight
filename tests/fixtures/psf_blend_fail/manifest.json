@@ -1,7 +1,7 @@
 {
-  "description": "A brighter Gaia neighbor 2.5 arcsec from the target, inside the ZTF blending radius (category 3, FAIL).",
+  "description": "A brighter Gaia neighbor 1.5 arcsec from the target, inside the ZTF aperture (category 3, FAIL).",
   "files": {
-    "gaia.csv": "e2ced85afb61d203a24348e6b0fc3b539d1b66505773ebb386e8e50a87f64365",
+    "gaia.csv": "ad2ad02356be308a98ebdc6b41a0307a69d3c8e655e7601d9623d8b0a8a07a88",
     "known_variables.tsv": "da630bf9b1e72d28f8af48ee524c2a308fae3d5cbf20aaee3f752369a3ac675c",
     "vsx.tsv": "da900e7090ecba3d646340005eb8b8f7e842ac4d8425c7bcb72594dde0a66f2b"
   },

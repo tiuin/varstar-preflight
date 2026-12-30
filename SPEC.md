@@ -215,7 +215,7 @@ Codes are part of the CLI contract: changing a meaning is a major version bump.
 - **Verdict tables** below are read top to bottom and the first matching row decides, unless the table says otherwise. The §3.1 rules apply on top: in particular, stale data caps `PASS` at `WARN`.
 - **Failed query** means timeout, 429, 5xx, another service error or an offline miss. The finding is then `NOT_CHECKED` with that query's `reason_code`.
 
-**Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `unknown_pm_note_mas_yr`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_agreement_factor`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
+**Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `unknown_pm_note_mas_yr`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `aperture_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_agreement_factor`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
 
 #### Target resolution (shared by checks 1, 2, 3, 7)
 
@@ -302,6 +302,8 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 
 **Needs:** `survey`, whose radius is `psf_radius_arcsec.<survey>` (each at least the companion distance in VSX guidelines V.f), or `radius_arcsec`.
 
+**Aperture (TP-67):** only neighbors with `sep <= aperture_radius_arcsec.<survey>`, by default the companion distance in V.f, can cause `FAIL`. Farther ones, out to the radius, can cause `WARN` only: their light reaches the aperture in part. With `radius_arcsec`, the whole radius is the aperture.
+
 **Neighbors** are Gaia sources other than the target's `source_id` with `sep <= radius` of the circle's centre:
 
 | Target | Centre of the circle | Excluded from the neighbors |
@@ -319,7 +321,7 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 **Calculation**
 
 - Per neighbor: `Δm = G_neighbor - G_target` and `r = F_neighbor/F_target = 10^(-0.4 Δm)`.
-- Severity uses the **summed** ratio `flux_ratio_total = Σr`: several faint neighbors blend as much as one bright one. This matches the ASAS-SN crowding cut (cumulative neighbor flux vs. source flux).
+- Severity uses **summed** ratios, `flux_ratio_total = Σr` over all neighbors and `flux_ratio_aperture` over those in the aperture: several faint neighbors blend as much as one bright one. This matches the ASAS-SN crowding cut (cumulative neighbor flux vs. source flux).
 - The brightest neighbor has the largest `r` (ties by `source_id`).
 - If an amplitude `A` is known (§2.2: `min_mag - max_mag` or `amplitude_mag`) and a neighbor exists, `required_neighbor_fractional_variation` = $(1-10^{-0.4A})(1+r_{\text{tot}})/r$ for the brightest neighbor. Here `r` is its own ratio and $r_{\text{tot}}$ the summed ratio, because the blended light includes every neighbor.
 
@@ -335,7 +337,7 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 
 | Situation | Verdict |
 |-----------|---------|
-| `flux_ratio_total >= flux_ratio_fail` | `FAIL` |
+| `flux_ratio_aperture >= flux_ratio_fail` | `FAIL` |
 | `flux_ratio_total >= flux_ratio_warn` | `WARN` |
 | `required_neighbor_fractional_variation <= max_plausible_fractional_variation` (a neighbor could produce the signal) | `WARN` |
 | The target has no `G` | `MANUAL_REVIEW` |
@@ -343,14 +345,14 @@ Decides which Gaia star the input position refers to. The outcome and `source_id
 | Target `PM_UNKNOWN`, `NONE` or `AMBIGUOUS` | `MANUAL_REVIEW` |
 | None of the above, including no neighbors | `PASS` |
 
-When some neighbor's `G` is missing, the known neighbors' sum is a lower bound and still sets `WARN`/`FAIL`, so a known `FAIL` stays `FAIL`.
+When some neighbor's `G` is missing, the known neighbors' sums are lower bounds and still set `WARN`/`FAIL`, so a known `FAIL` stays `FAIL`.
 
 **Metrics**
 
 | Metric | No neighbors | Some `G` missing |
 |--------|---------------|------------------|
 | `n_neighbors` | 0 | the count |
-| `flux_ratio_total` | 0 | null |
+| `flux_ratio_total`, `flux_ratio_aperture` | 0 | null |
 | `flux_ratio_brightest`, `delta_mag_brightest` | null | null |
 | `required_neighbor_fractional_variation` | null | null |
 

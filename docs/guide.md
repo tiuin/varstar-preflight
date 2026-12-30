@@ -83,8 +83,8 @@ Either way, SIMBAD and the wider literature are not searched: check them yoursel
 
 Survey pixels are large, so the light of nearby stars mixes with your target's. This check adds up the Gaia brightness of every neighbour within the survey's blending radius (ASAS-SN 30″, ATLAS 8″, ZTF 4″, TESS 120″), or within `--radius-arcsec` for your own data, as a ratio of the target's brightness (`flux_ratio_total`).
 
-- `FAIL`: the neighbours together are at least as bright as the target (ratio ≥ 1).
-- `WARN`: they add at least 10% (ratio ≥ 0.1), or the brightest neighbour could produce your amplitude by varying by 50% or less.
+- `FAIL`: the neighbours inside the survey's own aperture (ASAS-SN 17″, ATLAS 7″, ZTF 2″, TESS 120″) are together at least as bright as the target (`flux_ratio_aperture` ≥ 1). With `--radius-arcsec`, your whole radius counts as the aperture.
+- `WARN`: all neighbours together add at least 10% (`flux_ratio_total` ≥ 0.1), or the brightest neighbour could produce your amplitude by varying by 50% or less.
 - `MANUAL_REVIEW`: a brightness is missing in Gaia, or the target is not resolved.
 - `NOT_CHECKED` (`INPUT_MISSING`): neither `--survey` nor `--radius-arcsec` given.
 
@@ -149,7 +149,8 @@ Real data is incomplete and sometimes wrong. This is how the tool handles that i
 | A catalog value is missing | Treats it as unknown, never as zero | Read the reason |
 | Another catalog gives a type or period | Quotes it without checking it | Compare with your own data: automatic classifications can be badly wrong |
 | Your period is close to both the VSX period and an alias of it | Passes only if it is clearly nearer the VSX period; otherwise `MANUAL_REVIEW` | Give all the reliable digits, above all for periods under about 3.5 hours |
-| Neighbours near the edge of the survey's radius | Counts every Gaia star inside fully and none outside, in Gaia's G brightness | Treat the ratio as an estimate; with a wide radius, expect warnings in crowded fields |
+| Neighbours near the edge of the survey's radius | Counts every Gaia star inside fully and none outside, in Gaia's G brightness. Neighbours outside the survey's aperture can only cause a `WARN` | Treat the ratio as an estimate; with a wide radius, expect warnings in crowded fields |
+| The object is a galaxy, quasar or nebula, not a star | Does not notice: no check asks what kind of object it is. A galaxy that is in no variable-star catalog can pass every catalog check | Look at a sky image of the position, for example in Aladin, and look the object up in SIMBAD or NED |
 | A solar-system object too faint for your survey | Lists it without a warning, but only if you give `--survey`; comets always count | Give `--survey` |
 | A service fails or sends an unreadable answer | Tries the next mirror, then an older cached answer, then reports `NOT_CHECKED` | Try again later |
 | The daily request limit is used up | Reports `RATE_LIMITED`; a new star takes about three of VizieR's 100 requests a day | Continue the next day (UTC) |

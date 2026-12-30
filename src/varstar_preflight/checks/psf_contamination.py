@@ -4,8 +4,10 @@ Neighbors are Gaia sources (other than the target) within a top-hat radius:
 the survey's ``psf_radius_arcsec`` or the user's ``radius_arcsec``. The circle
 is centred on a ``RESOLVED`` target's Gaia catalog position, otherwise on the
 raw input. Target and neighbors are compared at the same Gaia ``ref_epoch``,
-so nothing is propagated. ``plan_psf_query`` places the circle;
-``check_psf_contamination`` turns the Gaia rows inside it into the finding.
+so nothing is propagated. Only neighbors inside the survey's own aperture
+(``aperture_radius_arcsec``) can make it FAIL (TP-67). ``plan_psf_query``
+places the circle; ``check_psf_contamination`` turns the Gaia rows inside it
+into the finding.
 """
 
 from __future__ import annotations
@@ -105,6 +107,7 @@ def required_fractional_variation(
 def check_psf_contamination(
     *,
     query: PsfQuery,
+    aperture_arcsec: float,
     rows: Sequence[GaiaSource],
     target_status: TargetStatus,
     target_note: str,
@@ -119,7 +122,7 @@ def check_psf_contamination(
     ``record`` is the query whose rows are measured; ``target_record`` the one
     that resolved the target and gave its G (often the same query; provenance
     holds one record per source, so it lists ``record``). Either being stale
-    caps PASS.
+    caps PASS. Neighbors beyond ``aperture_arcsec`` can WARN but not FAIL.
     """
     radius = query.radius_arcsec
     found = neighbors(rows, query)
@@ -136,6 +139,7 @@ def check_psf_contamination(
     ratios.sort(key=lambda item: (-item[0], item[1].source.source_id))
     known_total = sum(r for r, _ in ratios)
     complete = target_g is not None and not no_g
+    known_aperture = sum(r for r, n in ratios if n.sep_arcsec <= aperture_arcsec)
     total = known_total if complete else None
     brightest = ratios[0] if complete and ratios else None
 
@@ -156,11 +160,14 @@ def check_psf_contamination(
         )
     if ratios:
         lower = "" if complete else " (a lower bound)"
-        severity = _ratio_severity(known_total, config)
-        severities.append(severity)
+        severities.append(_ratio_severity(known_total, known_aperture, config))
+        inside, fail_where = "", ""
+        if aperture_arcsec < radius:
+            inside = f' ({known_aperture:.3g} within {aperture_arcsec}")'
+            fail_where = f" within {aperture_arcsec}\", the survey's aperture"
         reasons.append(
-            f"summed neighbor-to-target flux ratio {known_total:.3g}{lower} "
-            f"(FAIL at >= {config.flux_ratio_fail}, WARN at >= "
+            f"summed neighbor-to-target flux ratio {known_total:.3g}{lower}{inside} "
+            f"(FAIL at >= {config.flux_ratio_fail}{fail_where}; WARN at >= "
             f"{config.flux_ratio_warn}); blending also dilutes the measured "
             "amplitude"
         )
@@ -209,6 +216,7 @@ def check_psf_contamination(
         metrics={
             "n_neighbors": len(found),
             "flux_ratio_total": total,
+            "flux_ratio_aperture": known_aperture if complete else None,
             "flux_ratio_brightest": None if brightest is None else brightest[0],
             "delta_mag_brightest": (
                 None
@@ -221,8 +229,8 @@ def check_psf_contamination(
     )
 
 
-def _ratio_severity(total: float, config: Config) -> Severity:
-    if total >= config.flux_ratio_fail:
+def _ratio_severity(total: float, aperture: float, config: Config) -> Severity:
+    if aperture >= config.flux_ratio_fail:
         return Severity.FAIL
     if total >= config.flux_ratio_warn:
         return Severity.WARN

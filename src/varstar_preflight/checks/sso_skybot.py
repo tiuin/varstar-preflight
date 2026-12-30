@@ -1,16 +1,19 @@
 """SSO_SKYBOT: was a known solar-system object there at the peak? (SPEC 3.2 #4, TP-17).
 
-One SkyBoT cone at the raw input position and ``peak_epoch_mjd_utc``. Any
-object returned is a ``WARN``; an empty answer is a ``PASS`` that means "no
-known object", not "no object". Separations are recomputed here from the
+One SkyBoT cone at the raw input position and ``peak_epoch_mjd_utc``. An
+object returned is a ``WARN`` unless it is too faint to matter in the declared
+survey's data; an empty answer is a ``PASS`` that means "no known object", not
+"no object". Separations are recomputed here from the
 returned positions, so they do not depend on the service's rounding.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 
 from varstar_preflight.checks.astrometry import separation_arcsec
+from varstar_preflight.config import Config
 from varstar_preflight.models import (
     CatalogResult,
     CheckId,
@@ -19,10 +22,27 @@ from varstar_preflight.models import (
     Provenance,
     Severity,
     SsoObject,
+    Survey,
     stale_capped,
 )
 
 THRESHOLD_KEYS = ("sso_radius_arcsec", "timeout_s.skybot")
+
+
+def faint_limit_keys(survey: Survey) -> tuple[str, ...]:
+    """Config keys behind ``faint_limit_mag``."""
+    return ("flux_ratio_warn", f"survey_faint_mag.{survey.value}")
+
+
+def faint_limit_mag(survey: Survey, config: Config) -> float:
+    """Magnitude beyond which an object cannot matter in ``survey``'s data.
+
+    There it has less than ``flux_ratio_warn`` of the flux of the faintest star
+    the survey is useful for. Never brighter than that star. SkyBoT predicts V;
+    the difference from the survey's own band is ignored.
+    """
+    margin = -2.5 * math.log10(min(config.flux_ratio_warn, 1.0))
+    return config.survey_faint_mag.get(survey.value) + margin
 
 
 def check_sso_skybot(
@@ -32,8 +52,15 @@ def check_sso_skybot(
     epoch_mjd_utc: float,
     radius_arcsec: float,
     skybot: CatalogResult[SsoObject],
+    faint_limit: float | None,
     thresholds: Mapping[str, ParameterValue],
 ) -> Finding:
+    """``faint_limit``: objects predicted fainter than this magnitude do not count.
+
+    ``None`` when no survey was declared: then every object counts. So does an
+    object without a predicted magnitude, and every comet: an outburst can make
+    one far brighter than predicted.
+    """
     objects = sorted(
         (
             (separation_arcsec(ra_deg, dec_deg, obj.ra_deg, obj.dec_deg), obj)
@@ -43,17 +70,24 @@ def check_sso_skybot(
     )
     provenance = Provenance(thresholds=thresholds, sources=(skybot.record,))
     where = f'within {radius_arcsec}" at MJD {epoch_mjd_utc} (UTC)'
-    if objects:
+    faint = [item for item in objects if _too_faint(item[1], faint_limit)]
+    counted = [item for item in objects if not _too_faint(item[1], faint_limit)]
+    if counted:
         severity = Severity.WARN
-        sep, nearest = objects[0]
-        listed = ", ".join(f'{obj.name} ({s:.1f}")' for s, obj in objects[:5])
-        more = f" and {len(objects) - 5} more" if len(objects) > 5 else ""
         reason = (
-            f"{len(objects)} known solar-system object(s) {where}: {listed}{more}; "
+            f"{len(counted)} known solar-system object(s) {where}: "
+            f"{_listed(counted)}; "
             "a moving object crossing the aperture can mimic an outburst or "
             "eclipse at that epoch"
         )
         summary = "known solar-system object nearby"
+    elif faint:
+        severity = Severity.PASS
+        reason = (
+            f"no known solar-system object {where} bright enough to matter; "
+            "unknown objects are not excluded"
+        )
+        summary = "no known solar-system object bright enough to matter"
     else:
         severity = Severity.PASS
         reason = (
@@ -61,6 +95,11 @@ def check_sso_skybot(
             "are not excluded"
         )
         summary = "no known solar-system object"
+    if faint:
+        reason += (
+            f"; {len(faint)} too faint to affect the survey's data (predicted "
+            f"fainter than V {faint_limit:.1f}): {_listed(faint)}"
+        )
     capped = stale_capped(severity, provenance)
     if capped is not severity:
         reason += "; SkyBoT data came from an expired cache entry"
@@ -77,3 +116,14 @@ def check_sso_skybot(
         },
         provenance=provenance,
     )
+
+
+def _too_faint(obj: SsoObject, faint_limit: float | None) -> bool:
+    if faint_limit is None or obj.vmag is None or obj.is_comet:
+        return False
+    return obj.vmag > faint_limit
+
+
+def _listed(objects: list[tuple[float, SsoObject]]) -> str:
+    listed = ", ".join(f'{obj.name} ({sep:.1f}")' for sep, obj in objects[:5])
+    return listed + (f" and {len(objects) - 5} more" if len(objects) > 5 else "")

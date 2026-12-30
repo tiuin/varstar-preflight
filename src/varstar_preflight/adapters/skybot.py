@@ -8,6 +8,10 @@ against the live service on 2026-12-19:
   | ...`` header and one ``|``-separated line per object (RA in sexagesimal
   hours, Dec in sexagesimal degrees, J2000 equatorial);
 - nothing found: HTTP 204 with an empty body (``# Flag: 0`` is accepted too);
+- comets (checked 2026-12-30): class ``Comet``, the full designation in the
+  ``Num`` column (``62P/Tsuchinshan``) and a short one in ``Name`` (``62P``),
+  and a magnitude of ``0.0`` when none is predicted;
+- moons come with the planets, class ``Satellite``, many without a magnitude;
 - a bad request: HTTP 400 with ``# Flag: -1`` (the client reports it as
   ``BAD_RESPONSE``).
 
@@ -48,7 +52,7 @@ def endpoint(host: str) -> str:
 
 MJD_TO_JD = 2400000.5
 GEOCENTRE = "500"
-# Bit mask of object kinds to return: asteroids, planets, comets.
+# Bit mask of object kinds to return: asteroids, planets (with moons), comets.
 ALL_OBJECT_KINDS = "111"
 
 COLUMNS = (
@@ -61,6 +65,7 @@ COLUMNS = (
     "Err(arcsec)",
     "d(arcsec)",
 )
+COMET_CLASS = "Comet"
 FLAG_PATTERN = re.compile(r"^# Flag: (-?\d+)\s*$")
 
 
@@ -164,16 +169,26 @@ def _object(line: str) -> SsoObject:
     if not name:
         raise ResponseError("object without a name")
     number = cell["Num"]
+    is_comet = cell["Class"] == COMET_CLASS
+    if number not in ("", "-"):
+        name = number if is_comet else f"({number}) {name}"
     mv = cell["Mv"]
     try:
         return SsoObject(
-            name=name if number in ("", "-") else f"({number}) {name}",
+            name=name,
             ra_deg=(15.0 * _sexagesimal(cell["RA(h)"], "RA(h)")) % 360.0,
             dec_deg=_sexagesimal(cell["DE(deg)"], "DE(deg)"),
-            vmag=None if mv == "-" else optional_float(mv, "Mv"),
+            vmag=_magnitude(mv, is_comet),
+            is_comet=is_comet,
         )
     except ValueError as exc:  # pydantic's ValidationError is a ValueError
         raise ResponseError(f"invalid SkyBoT row: {exc}") from exc
+
+
+def _magnitude(text: str, is_comet: bool) -> float | None:
+    """Predicted V, or ``None``. For a comet, SkyBoT's 0.0 means no prediction."""
+    value = None if text == "-" else optional_float(text, "Mv")
+    return None if is_comet and value == 0.0 else value
 
 
 def _sexagesimal(text: str, column: str) -> float:

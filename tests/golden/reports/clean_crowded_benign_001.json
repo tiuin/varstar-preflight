@@ -285,7 +285,9 @@
           }
         ],
         "thresholds": {
+          "flux_ratio_warn": 0.1,
           "sso_radius_arcsec": 30.0,
+          "survey_faint_mag.ASAS-SN": 16.5,
           "timeout_s.skybot": 30.0
         }
       },

@@ -415,15 +415,19 @@ If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be t
 |-----------|---------|
 | No `peak_epoch_mjd_utc` | `NOT_CHECKED` (`INPUT_MISSING`) |
 | Query failed | `NOT_CHECKED` |
-| Any object returned | `WARN` |
+| Any object that counts | `WARN` |
+| Only objects too faint to matter | `PASS`; `reason` names them |
 | Empty response | `PASS`: "no known SSO", not "no SSO" |
-| Empty response from a stale cached answer | `WARN` instead of `PASS` |
+| `PASS` from a stale cached answer | `WARN` instead |
 
-- Every object SkyBoT returns counts; there is no second radius cut.
+- **Too faint to matter (TP-64):** with a `survey` given, an object whose predicted V magnitude is fainter than `survey_faint_mag.<survey> - 2.5 log10(flux_ratio_warn)` does not count. It has less than `flux_ratio_warn` (at most 1 here) of the flux of the faintest star the survey is useful for. With the defaults this is 2.5 mag beyond the survey's faint limit; the difference between V and the survey's band is ignored.
+- **Comets always count**, whatever their predicted magnitude: an outburst can make one far brighter than predicted.
+- Every other object SkyBoT returns counts, including one without a magnitude, and all of them when no `survey` is given. There is no second radius cut.
 - `sep_arcsec` is recomputed from the returned position.
-- A numbered object is named `(<number>) <name>`.
+- A numbered object is named `(<number>) <name>`; a comet by its full designation, e.g. `62P/Tsuchinshan`.
+- SkyBoT covers asteroids, planets, their moons, and comets. Glare from a bright planet beyond `sso_radius_arcsec` is not detected.
 
-**Metrics:** `objects`, records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`, ties by name. `vmag` is null when SkyBoT gives none.
+**Metrics:** `objects`, every object returned, as records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`, ties by name. `vmag` is null when SkyBoT gives none, which for a comet it writes as 0.0.
 
 #### 5. `COMPLETENESS`
 

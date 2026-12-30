@@ -440,11 +440,19 @@ def _sso_finding(
             summary="solar-system objects could not be checked",
             reason=skybot.reason,
         )
+    survey = audit_input.survey
+    faint_limit = None
+    if survey is not None:
+        faint_limit = sso_skybot.faint_limit_mag(survey, config)
+        thresholds = config.values_for(
+            (*sso_skybot.THRESHOLD_KEYS, *sso_skybot.faint_limit_keys(survey))
+        )
     return sso_skybot.check_sso_skybot(
         ra_deg=position.ra_deg,
         dec_deg=position.dec_deg,
         epoch_mjd_utc=epoch,
         radius_arcsec=config.sso_radius_arcsec,
         skybot=skybot,
+        faint_limit=faint_limit,
         thresholds=thresholds,
     )

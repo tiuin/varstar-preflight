@@ -101,10 +101,10 @@ The metric `alias_candidates` lists the periods your signal could really have if
 
 ### 5. `SSO_SKYBOT`: was it an asteroid?
 
-Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known solar-system objects within 30″ of your position at that moment.
+Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known asteroids, comets, planets and moons within 30″ of your position at that moment.
 
 - `WARN`: at least one known object was there; the metric `objects` lists them with distance and magnitude.
-- `PASS`: none known. An unknown object is still possible.
+- `PASS`: none known, or only ones far too faint to affect your survey's data, which the reason names. That needs `--survey`; without it every object counts. Comets always count, because they can suddenly become much brighter than predicted. An unknown object is still possible.
 
 Use it for transients and flares; it does not apply to a regular variable.
 

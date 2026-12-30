@@ -26,7 +26,8 @@ from tests.fakes import (
 from varstar_preflight.adapters.cache import DiskCache, ResponseError
 from varstar_preflight.adapters.http_client import HttpResponse, TransportTimeout
 from varstar_preflight.adapters.skybot import SkybotAdapter, parse_skybot_text
-from varstar_preflight.checks.sso_skybot import check_sso_skybot
+from varstar_preflight.checks.sso_skybot import check_sso_skybot, faint_limit_mag
+from varstar_preflight.config import load_config
 from varstar_preflight.models import (
     CacheStatus,
     CatalogResult,
@@ -37,6 +38,7 @@ from varstar_preflight.models import (
     Source,
     SourceRecord,
     SsoObject,
+    Survey,
     Unavailable,
 )
 
@@ -92,6 +94,34 @@ def test_nothing_found_is_empty(text: str) -> None:
 def test_missing_magnitude_is_none() -> None:
     (obj,) = parse_skybot_text(body(ROW_NUMBERED.replace("18.2", "-")))
     assert obj.vmag is None
+
+
+def comet_row(mv: str) -> str:
+    return (
+        " 999P/Mock | 999P | 01 59 59.6683 | +12 00 33.030 | Comet"
+        f" | {mv} | 0.500 | 33.386 \n"
+    )
+
+
+def test_comet_has_its_full_name_and_is_marked() -> None:
+    (comet,) = parse_skybot_text(body(comet_row("19.2")))
+    assert (comet.name, comet.vmag, comet.is_comet) == ("999P/Mock", 19.2, True)
+    (asteroid,) = parse_skybot_text(body(ROW_NUMBERED))
+    assert not asteroid.is_comet
+
+
+def test_zero_magnitude_is_missing_only_for_comets() -> None:
+    (comet,) = parse_skybot_text(body(comet_row("0.0")))
+    assert comet.vmag is None
+    planet = ROW_NUMBERED.replace("MB>Middle", "Planet").replace("18.2", "0.0")
+    (obj,) = parse_skybot_text(body(planet))
+    assert obj.vmag == 0.0
+
+
+def test_moon_without_magnitude() -> None:
+    row = ROW_NUMBERED.replace("MB>Middle", "Satellite").replace("18.2", "")
+    (moon,) = parse_skybot_text(body(row))
+    assert (moon.name, moon.vmag) == ("(900001) MOCK_OBJ_0001", None)
 
 
 @pytest.mark.parametrize(
@@ -184,14 +214,22 @@ def test_needs_the_skybot_client(tmp_path: Path) -> None:
 RA, DEC = 30.0, 12.0
 
 
-def obj(name: str, east_arcsec: float, vmag: float | None = 19.0) -> SsoObject:
+def obj(
+    name: str, east_arcsec: float, vmag: float | None = 19.0, is_comet: bool = False
+) -> SsoObject:
     return SsoObject(
-        name=name, ra_deg=RA + east_arcsec / 3600.0, dec_deg=DEC, vmag=vmag
+        name=name,
+        ra_deg=RA + east_arcsec / 3600.0,
+        dec_deg=DEC,
+        vmag=vmag,
+        is_comet=is_comet,
     )
 
 
 def sso(
-    objects: tuple[SsoObject, ...], status: CacheStatus = CacheStatus.FETCHED
+    objects: tuple[SsoObject, ...],
+    status: CacheStatus = CacheStatus.FETCHED,
+    faint_limit: float | None = None,
 ) -> Finding:
     record = SourceRecord(
         source=Source.SKYBOT,
@@ -207,6 +245,7 @@ def sso(
         epoch_mjd_utc=60000.0,
         radius_arcsec=30.0,
         skybot=CatalogResult[SsoObject](rows=objects, record=record),
+        faint_limit=faint_limit,
         thresholds={},
     )
 
@@ -232,3 +271,59 @@ def test_stale_empty_answer_is_capped_at_warn() -> None:
     finding = sso((), CacheStatus.STALE_OFFLINE)
     assert finding.severity is Severity.WARN
     assert "expired cache" in (finding.reason or "")
+
+
+def test_faint_limit_is_the_flux_margin_beyond_the_survey_limit(tmp_path: Path) -> None:
+    config = load_config()
+    assert faint_limit_mag(Survey.ZTF, config) == pytest.approx(21.0 + 2.5)
+    assert faint_limit_mag(Survey.ASAS_SN, config) == pytest.approx(16.5 + 2.5)
+    # A ratio above 1 must not make the limit brighter than the survey's.
+    override = tmp_path / "ratio.toml"
+    override.write_text(
+        "flux_ratio_warn = 2.0\nflux_ratio_fail = 3.0\n", encoding="utf-8"
+    )
+    assert faint_limit_mag(Survey.ZTF, load_config(override)) == 21.0
+
+
+def test_only_too_faint_objects_pass_and_are_named() -> None:
+    finding = sso((obj("FAINT", 5.0, 24.8),), faint_limit=23.5)
+    assert finding.severity is Severity.PASS
+    assert finding.reason is not None
+    assert "fainter than V 23.5" in finding.reason and "FAINT" in finding.reason
+    assert [o["name"] for o in finding.metrics["objects"]] == ["FAINT"]  # type: ignore[index, union-attr]
+
+
+@pytest.mark.parametrize(
+    ("vmag", "faint_limit"),
+    [
+        (23.5, 23.5),  # at the limit
+        (None, 23.5),  # magnitude unknown
+        (24.8, None),  # no survey given
+    ],
+)
+def test_objects_that_may_matter_still_warn(
+    vmag: float | None, faint_limit: float | None
+) -> None:
+    finding = sso((obj("ROCK", 5.0, vmag),), faint_limit=faint_limit)
+    assert finding.severity is Severity.WARN
+
+
+def test_a_faint_comet_still_warns() -> None:
+    finding = sso((obj("COMET", 5.0, 27.9, is_comet=True),), faint_limit=23.5)
+    assert finding.severity is Severity.WARN
+
+
+def test_bright_object_warns_and_faint_ones_are_kept_apart() -> None:
+    finding = sso((obj("FAINT", 5.0, 24.8), obj("BRIGHT", 9.0, 18.0)), faint_limit=23.5)
+    assert finding.severity is Severity.WARN
+    assert finding.reason is not None
+    assert finding.reason.startswith("1 known solar-system object(s)")
+    assert finding.reason.index("BRIGHT") < finding.reason.index("FAINT")
+    assert len(finding.metrics["objects"]) == 2  # type: ignore[arg-type]
+
+
+def test_stale_answer_with_only_faint_objects_is_capped_at_warn() -> None:
+    finding = sso(
+        (obj("FAINT", 5.0, 24.8),), CacheStatus.STALE_OFFLINE, faint_limit=23.5
+    )
+    assert finding.severity is Severity.WARN

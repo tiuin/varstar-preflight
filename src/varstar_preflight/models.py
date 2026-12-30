@@ -786,10 +786,13 @@ class KnownVariable(FrozenModel):
 
 
 class SsoObject(FrozenModel):
+    """One solar-system object near the position. ``vmag`` is predicted."""
+
     name: NonEmptyStr
     ra_deg: Annotated[float, Field(ge=0.0, lt=360.0)]
     dec_deg: Annotated[float, Field(ge=-90.0, le=90.0)]
     vmag: float | None
+    is_comet: bool = False
 
 
 class DataServices(Protocol):

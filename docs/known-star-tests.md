@@ -8,16 +8,29 @@ These runs are not part of CI. They need the live services, and the answers can 
 
 ## Plan
 
-**Target:** about 100 stars, chosen to cover different situations. The mix matters more than the number: a famous star mostly tests one thing, whether the tool finds a star that is already in VSX.
+**Target:** about 95 stars and 10 solar-system tests, chosen to cover different situations. The mix matters more than the number: a famous star mostly tests one thing, whether the tool finds a star that is already in VSX.
 
-| Group | Stars | What it tests |
+| Group | Tests | What it tests |
 |-------|-------|---------------|
 | Known variables of many types | 35 | Missed duplicates |
 | Ordinary stars not in VSX | 25 | False alarms |
 | Crowded fields and close pairs | 15 | Wrong star chosen, blending |
 | Fast movers, or no Gaia proper motion | 10 | Position handling |
 | Wrong periods given on purpose | 10 | `PERIOD_ALIAS` |
-| Asteroids at a known place and time | 5 | `SSO_SKYBOT` |
+| Solar-system objects at a known place and time | 10 | `SSO_SKYBOT`, see below |
+
+About 70 of the stars are known variables, which must be found in VSX. The 25 ordinary stars are not in VSX and must not raise false alarms.
+
+**Solar-system tests:** a moving object passing by can look like a sudden brightening.
+
+| Object | Tests | What it shows |
+|--------|-------|---------------|
+| Asteroids | 4 | One bright, one faint, one near-Earth, and one position at another time, which must find nothing |
+| Comets | 2 | They are found, named properly, and count whatever their predicted magnitude |
+| Planets | 2 | Slow, distant ones (Uranus, Neptune), which can look like stars |
+| Moons | 2 | They are found and named; many have no predicted magnitude |
+
+SkyBoT has its own limit of 50 requests a day, separate from VizieR's.
 
 **Next round:** the ordinary stars. False alarms have not been tested live yet. These should be faint, typical survey stars, because that is what users submit.
 
@@ -79,7 +92,7 @@ Cyg X-1 and the Crab pulsar ran with the TP-63 fix already in place; the other 1
 | 1 | Mira | Its Gaia entry has no proper motion, so it lay outside the 2″ match radius and the report did not mention it | Fixed: TP-61 |
 | 2 | UV Cet | Both stars of the pair are in VSX and lie within the `FAIL` distance, but the report names only the nearest match. The position given was also nearly 2″ off | Open |
 | 3 | SX Phe, HW Vir | A correct period shorter than about 3.5 hours always got `MANUAL_REVIEW`: its one-month alias falls inside the 0.5% tolerance. The report said the alias was "just as close" even though the given period agreed with VSX over a thousand times better | Fixed: TP-63. Replayed from the cache, both now `PASS`, and no other star changed |
-| 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. Every object SkyBoT returns counts (SPEC §3.2 #4) | Open |
+| 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. At the time every object SkyBoT returned counted | Fixed: TP-64. Replayed from the cache, it now gives `PASS` and names the asteroid |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed.
 

@@ -8,37 +8,43 @@ These runs are not part of CI. They need the live services, and the answers can 
 
 ## Plan
 
-**Target:** about 95 stars and 10 solar-system tests, chosen to cover different situations. The mix matters more than the number: a famous star mostly tests one thing, whether the tool finds a star that is already in VSX.
+**Target:** about 210 tests, chosen to cover different situations. A large sample is used only where a rate is measured (missed duplicates, false alarms). For everything else a few well-chosen cases show whether the tool copes with that kind of object.
 
 | Group | Tests | What it tests |
 |-------|-------|---------------|
-| Known variables of many types | 35 | Missed duplicates |
-| Ordinary stars not in VSX | 25 | False alarms |
-| Crowded fields and close pairs | 15 | Wrong star chosen, blending |
-| Fast movers, or no Gaia proper motion | 10 | Position handling |
-| Wrong periods given on purpose | 10 | `PERIOD_ALIAS` |
-| Solar-system objects at a known place and time | 10 | `SSO_SKYBOT`, see below |
+| **Variable stars** | **100** | |
+| Known variables of many types | 50 | Missed duplicates |
+| Crowded fields, clusters and close pairs | 20 | Wrong star chosen, blending |
+| Fast movers, or no Gaia proper motion | 15 | Position handling |
+| Wrong periods given on purpose | 15 | `PERIOD_ALIAS` |
+| **Ordinary stars** | **58** | |
+| Random stars, magnitude 13 to 16 | 50 | The false-alarm rate |
+| Faint stars beside a very bright one | 5 | Glare and image artefacts can fake variability |
+| White dwarfs and brown dwarfs | 3 | Very blue, very red and faint stars |
+| **Solar-system objects** | **17** | `SSO_SKYBOT` |
+| Asteroids | 8 | Bright, faint, near-Earth, and positions where nothing should be found |
+| Comets | 5 | Found, named properly, and counted whatever their predicted magnitude |
+| Planets and moons | 4 | Slow, distant planets can look like stars; many moons have no predicted magnitude |
+| **Other objects** | **38** | |
+| Quasars and active galaxies | 10 | They vary and look like stars |
+| Normal galaxies | 10 | Gaia may have no entry, or several, for a fuzzy object |
+| Supernovae | 5 | A new light in or near a galaxy |
+| Gravitational lenses | 4 | Two lensed quasars (several images of one object, close together) and two microlensing events (a star brightened once by a mass passing in front) |
+| Pulsars | 3 | Rarely visible in ordinary light |
+| Stars with transiting planets | 3 | Shallow, regular dips that look like an eclipsing binary |
+| Nebulae | 3 | Not stars, but can have a star-like core |
 
-About 70 of the stars are known variables, which must be found in VSX. The 25 ordinary stars are not in VSX and must not raise false alarms.
+A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star orbiting one) is in round 2, and quasars and gravitational lenses are listed above.
 
-**Solar-system tests:** a moving object passing by can look like a sudden brightening.
+**What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-| Object | Tests | What it shows |
-|--------|-------|---------------|
-| Asteroids | 4 | One bright, one faint, one near-Earth, and one position at another time, which must find nothing |
-| Comets | 2 | They are found, named properly, and count whatever their predicted magnitude |
-| Planets | 2 | Slow, distant ones (Uranus, Neptune), which can look like stars |
-| Moons | 2 | They are found and named; many have no predicted magnitude |
+**Next rounds, in order:** the first 25 ordinary stars (started 2026-12-30), then quasars and galaxies, then the rest.
 
-SkyBoT has its own limit of 50 requests a day, separate from VizieR's.
+**What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 
-**Next round:** the ordinary stars. False alarms have not been tested live yet. These should be faint, typical survey stars, because that is what users submit.
+**Pace:** a test takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 tests. Solar-system tests can run on SkyBoT alone, which has its own limit of 50 requests a day. Never raise a service limit to go faster (SPEC §5.5).
 
-**What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 11% for 27 stars, 3% for 100. These stars are hand-picked, so this is only a rough guide.
-
-**Pace:** a star takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 stars. Never raise a service limit to go faster (SPEC §5.5).
-
-**Before a release:** run a fixed set of 15 to 20 stars covering every group. Repeat the full set only after a major change to the matching or the data sources.
+**Before a release:** run a fixed set of 15 to 20 objects covering the main groups. Repeat the full set only after a major change to the matching or the data sources.
 
 **When a star shows a problem:** record it under [Findings](#findings), add a backlog task, and guard the fix with a synthetic test.
 

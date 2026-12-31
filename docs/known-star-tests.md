@@ -46,7 +46,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-**Progress:** 240 tests run by 2026-12-31: every group in the table above, and orders 1 to 3 below. Still to do: orders 4 and 5 (objects not chosen yet). The test days with a higher limit are over; the rest runs at the default daily limit.
+**Progress:** 240 tests run by 2026-12-31: every group in the table above, and orders 1 to 3 below. Still to do: order 4 (objects not chosen yet) and order 5 (stars chosen, not run yet). The test days with a higher limit are over; the rest runs at the default daily limit.
 
 **Next: realistic use.** The groups above cover nearly every kind of object, but mostly famous stars, and random stars of one brightness range as candidates from one survey. The next groups test the tool the way people will use it. More famous variables, galaxies, quasars, pulsars, planets or nebulae would mostly repeat what is known.
 
@@ -56,9 +56,23 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 | 2 (done) | Typical user mistakes: wrong units, wrong date format, forgotten minus sign | 15 | New users will make them. The tool should stop or make the problem obvious; a confident wrong answer would be worse than none |
 | 3 (done) | Awkward positions: both sides of RA 0h, the south celestial pole, the Galactic center, a fast star at today's position | 7 | Classic places for errors in sky calculations. Only the north pole has been tried |
 | 4 | Little-known variables chosen at random, with position and period from another catalog than VSX | 50 | The known variables so far were hand-picked, with good data. Old entries with poor positions are where a duplicate could be missed or a correct period questioned. No miss in 50 means a true rate below about 6% |
-| 5 | Faint ordinary stars, magnitude 16 to 20, as ZTF, ATLAS and TESS candidates | 30 | The random stars so far were magnitude 13 to 16 and tested as ASAS-SN. Many new discoveries are fainter and come from the other surveys, whose blending radii differ |
+| 5 | Faint ordinary stars as ZTF, ATLAS and TESS candidates, chosen as described below | 30 | The random stars so far were magnitude 13 to 16 and tested as ASAS-SN. Many new discoveries are fainter and come from the other surveys, whose blending radii differ |
 
 Orders 1 to 3 come first: they need few requests and cover what a new user meets first. Order 4 has the best chance of finding a missed duplicate. Together they need about 300 VizieR requests, 3 to 4 days at the default limit.
+
+**How the faint stars (order 5) are chosen:** at random, by rules fixed before looking at any star.
+
+| Survey | Stars | Gaia G magnitude | Declination | What it mainly tests |
+|--------|-------|------------------|-------------|----------------------|
+| ZTF | 14 | 16 to 20.5 | north of −30° | Faint stars, and the narrow blending radius |
+| ATLAS | 10 | 15 to 17.5 | north of −50° | A middle-sized blending radius, near the survey's faint limit |
+| TESS | 6 | 12 to 14.5 | whole sky | The very wide blending radius |
+
+- **Position:** random points on the sky, half of them within 15° of the plane of the Milky Way, as crowding matters most.
+- **Star:** each point gets its own narrow slice of the magnitude range, so that all magnitudes are covered evenly. The Gaia DR3 star in that slice nearest to the point is taken.
+- **Nothing is left out:** stars without a proper motion, with a close neighbor or already known to vary stay in and are noted. Skipping them would make the tool look better than it is. A correct match with a known variable is not a false alarm.
+- **Test input:** as for the earlier random stars: an invented period, peak time and small amplitude, and a position up to 1″ off. The magnitude is in the survey's own band, estimated from Gaia's.
+- **What it can show:** no wrong VSX `FAIL` in 30 means a true rate probably below about 10% for such stars. There are too few stars per survey for a rate of its own.
 
 **What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 

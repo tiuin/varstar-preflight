@@ -5,7 +5,7 @@
 - Testing & fixtures: `TESTING.md`
 - Task IDs (TP-NN): `BACKLOG.md`
 
-Verification Before Handoff.
+## Verification Before Handoff
 Precedence on conflict: `SPEC.md` > `TESTING.md` > `BACKLOG.md` > `README.md`, `docs/guide.md`. If code, tests, and SPEC disagree, stop and report the conflict; do not pick silently.
 
 ## Module Boundaries (Forbidden Imports)

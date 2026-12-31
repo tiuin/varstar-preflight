@@ -146,7 +146,7 @@ Real data is incomplete and sometimes wrong. The guide's [Quirks and assumptions
 - **A `PASS` is not proof.** It means the tool found nothing in the data it could read.
 - **Your position is taken as J2000** unless you give its epoch with `--coord-epoch-mjd-utc`.
 - **The minor-planet check can miss** comets and asteroids passing close to Earth.
-- **VSX data can lag.** VSX is read through VizieR, which may be a few days behind the live index. "No match" means no match in the VizieR release and mirror named in the report.
+- **VSX data can lag.** VSX is read through VizieR, which can be behind the live index: on 2026-12-31 its mirrors still served a copy from 2026-10-18. Before you submit, search the [live VSX](https://vsx.aavso.org) yourself. "No match" means no match in the VizieR release and mirror named in the report.
 - **The tool does not check that the object is a star.** A galaxy can pass every catalog check: look at a sky image of the position.
 - **Not checked:** literature beyond VSX, plots, and the variability type against the VSX type list. Every completeness result lists these as `unchecked_requirements`.
 - **Old VSX positions.** VSX does not record the epoch of each position, so the duplicate check follows the star's proper-motion track from 1990 to the Gaia epoch. Positions from older plate catalogs can fall outside that range; widen it with the `vsx_track_epoch_range_jyear` setting.

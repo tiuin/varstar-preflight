@@ -68,7 +68,7 @@ Searches VSX around your position. Stars move, and VSX does not record the epoch
 - `PASS`: no entry within 16″, and the target was resolved.
 - `MANUAL_REVIEW` or `WARN`: no match, but the target was not resolved, so a moving star's old VSX position may have been missed.
 
-Metric `matched_only_after_propagation` is true when the match was found only by following the star's motion. VSX is read through VizieR, which can lag the live index by a few days.
+Metric `matched_only_after_propagation` is true when the match was found only by following the star's motion. VSX is read through VizieR, which can be months behind the live index (see [Known issues](#known-issues)).
 
 ### 2. `KNOWN_VARIABLES`: is it already in another variable-star catalog?
 
@@ -144,6 +144,7 @@ Real data is incomplete and sometimes wrong. This is how the tool handles that i
 | No epoch given for your position | Assumes J2000 | Give `--coord-epoch-mjd-utc` if you measured it on recent images: a fast star will have moved |
 | Your star is not in Gaia (common for very bright stars) | Searches VSX around your position; does not judge blending | Judge blending yourself |
 | Gaia has no proper motion for the star | Uses Gaia's position as it is, and names the star if it is just outside the 2″ limit | Check that it is your star |
+| VSX's position for a very fast star is off, or a fast star has no Gaia match at your position | Gives `WARN` instead of `FAIL` for an entry 2″ to 16″ away, even if it is your star | Compare your star with the entry named |
 | Two stars are too close to tell apart | Reports `AMBIGUOUS` instead of choosing | Decide which one you observed |
 | Several VSX entries are near your position | Names every one within 2″; further out, only the nearest. The period comparison uses the nearest | Compare your star with each one named |
 | A catalog value is missing | Treats it as unknown, never as zero | Read the reason |
@@ -161,6 +162,7 @@ This can hide a real problem behind a normal-looking result:
 
 | Issue | Effect | What to do |
 | --- | --- | --- |
+| VizieR's copy of VSX can be old: on 2026-12-31 its mirrors still served the one from 2026-10-18 | `VSX_CROSSMATCH` can say `PASS` for a star added to VSX since then. The reason names the copy's date | Search the [live VSX](https://vsx.aavso.org) for your position before you submit |
 | Minor-planet positions can be off, for a few comets by more than the 10′ searched, and are calculated for the centre of the Earth | `SSO_SKYBOT` can say `PASS` although a comet, or an asteroid passing close to Earth, was there | For a sudden brightening, also use JPL's [Small-Body Identification Tool](https://ssd.jpl.nasa.gov/tools/sb_ident.html) for your site and time |
 
 ## What to give

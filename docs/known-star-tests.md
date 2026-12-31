@@ -46,7 +46,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-**Next rounds, in order:** double and triple stars, crowded fields and the two lensed quasars, then the rest.
+**Progress:** 194 tests run by 2026-12-31. Still to run, at the normal daily limit: the 19 objects listed under [Not finished](#not-finished).
 
 **What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 
@@ -58,7 +58,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 ## Results
 
-A `FAIL` on `VSX_CROSSMATCH` is the **right** answer for every star below: all are already in VSX.
+A `FAIL` on `VSX_CROSSMATCH` is the **right** answer for every star in rounds 1 and 2: all are already in VSX.
 
 ### Round 1: 2026-12-30, version 1.0.1 (`71ccf9a`), 7 stars
 
@@ -144,6 +144,75 @@ All as ASAS-SN candidates, without period or peak time. Positions came from the 
 
 The two lensed quasars were left for the next day by the daily limit.
 
+### Wrong periods: 2026-12-30, version 1.1.0, 15 tests
+
+Run from the cache, on stars from rounds 1 and 2. All 15 as expected.
+
+| Period given | Tests | Result |
+|--------------|-------|--------|
+| Half the true period | 5 | `MANUAL_REVIEW` for all |
+| Twice the true period | 3 | `MANUAL_REVIEW` for all |
+| One-day alias of the true period | 3 | `MANUAL_REVIEW` for all |
+| One-month alias of the true period | 1 | `MANUAL_REVIEW` |
+| Exactly one day or one month, unrelated to the star | 2 | `WARN` for both |
+| Unrelated to the true period, and to a day or month | 1 | `PASS`: a wrong period that is not an alias is not caught |
+
+### More solar-system tests: 2026-12-30, version 1.1.0, 7 tests
+
+As before, only `SSO_SKYBOT`, with positions from JPL Horizons.
+
+| Object | Expected | Result |
+|--------|----------|--------|
+| Ceres | `WARN` | as expected |
+| Eros, near Earth | `WARN` | as expected |
+| Florence, during its 2017 flyby | `WARN` | as expected |
+| Juno's position 10 days later | `PASS`, nothing found | as expected |
+| Comet 29P | `WARN` | as expected |
+| Comet C/2017 K2 | `WARN` | **`PASS`** (finding 8); `WARN` since TP-68 |
+| Comet 46P, at its 2018 close approach | `WARN` | **`PASS`** (finding 8), still so after TP-68 |
+
+### Night run: 2026-12-31, version 1.1.0 plus TP-67 (`30ba2bc`), 84 objects
+
+Positions came from name lookups at MAST, and from Gaia DR3 for the random stars and the stars beside bright ones.
+
+| Group | Objects | In VSX found |
+|-------|---------|--------------|
+| Known variables | U Gem, Z Cam, RW Aur, RZ Cas, AI Vel, W Vir, RV Tau, R Sct, Gamma Cas, P Cyg, Z And, RS CVn, BY Dra, Alpha-2 CVn, GK Per, RS Oph, V1500 Cyg | yes, all 17 |
+| Double and triple stars | EQ Peg, FL Vir, GX And, FK Aqr, AT Mic, V1054 Oph, CM Dra, YY Gem, TY CrA | yes, all 9 |
+| | DO Cep, DY Eri, Alpha Cen B | `WARN` for all 3 (finding 9) |
+| Crowded fields | V404 Cyg, V4641 Sgr, HV 2112, HV 883, V1016 Ori, BM Ori, FG Sge, V1309 Sco | yes, all 8 |
+| Fast movers | CN Leo, Lalande 21185, FI Vir, V1216 Sgr, HH And, VZ Pic, AD Leo, EV Lac, YZ CMi, V2306 Oph, TRAPPIST-1 | yes, all 11 |
+| | Teegarden's Star, Van Maanen 2 | no VSX entry nearby |
+| Lensed quasars | Q0957+561 | yes |
+| | Einstein Cross | no VSX entry nearby; `WARN` from another catalog |
+| Pulsars | Vela | yes |
+| | Geminga | `WARN` for an entry nearby; no Gaia target |
+| Stars with transiting planets | HD 209458, HD 189733, WASP-12 | yes, all 3 |
+| Nebulae | Ring Nebula, Cat's Eye Nebula | yes, both |
+| | Helix Nebula | no VSX entry nearby; `PASS` in every catalog (finding 7) |
+| White and brown dwarfs, not known to vary | G191-B2B, GD 153, LP 944-20 | no, rightly |
+| Faint stars beside a very bright one | beside Vega, Regulus, Fomalhaut and Deneb | no, rightly |
+| Random ordinary stars | 17, chosen and run like the first 25 | see below |
+
+GK Per's correct period got a `WARN` from `PERIOD_ALIAS`, rightly: it is very close to two sidereal days.
+
+**The 17 random stars:**
+
+| Check | Result |
+|-------|--------|
+| VSX | No false `FAIL`. 14 `PASS`. One star is in VSX: `FAIL`. One has a different variable 2.6″ away: `WARN`. One could not be told from a second Gaia star within 1″: `MANUAL_REVIEW` |
+| Other catalogs | 15 `PASS`. `WARN` for the star that is in VSX, and for one with two "dubious" ATLAS entries nearby (finding 10) |
+| `PERIOD_ALIAS`, `SURVEY_MAG_LIMITS` | `PASS` for all |
+| `SSO_SKYBOT` | `PASS` for 11; `NOT_CHECKED` for 6, as SkyBoT had a fault |
+| `PSF_CONTAMINATION` | 5 `FAIL`, 6 `WARN`, 3 `PASS`, 3 `MANUAL_REVIEW` |
+
+Over both samples, none of 42 random stars got a wrong VSX `FAIL`, so the true rate is probably below about 7%.
+
+### Not finished
+
+- **VizieR did not answer (finding 11):** CF UMa, Epsilon Eri, Beta Lyr, VV Cep, the star beside Capella, 2 random stars.
+- **No time left:** SU UMa, DY Peg, Chi Cyg, ZZ Cet, U Mon, MV Lyr, 6 random stars.
+
 ## Findings
 
 | # | Object | What happened | Status |
@@ -154,7 +223,12 @@ The two lensed quasars were left for the next day by the daily limit.
 | 4 | Crab pulsar | The minor-planet check gave a `WARN` for a real asteroid near the position at the made-up peak time, although it was far too faint to affect survey photometry. At the time every object SkyBoT returned counted | Fixed: TP-64. Replayed from the cache, it now gives `PASS` and names the asteroid |
 | 5 | Comet NEOWISE | SkyBoT placed it about 6 arcminutes from JPL's position, outside the search radius, so the check said `PASS` | Limit of the service: documented for users (TP-65) |
 | 6 | Ordinary stars | 15 of 25 random stars got a blending `FAIL` at ASAS-SN's 30″ radius, so the verdict said little about any one star | Fixed: TP-67. Replayed from the cache, 8 get `FAIL` and the other 7 `WARN`; no star lost its warning |
-| 7 | NGC 1300, M110 | A galaxy that Gaia sees as one clear source passes every catalog check, and nothing says it is not a star | Limit of the tool: documented for users in the guide and README. A SIMBAD check (TP-45) would help |
+| 7 | NGC 1300, M110 | A galaxy that Gaia sees as one clear source passes every catalog check, and nothing says it is not a star | Limit of the tool: documented for users in the guide and README. A SIMBAD check (TP-45) would help. The Helix Nebula later did the same |
+| 8 | Comets K2 and 46P | SkyBoT placed them about 1′ and over 10′ from JPL's positions, outside the 30″ search radius | Fixed as far as possible: TP-68 searches 10′ for comets. K2 and NEOWISE now get `WARN`; 46P is still missed. Documented for users |
+| 9 | DO Cep, DY Eri, Alpha Cen B | `WARN`, not `FAIL`: the nearest VSX entries lie about 5″, 4″ and 10″ away. DY Eri's is its own entry, off the star's path; the other two have no Gaia target | Working as designed: the report warns about an entry nearby. Documented for users |
+| 10 | Random star | `WARN` from two ATLAS entries that ATLAS itself calls dubious, 11″ away | Fixed: TP-69. Replayed from the cache, it now gives `PASS` and names them |
+| 11 | Several | IDIA, the only VizieR mirror still working, sometimes timed out. The checks said `NOT_CHECKED`, and VizieR was rested for 10 minutes | Improved: TP-70 asks the slow mirror once more, with a longer timeout. Tested with simulated servers only |
+| 12 | All | Both working VizieR mirrors served a VSX copy dated 2026-10-18, over two months old, while the README said "a few days" | Outside the tool, whose reports name the copy's date. Documented for users in the guide and README |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed. Later the same day CfA redirected every request to the same address, and CDS was down, so VSX data came only from IDIA.
 

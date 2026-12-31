@@ -46,7 +46,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-**Progress:** 194 tests run by 2026-12-31. Still to run, at the normal daily limit: the 19 objects listed under [Not finished](#not-finished).
+**Progress:** 219 tests run by 2026-12-31. The two test days with a higher limit are over; the rest runs at the default daily limit, in this order: the 6 objects under [Not finished](#not-finished), the 15 online tests of orders 1 to 3 below (prepared, with expected results), then orders 4 and 5 (objects not chosen yet).
 
 **Next: realistic use.** The groups above cover nearly every kind of object, but mostly famous stars, and random stars of one brightness range as candidates from one survey. The next groups test the tool the way people will use it. More famous variables, galaxies, quasars, pulsars, planets or nebulae would mostly repeat what is known.
 
@@ -220,6 +220,20 @@ GK Per's correct period got a `WARN` from `PERIOD_ALIAS`, rightly: it is very cl
 
 Over both samples, none of 42 random stars got a wrong VSX `FAIL`, so the true rate is probably below about 7%.
 
+### Leftovers of the night run: 2026-12-31, version 1.2.0, 13 objects
+
+| Object | In VSX found | Other results |
+|--------|--------------|---------------|
+| CF UMa, a very fast mover | yes | |
+| Epsilon Eri | yes | |
+| Beta Lyr, VV Cep, DY Peg | yes, all 3 | Correct period: `PASS` |
+| Chi Cyg | yes | Correct period: `PASS`; other catalogs `NOT_CHECKED`, as the mirror's answer lacked a table |
+| SU UMa | yes | Period: `MANUAL_REVIEW`, rightly: it was given with only 4 digits, too few to tell it from its one-month alias |
+| Faint star beside Capella | no, rightly | `PASS` in every catalog |
+| 5 random ordinary stars | no, rightly | `PASS` in the other catalogs, and for period, minor planets and magnitude limits; blending: 2 `FAIL`, 3 `WARN` |
+
+With these, none of 47 random stars got a wrong VSX `FAIL`: the true rate is probably below about 6%.
+
 ### User mistakes, offline part: 2026-12-31, version 1.2.0, 12 tests
 
 These need no catalog, or only cached answers. Three more (RA in hours typed as degrees, minus sign forgotten, RA and Dec swapped) need the services and are still to run.
@@ -240,8 +254,7 @@ These need no catalog, or only cached answers. Three more (RA in hours typed as 
 
 ### Not finished
 
-- **VizieR did not answer (finding 11):** CF UMa, Epsilon Eri, Beta Lyr, VV Cep, the star beside Capella, 2 random stars.
-- **No time left:** SU UMa, DY Peg, Chi Cyg, ZZ Cet, U Mon, MV Lyr, 6 random stars.
+ZZ Cet, U Mon, MV Lyr and 3 random ordinary stars.
 
 ## Findings
 
@@ -257,7 +270,7 @@ These need no catalog, or only cached answers. Three more (RA in hours typed as 
 | 8 | Comets K2 and 46P | SkyBoT placed them about 1′ and over 10′ from JPL's positions, outside the 30″ search radius | Fixed as far as possible: TP-68 searches 10′ for comets. K2 and NEOWISE now get `WARN`; 46P is still missed. Documented for users |
 | 9 | DO Cep, DY Eri, Alpha Cen B | `WARN`, not `FAIL`: the nearest VSX entries lie about 5″, 4″ and 10″ away. DY Eri's is its own entry, off the star's path; the other two have no Gaia target | Working as designed: the report warns about an entry nearby. Documented for users |
 | 10 | Random star | `WARN` from two ATLAS entries that ATLAS itself calls dubious, 11″ away | Fixed: TP-69. Replayed from the cache, it now gives `PASS` and names them |
-| 11 | Several | IDIA, the only VizieR mirror still working, sometimes timed out. The checks said `NOT_CHECKED`, and VizieR was rested for 10 minutes | Improved: TP-70 asks the slow mirror once more, with a longer timeout. Tested with simulated servers only |
+| 11 | Several | IDIA, the only VizieR mirror still working, sometimes timed out. The checks said `NOT_CHECKED`, and VizieR was rested for 10 minutes | Improved: TP-70 asks the slow mirror once more, with a longer timeout. For one random star this got the answer in the live tests of 2026-12-31 |
 | 12 | All | Both working VizieR mirrors served a VSX copy dated 2026-10-18, over two months old, while the README said "a few days" | Outside the tool, whose reports name the copy's date. Documented for users in the guide and README |
 | 13 | User mistakes | `--peak-epoch-mjd-utc` accepts a full Julian Date, and `--coord-epoch-mjd-utc` accepts a year such as 2016.0, which is read as a date in 1864. The checks then ran for the wrong date without saying so | Fixed: TP-75. Both are refused, and the message suggests the likely MJD |
 | 14 | User mistakes | A period typed in hours is 24 times too long. For a star in VSX, `PERIOD_ALIAS` still says `PASS`, without mentioning that VSX's period is very different | Fixed: TP-75. It now gives `WARN` and asks whether hours were meant; for any other difference, `PASS` names both periods |

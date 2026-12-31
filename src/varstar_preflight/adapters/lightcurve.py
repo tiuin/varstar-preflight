@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
+from varstar_preflight.models import observed_mjd
+
 
 class LightCurvePoint(NamedTuple):
     """One row of the user's light-curve CSV, as read."""
@@ -34,9 +36,6 @@ REQUIRED_COLUMNS = (TIME_COLUMN, MAG_COLUMN)
 OTHER_TIME_COLUMN = re.compile(
     r"^(time|date|epoch|t|[hbmr]?jd)(?:[_\W]|$)", re.IGNORECASE
 )
-# An MJD this large is a JD (MJD = JD - 2400000.5): refuse the 2.4-million-day
-# slip instead of accepting a mislabelled time column.
-FIRST_JD_AS_MJD = 2400000.5
 
 
 def read_lightcurve_csv(path: Path) -> tuple[LightCurvePoint, ...]:
@@ -106,11 +105,10 @@ def _point(row: list[str], columns: dict[str, int], line: str) -> LightCurvePoin
     time = _number(row[columns[TIME_COLUMN]], TIME_COLUMN, line)
     if time is None:
         raise ValueError(f"{line}: {TIME_COLUMN} is empty")
-    if time >= FIRST_JD_AS_MJD:
-        raise ValueError(
-            f"{line}: {TIME_COLUMN} {time} is a Julian Date, not an MJD "
-            "(MJD = JD - 2400000.5)"
-        )
+    try:
+        observed_mjd(time)
+    except ValueError as exc:
+        raise ValueError(f"{line}: {TIME_COLUMN} {exc}") from None
     mag = _number(row[columns[MAG_COLUMN]], MAG_COLUMN, line)
     if mag is None:
         raise ValueError(f"{line}: {MAG_COLUMN} is empty")

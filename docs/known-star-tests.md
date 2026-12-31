@@ -259,8 +259,8 @@ These need no catalog, or only cached answers. Three more (RA in hours typed as 
 | 10 | Random star | `WARN` from two ATLAS entries that ATLAS itself calls dubious, 11″ away | Fixed: TP-69. Replayed from the cache, it now gives `PASS` and names them |
 | 11 | Several | IDIA, the only VizieR mirror still working, sometimes timed out. The checks said `NOT_CHECKED`, and VizieR was rested for 10 minutes | Improved: TP-70 asks the slow mirror once more, with a longer timeout. Tested with simulated servers only |
 | 12 | All | Both working VizieR mirrors served a VSX copy dated 2026-10-18, over two months old, while the README said "a few days" | Outside the tool, whose reports name the copy's date. Documented for users in the guide and README |
-| 13 | User mistakes | `--peak-epoch-mjd-utc` accepts a full Julian Date, and `--coord-epoch-mjd-utc` accepts a year such as 2016.0, which is read as a date in 1864. The checks then run for the wrong date without saying so | Open |
-| 14 | User mistakes | A period typed in hours is 24 times too long. For a star in VSX, `PERIOD_ALIAS` still says `PASS`, without mentioning that VSX's period is very different | Open |
+| 13 | User mistakes | `--peak-epoch-mjd-utc` accepts a full Julian Date, and `--coord-epoch-mjd-utc` accepts a year such as 2016.0, which is read as a date in 1864. The checks then ran for the wrong date without saying so | Fixed: TP-75. Both are refused, and the message suggests the likely MJD |
+| 14 | User mistakes | A period typed in hours is 24 times too long. For a star in VSX, `PERIOD_ALIAS` still says `PASS`, without mentioning that VSX's period is very different | Fixed: TP-75. It now gives `WARN` and asks whether hours were meant; for any other difference, `PASS` names both periods |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed. Later the same day CfA redirected every request to the same address, and CDS was down, so VSX data came only from IDIA.
 

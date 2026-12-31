@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import warnings
 from collections.abc import Iterable, Mapping
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import (
@@ -91,6 +91,61 @@ Label = Annotated[
 # always a reduced date (HJD - 2400000), which VSX does not accept.
 MIN_FULL_JD = 2400000.5
 FullJd = Annotated[float, Field(json_schema_extra={"minimum": MIN_FULL_JD})]
+
+# Earliest MJD accepted for an observation: 1886-04-04, before nearly all survey
+# photometry. A smaller number is a year or a shortened Julian Date typed as an
+# MJD; one from MIN_FULL_JD up is a full Julian Date (TP-75).
+MIN_OBSERVED_MJD = 10000.0
+# TESS times (BTJD) are BJD - 2457000. As an MJD this ignores the correction to the
+# Solar System barycentre and TDB - UTC, together under 10 minutes.
+TESS_TIME_TO_MJD = 56999.5
+FIRST_TESS_TIME = 1300.0  # just before its first observations, July 2018
+_MJD_OF_ORDINAL_0 = -678576  # datetime.date ordinals count from 0001-01-01 = 1
+
+
+def observed_mjd(mjd: float) -> float:
+    """``mjd``, or a ``ValueError`` saying what the number looks like instead."""
+    if mjd >= MIN_FULL_JD:
+        raise ValueError(
+            f"{mjd} is a Julian Date, not an MJD (MJD = JD - 2400000.5); "
+            f"did you mean {round(mjd - MIN_FULL_JD, 6)}?"
+        )
+    if mjd < MIN_OBSERVED_MJD:
+        hints = []
+        if 1800 <= mjd < 2200:
+            year = int(mjd)
+            new_year = date(year, 1, 1).toordinal() + _MJD_OF_ORDINAL_0
+            days = date(year + 1, 1, 1).toordinal() - date(year, 1, 1).toordinal()
+            hints.append(
+                f"if it is a year, its MJD is "
+                f"{round(new_year + (mjd - year) * days, 2)}"
+            )
+        if mjd >= FIRST_TESS_TIME:
+            hints.append(
+                f"if it is a TESS time (BTJD), MJD = BTJD + {TESS_TIME_TO_MJD}, "
+                f"here {round(mjd + TESS_TIME_TO_MJD, 6)}"
+            )
+        hints.append(
+            "if it is another shortened Julian Date, use MJD = JD - 2400000.5 "
+            "with the full JD"
+        )
+        raise ValueError(
+            f"{mjd} is too small for an MJD of an observation (at least "
+            f"{MIN_OBSERVED_MJD:.0f}, in 1886); {'; '.join(hints)}"
+        )
+    return mjd
+
+
+ObservedMjd = Annotated[
+    float,
+    AfterValidator(observed_mjd),
+    Field(
+        json_schema_extra={
+            "minimum": MIN_OBSERVED_MJD,
+            "exclusiveMaximum": MIN_FULL_JD,
+        }
+    ),
+]
 
 # The two ways VSX accepts a magnitude range (VSX guidelines IV.c): maximum and
 # minimum in one passband, or a catalogue (mean) magnitude plus the amplitude
@@ -181,7 +236,7 @@ class AuditInput(FrozenModel):
     """
 
     position: SkyPosition
-    coord_epoch_mjd_utc: float = J2000_MJD_UTC
+    coord_epoch_mjd_utc: ObservedMjd = J2000_MJD_UTC
     # Magnitude range: RANGE_FORM or MEAN_FORM, never both.
     max_mag: float | None = None
     min_mag: float | None = None
@@ -195,7 +250,7 @@ class AuditInput(FrozenModel):
     variability_kind: Annotated[VariabilityKind | None, Field(strict=False)] = None
     period_days: PositiveFloat | None = None
     ephemeris_epoch_hjd_utc: FullJd | None = None
-    peak_epoch_mjd_utc: float | None = None
+    peak_epoch_mjd_utc: ObservedMjd | None = None
     # Where the candidate was found
     survey: Annotated[Survey | None, Field(strict=False)] = None
     radius_arcsec: (
@@ -295,7 +350,7 @@ def describe_input_error(exc: ValueError) -> str:
 
 # --- Report (SPEC 3.1, 4) -------------------------------------------------------
 
-SCHEMA_VERSION: Final = "2.0.0"
+SCHEMA_VERSION: Final = "3.0.0"
 
 DISCLAIMER = (
     "varstar-preflight assists with checking a candidate; it does not decide. A clean "
@@ -638,7 +693,7 @@ class AuditReport(FrozenModel):
     Construction enforces the SPEC rules, so an invalid report cannot exist.
     """
 
-    schema_version: Literal["2.0.0"] = SCHEMA_VERSION
+    schema_version: Literal["3.0.0"] = SCHEMA_VERSION
     tool_version: NonEmptyStr
     config_hash: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
     generated_at_utc: UtcDatetime

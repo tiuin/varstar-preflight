@@ -40,6 +40,13 @@ PINNED_SHA256 = {
     "varstar-preflight-report/2.0.0.schema.json": (
         "339f3097323702490ecfa8581327386099c08b7087af73761d4b451bd295853e"
     ),
+    # 3.0.0: the two MJD inputs must be plausible (TP-75).
+    "varstar-preflight-input/3.0.0.schema.json": (
+        "86ce1378c733682559a5e6acf446c8d2624bce9ee5e04cd5e02286e0875f654e"
+    ),
+    "varstar-preflight-report/3.0.0.schema.json": (
+        "7695fcb34ae1907bfdd6eb240ae8edcec015919f15f72dc10b6d03f8e0c79f32"
+    ),
     # Profile 1.1.0: survey_references, what each survey asks to cite (TP-48).
     "varstar-preflight-profile/1.1.0.schema.json": (
         "b5e76aea52a1e3805932fcf75f6a62227d3e32be16d750257b7c886955a5e30d"

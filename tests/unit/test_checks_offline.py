@@ -451,6 +451,31 @@ def test_lunar_alias_of_a_short_period_is_still_flagged() -> None:
     assert finding.metrics["vsx_relation"] == "WINDOW_ALIAS"
 
 
+@pytest.mark.parametrize(
+    ("factor", "unit"), [(24.0, "HOURS"), (24.0 * 1.004, "HOURS"), (1440.0, "MINUTES")]
+)
+def test_period_in_the_wrong_unit_warns(factor: float, unit: str) -> None:
+    finding = alias(0.34 * factor, vsx_finding(Severity.FAIL, vsx_period=0.34))
+    assert finding.severity is Severity.WARN
+    assert finding.metrics["vsx_relation"] == unit
+    assert finding.summary == "period may be in the wrong unit"
+    assert finding.reason is not None
+    assert f"was it given in {unit.lower()}?" in finding.reason
+
+
+@pytest.mark.parametrize(
+    ("period", "text"),
+    [
+        (0.84, "P agrees with the VSX period 0.84 d"),
+        (3.1, "P = 3.1 d differs from the VSX period 0.84 d"),
+    ],
+)
+def test_pass_says_how_the_period_compares_with_vsx(period: float, text: str) -> None:
+    finding = alias(period, vsx_finding(Severity.FAIL, vsx_period=0.84))
+    assert finding.severity is Severity.PASS
+    assert finding.reason is not None and text in finding.reason
+
+
 @pytest.mark.parametrize("period", [1.9945, 59.06])
 def test_same_period_at_twice_a_window_is_only_a_trap_value(period: float) -> None:
     # There a period is its own alias, so agreeing with VSX is no alias

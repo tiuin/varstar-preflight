@@ -86,7 +86,7 @@ Each of these has its own version or identifier:
 ## 2. Inputs, Frames & Time Scales
 
 ### 2.1 Required & Optional Inputs
-Per-field types, ranges and enums are published as [`schemas/varstar-preflight-input/<schema_version>.schema.json`](schemas/varstar-preflight-input/2.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditInput`; TP-50; same version line as the report, which embeds the input). This section defines what the fields mean and the rules across fields, which the schema cannot express.
+Per-field types, ranges and enums are published as [`schemas/varstar-preflight-input/<schema_version>.schema.json`](schemas/varstar-preflight-input/3.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditInput`; TP-50; same version line as the report, which embeds the input). This section defines what the fields mean and the rules across fields, which the schema cannot express.
 
 - **Required:** `ra`, `dec`: the sky position in J2000/ICRS, as decimal degrees or sexagesimal (§2.2).
 - **Optional:** everything in the tables below. Text fields (`*_band`, `variability_type`, `survey_id`, each reference) must not be blank.
@@ -96,7 +96,7 @@ Per-field types, ranges and enums are published as [`schemas/varstar-preflight-i
 
 | Field | Meaning | Rules |
 |-------|---------|-------|
-| `coord_epoch_mjd_utc` | Epoch at which the position is valid | Default `51544.5`, i.e. J2000.0 = JD 2451545.0 TT; the ~64 s TT-UTC offset is ignored |
+| `coord_epoch_mjd_utc` | Epoch at which the position is valid | A plausible MJD (§2.2). Default `51544.5`, i.e. J2000.0 = JD 2451545.0 TT; the ~64 s TT-UTC offset is ignored |
 | `max_mag` | Range form: magnitude at maximum light (the brightest, numerically smallest) | `max_mag < min_mag` |
 | `min_mag` | Range form: magnitude at minimum light | |
 | `range_band` | Range form: passband of both | |
@@ -115,7 +115,7 @@ The magnitude range is given in **one of the two forms** ([VSX guidelines](https
 | `variability_kind` | `periodic` or `aperiodic` | Declared by the user, never inferred from `variability_type` or other inputs; no other value |
 | `period_days` | Period | See §2.2 |
 | `ephemeris_epoch_hjd_utc` | Epoch of a periodic candidate as VSX expects it: full Heliocentric JD on the UTC scale | At least 2400000.5 (a smaller value is a reduced date) |
-| `peak_epoch_mjd_utc` | Observed time of a transient/flare peak, used for the SkyBoT query | Distinct from `ephemeris_epoch_hjd_utc` |
+| `peak_epoch_mjd_utc` | Observed time of a transient/flare peak, used for the SkyBoT query | A plausible MJD (§2.2). Distinct from `ephemeris_epoch_hjd_utc` |
 
 **Which epoch** (VSX guidelines V.d and VSX manual): of minimum for eclipsing, rotating, ellipsoidal and RV Tau stars; of maximum for pulsating, reflection and magnetic variables.
 
@@ -144,7 +144,7 @@ Read by an adapter (`varstar_preflight.adapters.lightcurve`), like all external 
 
 | Column | Required | Content |
 |--------|----------|---------|
-| `time_mjd_utc` | yes | MJD on the UTC scale; a value >= 2400000.5 is an error (a JD given as MJD) |
+| `time_mjd_utc` | yes | MJD on the UTC scale; a value that is not a plausible MJD is an error (§2.2) |
 | `mag` | yes | Magnitude |
 | `mag_err` | no | Blank = missing, else >= 0 |
 
@@ -182,6 +182,7 @@ Codes are part of the CLI contract: changing a meaning is a major version bump.
 ### 2.2 Normalization & Validation Rules
 - Input coordinates are ICRS positions valid at `coord_epoch_mjd_utc`. The input carries no proper motion, so the target's motion comes from Gaia (see target resolution in §3.2) and propagation happens inside the checks, not in input parsing. Parsing only converts sexagesimal to degrees; record raw input, parsed degrees, and epoch in `input_summary`. Numbers and numeric strings are decimal degrees. Sexagesimal RA is read as hours and sexagesimal Dec as degrees, unless the string carries explicit unit markers (`h`/`d`/`m`/`s`, e.g. `123d27m21.6s`). Fields out of range (e.g. hour 24, minute or second 60) are rejected, never wrapped. RA must be in [0, 360) and Dec in [-90, 90] degrees.
 - Time scales: **MJD-UTC** for epochs and light-curve timestamps unless explicitly converted and tagged. The one tagged exception is `ephemeris_epoch_hjd_utc` (HJD on the UTC scale, because that is what VSX asks for); MVP only records it and checks its presence and that it is a full JD, never converts it to or from MJD-UTC. HJD-UTC differs from BJD-TDB by up to about 70 s, which shows at the 4 decimals VSX accepts for short periods, so a BJD-TDB value must be converted by the user, not entered as HJD.
+- **Plausible MJD (TP-75):** `coord_epoch_mjd_utc` and `peak_epoch_mjd_utc` must be at least 10000 (April 1886) and below 2400000.5. A larger value is a full Julian Date; a smaller one is a year or a shortened Julian Date, such as TESS's (BTJD). The error says so and gives the likely MJD where it can; nothing is converted automatically. The same holds for `time_mjd_utc` in the light curve (§2.1). A period in the wrong unit cannot be rejected, since any positive period is possible: see `PERIOD_ALIAS` (§3.2 #3).
 - Reject `NaN`/`inf`, out-of-range coordinates, or non-positive periods/radii/apertures/amplitudes at the boundary with `ValueError`. Magnitudes may be negative. The amplitude a check uses is `min_mag - max_mag` (range form) or `amplitude_mag` (mean form), with its passband; either is the light as measured, i.e. including any blended flux.
 
 ---
@@ -393,7 +394,8 @@ The verdict is the worst of (a) and (b) in §3.1 order, then capped per the stal
 | (b) | `VSX_CROSSMATCH` is `NOT_CHECKED` | `NOT_CHECKED`, same `reason_code` | `NOT_CHECKED` |
 | (b) | VSX answered with no match, or the match has no period | skipped; `reason` states that aliases of a catalog period could not be checked | `NO_CATALOG_PERIOD` |
 | (b) | Related to `P_vsx` | `MANUAL_REVIEW` | `RUN` |
-| (b) | Not related to `P_vsx` | `PASS` | `RUN` |
+| (b) | `P/P_vsx` within `alias_rel_tol` of 24 or 1440, and no other relation | `WARN`; `reason` asks whether `P` was given in hours or minutes (TP-75) | `RUN` |
+| (b) | Not related to `P_vsx` | `PASS`; `reason` gives `P_vsx` and says whether `P` agrees with it | `RUN` |
 
 If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be the same period, and a window alias is also within `alias_rel_tol`, the verdict is `MANUAL_REVIEW` and `reason` says that the two cannot be told apart.
 
@@ -404,7 +406,7 @@ If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be t
 - `period_days`, `vsx_period_days`, `catalog_test`.
 - `trap_hits`: records `{window_period_days, multiple}`.
 - `alias_candidates`: candidate true periods `1/|1/P ± k/T|` for every window, as records `{window_period_days, k, period_days}` (`k` signed).
-- `vsx_relation`: `HALF`, `DOUBLE`, `WINDOW_ALIAS`, or null.
+- `vsx_relation`: `HALF`, `DOUBLE`, `WINDOW_ALIAS`, `HOURS`, `MINUTES`, or null.
 
 #### 4. `SSO_SKYBOT` (TP-17)
 
@@ -560,7 +562,7 @@ Provenance: the target query's record and the catalog query's.
 
 ## 4. `AuditReport` JSON Schema Contract
 
-The structure is published as [`schemas/varstar-preflight-report/<schema_version>.schema.json`](schemas/varstar-preflight-report/2.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditReport`; TP-50). This section adds the meaning of each key and the rules that span several fields, which are not in the schema.
+The structure is published as [`schemas/varstar-preflight-report/<schema_version>.schema.json`](schemas/varstar-preflight-report/3.0.0.schema.json) (JSON Schema 2020-12, generated from `AuditReport`; TP-50). This section adds the meaning of each key and the rules that span several fields, which are not in the schema.
 
 The report model enforces these rules at construction, so a report that violates them cannot be built or loaded:
 
@@ -576,7 +578,7 @@ The verdict rules themselves (§3.2 thresholds) are applied by the checks and co
 
 | Key | Content |
 |-----|---------|
-| `schema_version` | String, e.g. `"2.0.0"`; versions these keys (§4.6) |
+| `schema_version` | String, e.g. `"3.0.0"`; versions these keys (§4.6) |
 | `tool_version` | String |
 | `config_hash` | SHA-256 hex digest of effective configuration |
 | `generated_at_utc` | ISO-8601 UTC timestamp |

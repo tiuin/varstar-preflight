@@ -153,6 +153,42 @@ def test_full_hjd_boundary() -> None:
         make(ephemeris_epoch_hjd_utc=60000.5)
 
 
+MJD_FIELDS = ["coord_epoch_mjd_utc", "peak_epoch_mjd_utc"]
+
+
+@pytest.mark.parametrize("field", MJD_FIELDS)
+@pytest.mark.parametrize("value", [10000.0, 51544.5, 2400000.4])
+def test_observed_mjd_accepted(field: str, value: float) -> None:
+    assert getattr(make(**{field: value}), field) == value
+
+
+@pytest.mark.parametrize("field", MJD_FIELDS)
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        (2459464.385, "is a Julian Date, not an MJD.*did you mean 59463.885"),
+        (2400000.5, "is a Julian Date"),
+        (2016.0, "if it is a year, its MJD is 57388.0"),
+        (2016.5, "if it is a year, its MJD is 57571.0"),
+        (9999.9, "too small for an MJD"),
+        (1325.3, r"TESS time \(BTJD\), MJD = BTJD \+ 56999.5, here 58324.8"),
+        (900.0, "another shortened Julian Date"),
+        (-5.0, "too small for an MJD"),
+    ],
+)
+def test_impossible_mjd_rejected_with_a_hint(
+    field: str, value: float, message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        make(**{field: value})
+
+
+def test_no_year_hint_for_numbers_that_are_no_year() -> None:
+    with pytest.raises(ValueError) as error:
+        make(peak_epoch_mjd_utc=9000.5)
+    assert "if it is a year" not in str(error.value)
+
+
 def test_integer_values_accepted_for_floats() -> None:
     assert make(period_days=2).period_days == 2.0
 

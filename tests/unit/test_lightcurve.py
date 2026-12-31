@@ -122,6 +122,7 @@ def test_columns_that_only_start_like_times_are_ignored(
         (HEADER + "61000.5,,0.1\n", "mag is empty"),
         (HEADER + "61000.5,12.3,-0.1\n", "mag_err -0.1 is negative"),
         (HEADER + "2461000.5,12.3,0.1\n", "is a Julian Date, not an MJD"),
+        (HEADER + "1325.3,12.3,0.1\n", "line 2: time_mjd_utc 1325.3 is too small"),
         (HEADER + "61000.5,12.3,0.1\n\n# c\n61000.6,12.4\n", "line 5: 2 field"),
     ],
 )

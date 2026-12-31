@@ -26,6 +26,9 @@ from varstar_preflight.models import (
 # Metric the VSX_CROSSMATCH finding uses for the matched entry's period (SPEC 3.2).
 VSX_PERIOD_METRIC = "vsx_period_days"
 
+# P / P_vsx when P was typed in hours or minutes instead of days (TP-75).
+WRONG_UNIT_RATIOS = {"HOURS": 24.0, "MINUTES": 1440.0}
+
 THRESHOLD_KEYS = (
     "alias_agreement_factor",
     "alias_multiples",
@@ -157,6 +160,14 @@ def check_period_alias(
         elif _is_window_alias(period, vsx_period, config):
             relation = "WINDOW_ALIAS"
         catalog_severity = Severity.MANUAL_REVIEW if relation else Severity.PASS
+        unit = next(
+            (
+                name
+                for name, factor in WRONG_UNIT_RATIOS.items()
+                if relation is None and _close(ratio, factor, tol)
+            ),
+            None,
+        )
         if relation and _close(ratio, 1.0, tol):
             reasons.append(
                 f"P agrees with the VSX period {vsx_period} d within {tol:.2%}, "
@@ -168,6 +179,21 @@ def check_period_alias(
             reasons.append(
                 f"P relates to the VSX period {vsx_period} d as {relation}; "
                 "one of them may be an alias of the other"
+            )
+        elif unit is not None:
+            relation, catalog_severity = unit, Severity.WARN
+            reasons.append(
+                f"P = {period} d is {WRONG_UNIT_RATIOS[unit]:.0f} times the VSX "
+                f"period {vsx_period} d: was it given in {unit.lower()}? "
+                "period_days is in days"
+            )
+        elif _close(ratio, 1.0, tol):
+            reasons.append(f"P agrees with the VSX period {vsx_period} d")
+        else:
+            reasons.append(
+                f"P = {period} d differs from the VSX period {vsx_period} d and is "
+                "not half, double or a sampling alias of it: if that entry is your "
+                "star, check which period is right"
             )
 
     vsx_sources = tuple(
@@ -186,7 +212,11 @@ def check_period_alias(
         severity=severity,
         summary={
             Severity.PASS: "no alias relation found",
-            Severity.WARN: "period may be an alias",
+            Severity.WARN: (
+                "period may be in the wrong unit"
+                if relation in WRONG_UNIT_RATIOS
+                else "period may be an alias"
+            ),
             Severity.MANUAL_REVIEW: "period may be an alias of the catalog period",
             Severity.NOT_CHECKED: "catalog period unavailable",
         }[severity],

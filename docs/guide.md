@@ -96,6 +96,9 @@ Needs `--period-days`. Two tests, each within 0.5% of the period:
 
 - **Trap values (`WARN`):** half, once or twice a sidereal day (0.997 d) or a lunar month (29.53 d). Observing once a night or once a month makes these periods appear in data that does not have them.
 - **Against the VSX period (`MANUAL_REVIEW`):** if `VSX_CROSSMATCH` matched an entry with a period, is yours half or double it, or a daily or monthly alias of it? One of the two periods may be wrong. Below about 3.5 hours, a period and its monthly aliases are very close together, so give your period with all its reliable digits: with too few, the check cannot tell them apart and asks for a review.
+- **Wrong unit (`WARN`):** is your period 24 or 1440 times the VSX period? Then it was probably typed in hours or minutes instead of days.
+
+A period that is simply different from the VSX period still gets `PASS`, because it is not an alias; the reason then names both periods, so compare them.
 
 The metric `alias_candidates` lists the periods your signal could really have if it is an alias.
 
@@ -180,9 +183,20 @@ This can hide a real problem behind a normal-looking result:
 | Light curve | `--lightcurve-csv` | 7 |
 | Gaia release (default DR3; DR4 experimental) | `--gaia-release` | 1, 2, 3 |
 
-Times have fixed scales so that nothing is converted silently: `--coord-epoch-mjd-utc` and `--peak-epoch-mjd-utc` are Modified Julian Dates (UTC); `--ephemeris-epoch-hjd-utc` is a full Heliocentric Julian Date (UTC), as VSX expects. `varstar-preflight --help` lists every flag.
+Times have fixed scales so that nothing is converted silently: `--coord-epoch-mjd-utc` and `--peak-epoch-mjd-utc` are Modified Julian Dates (UTC); `--ephemeris-epoch-hjd-utc` is a full Heliocentric Julian Date (UTC), as VSX expects. A value that cannot be right, such as a full Julian Date or a year given as an MJD, is refused with an explanation. `varstar-preflight --help` lists every flag.
 
 Run options: `--json PATH` also writes the full report as JSON; `--full-citations` prints the data providers' full acknowledgments and references, which you need if you publish or share the results, instead of the short credits; `-v` (or `-vv`) logs more to stderr; `--offline` is the default and uses only the cache. The exit code tells scripts the overall result (README, [Reading a report](../README.md#reading-a-report)).
+
+### Using TESS data
+
+TESS files give times as BTJD, a shortened date corrected to the centre of the Solar System. The tool refuses BTJD values and does not convert them for you:
+
+| For | Convert with |
+| --- | --- |
+| `--peak-epoch-mjd-utc`, and `time_mjd_utc` in the light curve | MJD = BTJD + 56999.5 |
+| `--ephemeris-epoch-hjd-utc`, and the epoch you submit to VSX | HJD = BTJD + 2457000 - 0.0008 |
+
+The first can differ from the observed time by up to about 10 minutes. That is fine for counting data points, and nearly always for the minor-planet check; an asteroid passing close to Earth can move noticeably in that time. The second is good to a few seconds.
 
 ## Configuration
 

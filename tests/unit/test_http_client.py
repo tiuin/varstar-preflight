@@ -40,6 +40,7 @@ from varstar_preflight.provenance import tool_version
 
 SETTINGS = RetrySettings(
     timeout_s=10.0,
+    slow_retry_timeout_s=10.0,
     max_attempts=3,
     backoff_base_s=1.0,
     total_budget_s=100.0,
@@ -140,6 +141,7 @@ def test_exhaustion_reports_last_failure(steps: list[Step], code: ReasonCode) ->
 def test_backoff_stops_when_it_would_exceed_budget() -> None:
     settings = RetrySettings(
         timeout_s=10.0,
+        slow_retry_timeout_s=10.0,
         max_attempts=5,
         backoff_base_s=4.0,
         total_budget_s=20.0,
@@ -158,6 +160,7 @@ def test_backoff_stops_when_it_would_exceed_budget() -> None:
 def test_retry_timeout_shrinks_to_remaining_budget() -> None:
     settings = RetrySettings(
         timeout_s=10.0,
+        slow_retry_timeout_s=10.0,
         max_attempts=3,
         backoff_base_s=1.0,
         total_budget_s=15.0,
@@ -248,6 +251,7 @@ def spaced_client(
     transport = ScriptedTransport(clock, [ok(), ok(), ok()])
     settings = RetrySettings(
         timeout_s=10.0,
+        slow_retry_timeout_s=10.0,
         max_attempts=3,
         backoff_base_s=1.0,
         total_budget_s=100.0,
@@ -287,6 +291,7 @@ def test_no_wait_when_interval_already_passed() -> None:
 def test_spacing_applies_between_retries() -> None:
     settings = RetrySettings(
         timeout_s=10.0,
+        slow_retry_timeout_s=10.0,
         max_attempts=3,
         backoff_base_s=1.0,
         total_budget_s=100.0,
@@ -302,6 +307,7 @@ def test_settings_from_config() -> None:
     settings = RetrySettings.for_source(config, Source.SKYBOT)
     assert settings == RetrySettings(
         timeout_s=config.timeout_s.skybot,
+        slow_retry_timeout_s=config.slow_retry_timeout_s.skybot,
         max_attempts=config.max_attempts.skybot,
         backoff_base_s=config.backoff_base_s,
         total_budget_s=config.total_budget_s.skybot,

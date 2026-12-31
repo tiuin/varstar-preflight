@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import threading
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -28,7 +30,12 @@ from tests.fakes import (
     ok,
     status,
 )
-from varstar_preflight.adapters.cache import DiskCache, Fetched, FetchFailed
+from varstar_preflight.adapters.cache import (
+    DiskCache,
+    Fetched,
+    FetchFailed,
+    ResponseError,
+)
 from varstar_preflight.adapters.http_client import (
     HttpRequest,
     HttpResponse,
@@ -54,6 +61,7 @@ LIMITS = GuardLimits(
 )
 SETTINGS = RetrySettings(
     timeout_s=10.0,
+    slow_retry_timeout_s=10.0,
     max_attempts=3,
     backoff_base_s=5.0,
     total_budget_s=120.0,
@@ -259,13 +267,13 @@ def test_limits_come_from_config() -> None:
 
 
 def guarded(
-    root: Path, steps: list[Step]
+    root: Path, steps: list[Step], settings: RetrySettings = SETTINGS
 ) -> tuple[PoliteClient, ScriptedTransport, FakeClock]:
     clock = FakeClock()
     transport = ScriptedTransport(clock, steps)
     client = PoliteClient(
         Source.VSX,
-        SETTINGS,
+        settings,
         transport,
         clock=clock,
         sleep=clock.sleep,
@@ -402,6 +410,78 @@ def test_every_host_failing_names_each_one(tmp_path: Path) -> None:
     reason = failed(client.fetch_first([REQUEST, MIRROR], accept)).reason
     assert f"{HOST}: vsx answered HTTP 404" in reason
     assert f"{MIRROR_HOST}: vsx answered HTTP 404" in reason
+
+
+SLOW = replace(SETTINGS, slow_retry_timeout_s=40.0)
+TIMED_OUT = TransportTimeout("slow")
+
+
+def test_a_slow_host_is_asked_again_when_no_other_answers(tmp_path: Path) -> None:
+    client, transport, _ = guarded(tmp_path, [TIMED_OUT, status(404), ok()], SLOW)
+    outcome = client.fetch_first([REQUEST, MIRROR], accept)
+    assert isinstance(outcome, Fetched)
+    assert (outcome.attempts, outcome.host) == (3, HOST)
+    assert hosts_sent(transport) == [HOST, MIRROR_HOST, HOST]
+    assert [sent.timeout_s for sent in transport.sent] == [10.0, 10.0, 40.0]
+    gaps = [b.at - a.at for a, b in pairwise(transport.sent)]
+    assert all(gap >= LIMITS.min_request_interval_s for gap in gaps)
+    assert set(state(tmp_path)["cooldowns"]) == {MIRROR_HOST}
+
+
+def test_a_slow_host_that_times_out_twice_is_rested(tmp_path: Path) -> None:
+    steps: list[Step] = [TIMED_OUT, status(404), TIMED_OUT]
+    client, transport, _ = guarded(tmp_path, steps, SLOW)
+    outcome = failed(client.fetch_first([REQUEST, MIRROR], accept))
+    assert outcome.reason_code is ReasonCode.TIMEOUT
+    assert outcome.attempts == 3
+    assert outcome.reason.count(HOST) == 1
+    assert set(state(tmp_path)["cooldowns"]) == {HOST, MIRROR_HOST}
+    failed(client.fetch_first([REQUEST, MIRROR], accept))
+    assert len(transport.sent) == 3  # both hosts rest: nothing more is sent
+
+
+def test_a_slow_host_is_rested_when_another_answers(tmp_path: Path) -> None:
+    client, transport, _ = guarded(tmp_path, [TIMED_OUT, ok()], SLOW)
+    assert isinstance(client.fetch_first([REQUEST, MIRROR], accept), Fetched)
+    assert hosts_sent(transport) == [HOST, MIRROR_HOST]
+    assert set(state(tmp_path)["cooldowns"]) == {HOST}
+
+
+def test_only_a_timeout_earns_the_slow_retry(tmp_path: Path) -> None:
+    client, transport, _ = guarded(tmp_path, [status(503), status(404)], SLOW)
+    failed(client.fetch_first([REQUEST, MIRROR], accept))
+    assert hosts_sent(transport) == [HOST, MIRROR_HOST]
+
+
+def test_the_slow_retry_obeys_the_daily_budget(tmp_path: Path) -> None:
+    """The limit is 3: one earlier request leaves two for this query."""
+    steps: list[Step] = [ok(), TIMED_OUT, status(404)]
+    client, transport, _ = guarded(tmp_path, steps, SLOW)
+    assert isinstance(client.fetch(REQUEST), Fetched)
+    outcome = failed(client.fetch_first([REQUEST, MIRROR], accept))
+    assert outcome.attempts == 2
+    assert len(transport.sent) == 3
+    assert set(state(tmp_path)["cooldowns"]) == {HOST, MIRROR_HOST}
+
+
+def test_no_slow_retry_without_time_for_it(tmp_path: Path) -> None:
+    settings = replace(SLOW, total_budget_s=24.0)
+    client, transport, _ = guarded(tmp_path, [TIMED_OUT, status(404)], settings)
+    failed(client.fetch_first([REQUEST, MIRROR], accept))
+    assert hosts_sent(transport) == [HOST, MIRROR_HOST]
+    assert set(state(tmp_path)["cooldowns"]) == {HOST, MIRROR_HOST}
+
+
+def test_an_unreadable_slow_answer_is_a_bad_response(tmp_path: Path) -> None:
+    steps: list[Step] = [TIMED_OUT, status(404), ok("<html>")]
+    client, _, _ = guarded(tmp_path, steps, SLOW)
+
+    def reject(text: str) -> None:
+        raise ResponseError("not a table")
+
+    outcome = failed(client.fetch_first([REQUEST, MIRROR], reject))
+    assert outcome.reason_code is ReasonCode.BAD_RESPONSE
+    assert set(state(tmp_path)["cooldowns"]) == {HOST, MIRROR_HOST}
 
 
 def test_guards_must_match_the_services(tmp_path: Path) -> None:

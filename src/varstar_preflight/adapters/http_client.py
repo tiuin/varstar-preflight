@@ -226,6 +226,7 @@ class RetrySettings:
     reach, by service name (SPEC 5)."""
 
     timeout_s: float
+    slow_retry_timeout_s: float
     max_attempts: int
     backoff_base_s: float
     total_budget_s: float
@@ -236,6 +237,7 @@ class RetrySettings:
         name = source.value
         return cls(
             timeout_s=config.timeout_s.get(name),
+            slow_retry_timeout_s=config.slow_retry_timeout_s.get(name),
             max_attempts=config.max_attempts.get(name),
             backoff_base_s=config.backoff_base_s,
             total_budget_s=config.total_budget_s.get(name),
@@ -326,33 +328,69 @@ class PoliteClient:
         remain a host gets one attempt; the last gets the full retry policy.
         A host that fails, or whose answer ``validate`` rejects with
         ``ResponseError``, is rested for its cool-down. If every host fails,
-        the reason lists each one, and asks the user to report a host that
+        the first that timed out on its one attempt is asked again with a
+        longer timeout (TP-70); its rest waits for that outcome. If that fails
+        too, the reason lists each one, and asks the user to report a host that
         has failed for over a day.
         """
         start = self._clock()
         attempts = 0
         failures: list[tuple[str, FetchFailed]] = []
+        slow: list[tuple[HttpRequest, FetchFailed]] = []
+
+        def remaining_s() -> float:
+            return self.settings.total_budget_s - (self._clock() - start)
+
         for index, request in enumerate(requests):
             host = _host(request.url)
-            remaining = self.settings.total_budget_s - (self._clock() - start)
+            remaining = remaining_s()
             if remaining <= 0:
                 break
             last_host = index == len(requests) - 1
-            outcome = self.fetch(
-                request, max_attempts=None if last_host else 1, budget_s=remaining
+            outcome = self._validated(
+                self.fetch(
+                    request,
+                    max_attempts=None if last_host else 1,
+                    budget_s=remaining,
+                    rest_after_timeout=last_host,
+                ),
+                host,
+                validate,
             )
             attempts += outcome.attempts
             if isinstance(outcome, Fetched):
-                try:
-                    validate(outcome.payload)
-                except ResponseError as exc:
-                    reason = f"{self.source.value} answer could not be read: {exc}"
-                    logger.error("%s: %s", host, reason)
-                    outcome = FetchFailed(ReasonCode.BAD_RESPONSE, reason, 0)
-                    self._cool_down(host, outcome, None)
-                else:
-                    return Fetched(outcome.payload, attempts, host)
+                self._rest_slow(slow)
+                return Fetched(outcome.payload, attempts, host)
             failures.append((host, outcome))
+            sent = outcome.attempts > 0
+            if not last_host and sent and outcome.reason_code is ReasonCode.TIMEOUT:
+                slow.append((request, outcome))
+        if slow and remaining_s() > self.settings.timeout_s:
+            request, first_failure = slow.pop(0)
+            host = _host(request.url)
+            logger.info("%s: no host answered; asking %s again", self.source, host)
+            outcome = self._validated(
+                self.fetch(
+                    request,
+                    max_attempts=1,
+                    budget_s=remaining_s(),
+                    timeout_s=max(
+                        self.settings.timeout_s, self.settings.slow_retry_timeout_s
+                    ),
+                ),
+                host,
+                validate,
+            )
+            attempts += outcome.attempts
+            if isinstance(outcome, Fetched):
+                self._rest_slow(slow)
+                return Fetched(outcome.payload, attempts, host)
+            if outcome.attempts == 0:  # refused by a limit: the timeout stands
+                slow.insert(0, (request, first_failure))
+            else:
+                failures.remove((host, first_failure))
+                failures.append((host, outcome))
+        self._rest_slow(slow)
         if not failures:
             return FetchFailed(ReasonCode.TIMEOUT, _NO_TIME_LEFT, attempts)
         reason = (
@@ -365,6 +403,30 @@ class PoliteClient:
             reason + self._report_hint([host for host, _ in failures]),
             attempts,
         )
+
+    def _validated(
+        self,
+        outcome: Fetched | FetchFailed,
+        host: str,
+        validate: Callable[[str], object],
+    ) -> Fetched | FetchFailed:
+        """``outcome``, or a failure (and a rest for ``host``) if unreadable."""
+        if isinstance(outcome, FetchFailed):
+            return outcome
+        try:
+            validate(outcome.payload)
+        except ResponseError as exc:
+            reason = f"{self.source.value} answer could not be read: {exc}"
+            logger.error("%s: %s", host, reason)
+            failure = FetchFailed(ReasonCode.BAD_RESPONSE, reason, outcome.attempts)
+            self._cool_down(host, failure, None)
+            return failure
+        return outcome
+
+    def _rest_slow(self, slow: Sequence[tuple[HttpRequest, FetchFailed]]) -> None:
+        """Start the cool-downs that waited for the slow retry."""
+        for request, failure in slow:
+            self._cool_down(_host(request.url), failure, None)
 
     def _report_hint(self, hosts: Sequence[str]) -> str:
         for host in hosts:
@@ -387,9 +449,13 @@ class PoliteClient:
         *,
         max_attempts: int | None = None,
         budget_s: float | None = None,
+        timeout_s: float | None = None,
+        rest_after_timeout: bool = True,
     ) -> Fetched | FetchFailed:
         """One host's answer under the retry policy; ``max_attempts`` and
-        ``budget_s`` can only tighten the configured limits."""
+        ``budget_s`` can only tighten the configured limits. ``timeout_s``
+        replaces the configured one. Without ``rest_after_timeout`` the caller
+        starts the cool-down after a timeout."""
         settings = self.settings
         limit = (
             settings.max_attempts
@@ -401,6 +467,7 @@ class PoliteClient:
             if budget_s is None
             else min(budget_s, settings.total_budget_s)
         )
+        timeout = settings.timeout_s if timeout_s is None else timeout_s
         name = self.source.value
         host = _host(request.url)
         start = self._clock()
@@ -429,9 +496,7 @@ class PoliteClient:
             logger.debug(
                 "%s: attempt %d %s %s", name, attempts, request.method, request.url
             )
-            sent = self._send_once(
-                request, min(settings.timeout_s, remaining), attempts
-            )
+            sent = self._send_once(request, min(timeout, remaining), attempts)
             if isinstance(sent, Fetched):
                 if guard is not None:
                     guard.record_success(host)
@@ -459,7 +524,8 @@ class PoliteClient:
             return FetchFailed(ReasonCode.TIMEOUT, _NO_TIME_LEFT, 0)
         # The one place a failed fetch rests its host (fetch_first also rests
         # a host whose answer arrived but could not be parsed).
-        self._cool_down(host, last.failed, last.retry_after)
+        if rest_after_timeout or last.failed.reason_code is not ReasonCode.TIMEOUT:
+            self._cool_down(host, last.failed, last.retry_after)
         return last.failed
 
     def _send_once(

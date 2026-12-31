@@ -237,6 +237,7 @@ class Config(FrozenConfigModel):
     # Data access
     ttl_days: PerSource[Positive]
     timeout_s: PerSource[Positive]
+    slow_retry_timeout_s: PerSource[Positive]
     max_attempts: PerSource[PositiveInt]
     backoff_base_s: Positive
     total_budget_s: PerSource[Positive]

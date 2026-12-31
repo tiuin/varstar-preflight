@@ -152,7 +152,7 @@ Real data is incomplete and sometimes wrong. This is how the tool handles that i
 | Neighbours near the edge of the survey's radius | Counts every Gaia star inside fully and none outside, in Gaia's G brightness. Neighbours outside the survey's aperture can only cause a `WARN` | Treat the ratio as an estimate; with a wide radius, expect warnings in crowded fields |
 | The object is a galaxy, quasar or nebula, not a star | Does not notice: no check asks what kind of object it is. A galaxy that is in no variable-star catalog can pass every catalog check | Look at a sky image of the position, for example in Aladin, and look the object up in SIMBAD or NED |
 | A solar-system object too faint for your survey | Lists it without a warning, but only if you give `--survey`; comets always count | Give `--survey` |
-| A service fails or sends an unreadable answer | Tries the next mirror, then an older cached answer, then reports `NOT_CHECKED` | Try again later |
+| A service fails or sends an unreadable answer | Tries the next mirror, then gives a slow one a second, longer try (up to 4 minutes in all), then uses an older cached answer, then reports `NOT_CHECKED` | Try again later |
 | The daily request limit is used up | Reports `RATE_LIMITED`; a new star takes about three of VizieR's 100 requests a day | Continue the next day (UTC) |
 
 ### Known issues

@@ -244,6 +244,16 @@ known_variables = 30.0
 gaia = 60.0
 skybot = 30.0
 
+# Timeout (seconds) when a slow host is asked again because no other host
+# answered (TP-70). Longer than timeout_s: a slow search may finish, while
+# cutting it off and starting it again only adds load. A smaller value than
+# timeout_s has no effect.
+[slow_retry_timeout_s]
+vsx = 120.0
+known_variables = 120.0
+gaia = 120.0
+skybot = 120.0
+
 # Attempts per query, including the first. Maximum 5.
 [max_attempts]
 vsx = 3
@@ -252,10 +262,11 @@ gaia = 3
 skybot = 3
 
 # Wall-clock budget for all attempts of one query (seconds), waits included:
-# three timed-out attempts plus the 5 s and 10 s backoffs fit.
+# three timed-out attempts plus the 5 s and 10 s backoffs fit, and for VizieR
+# so does the slow retry after one timeout.
 [total_budget_s]
-vsx = 120.0
-known_variables = 120.0
+vsx = 240.0
+known_variables = 240.0
 gaia = 240.0
 skybot = 120.0
 

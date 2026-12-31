@@ -68,7 +68,7 @@ Searches VSX around your position. Stars move, and VSX does not record the epoch
 - `PASS`: no entry within 16″, and the target was resolved.
 - `MANUAL_REVIEW` or `WARN`: no match, but the target was not resolved, so a moving star's old VSX position may have been missed.
 
-Metric `matched_only_after_propagation` is true when the match was found only by following the star's motion. VSX is read through VizieR, which can be months behind the live index (see [Known issues](#known-issues)).
+Metric `matched_only_after_propagation` is true when the match was found only by following the star's motion. VSX is read through VizieR, which is normally a few weeks behind the live index, and sometimes more (see [Known issues](#known-issues)).
 
 ### 2. `KNOWN_VARIABLES`: is it already in another variable-star catalog?
 
@@ -162,7 +162,7 @@ This can hide a real problem behind a normal-looking result:
 
 | Issue | Effect | What to do |
 | --- | --- | --- |
-| VizieR's copy of VSX can be old: on 2026-12-31 its mirrors still served the one from 2026-10-18 | `VSX_CROSSMATCH` can say `PASS` for a star added to VSX since then. The reason names the copy's date | Search the [live VSX](https://vsx.aavso.org) for your position before you submit |
+| VizieR's copy of VSX is normally a few weeks behind the live index ([AAVSO forum, February 2025](https://forums.aavso.org/t/vsx-in-simbad-vizier-database/1891)). On 2026-12-31 it was over two months old (dated 2026-10-18), possibly because of the CDS outage | `VSX_CROSSMATCH` can say `PASS` for a star added to VSX since then. The reason names the copy's date | Search the [live VSX](https://vsx.aavso.org) for your position before you submit |
 | Minor-planet positions can be off, for a few comets by more than the 10′ searched, and are calculated for the centre of the Earth | `SSO_SKYBOT` can say `PASS` although a comet, or an asteroid passing close to Earth, was there | For a sudden brightening, also use JPL's [Small-Body Identification Tool](https://ssd.jpl.nasa.gov/tools/sb_ident.html) for your site and time |
 
 ## What to give

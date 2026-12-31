@@ -4,7 +4,7 @@ What you need to know when you update, newest first. The [releases page](https:/
 
 ## 1.2.0 (2026-12-31)
 
-**Know this:** VizieR's copy of VSX can be months old (on this date, the one from 2026-10-18). A star added to VSX since then can get a wrong `PASS`, so search the [live VSX](https://vsx.aavso.org) before you submit.
+**Know this:** VizieR's copy of VSX is normally a few weeks behind the live index. On 2026-12-31 it was over two months old (dated 2026-10-18), possibly because of the CDS outage. A star added to VSX since then can get a wrong `PASS`, so search the [live VSX](https://vsx.aavso.org) before you submit.
 
 **Results that can differ from 1.1.0**
 - **Blending:** only neighbors inside the survey's own aperture can cause a `FAIL`; farther ones give `WARN` at most.

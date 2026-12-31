@@ -23,5 +23,7 @@ The engineering, data-licensing, and testing rules live in one place, [AGENTS.md
 
 ## Reporting Issues
 
-- **Bugs:** include a minimal synthetic input that reproduces the problem, with expected vs. actual output.
+[Open an issue](https://github.com/tiuin/varstar-preflight/issues/new/choose); the form asks for what is needed.
+
+- **Problems:** give the command you typed, what it printed, and what you expected. Issues are public, so don't give the position of an unpublished candidate: show the problem with a known star if you can.
 - **New checks:** describe the VSX requirement in your own words, link the source, and explain which submission error it prevents.

@@ -1,0 +1,42 @@
+name: Report a problem or ask a question
+description: Something went wrong, looks wrong, or is unclear. Good news from macOS or Windows is welcome too.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public.** If your star is an unpublished candidate, don't give its position here. Try to show the problem with a known star instead, such as RZ Cas from the [installation page](https://github.com/tiuin/varstar-preflight/blob/main/docs/install.md#your-first-star), or say that you can't.
+
+        Is the problem with VSX itself, or with a submission? The VSX moderators can help with that; this project is independent of the AAVSO.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A sentence or two is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you typed
+      description: Leave out the position if it is not public.
+      render: text
+  - type: textarea
+    id: output
+    attributes:
+      label: What the tool printed
+      description: Copy the text from the terminal. The report repeats your position and names the stars near it, so remove those lines if the position is not public.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `varstar-preflight --version` prints.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other

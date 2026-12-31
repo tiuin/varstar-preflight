@@ -53,61 +53,98 @@ Offline (the default): cached data only; --online queries services
                 not checked by varstar-preflight: light_curve_plot, literature_check,
                 variability_type_in_vsx_list
 
-Data acknowledgments:
-  gaia: This work has made use of data from the European Space Agency (ESA) mission Gaia
-  (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis
-  Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for
-  the DPAC has been provided by national institutions, in particular the institutions
-  participating in the Gaia Multilateral Agreement.
-    cite: Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia
-    mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
-    cite: Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data
-    Release 3. Summary of the content and survey properties", A&A 674, A1,
-    doi:10.1051/0004-6361/202243940
-    terms: Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the
-    licence does not cover commercial use, which is governed by ESA's ESDC terms.
-    text retrieved 2026-12-18 from: https://gea.esac.esa.int/archive/documentation/GDR3/
-    Miscellaneous/sec_credit_and_citation_instructions/;
-    https://www.cosmos.esa.int/web/gaia-users/license
-  known_variables: This work has made use of data from the European Space Agency (ESA)
-  mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing
-  and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium).
-  Funding for the DPAC has been provided by national institutions, in particular the
-  institutions participating in the Gaia Multilateral Agreement.
-    cite: CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358
-    cite: Gaia Collaboration 2023, A&A 674, A20 (2023A&A...674A..20D)
-    cite: Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia
-    mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
-    cite: Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data
-    Release 3. Summary of the content and survey properties", A&A 674, A1,
-    doi:10.1051/0004-6361/202243940
-    cite: CDS/VizieR, catalogue J/ApJS/249/18, doi:10.26093/cds/vizier.22490018
-    cite: Chen, X., et al. 2020, ApJS 249, 18 (2020ApJS..249...18C)
-    cite: CDS/VizieR, catalogue J/AJ/156/241, doi:10.26093/cds/vizier.51560241
-    cite: Heinze, A. N., et al. 2018, AJ 156, 241 (2018AJ....156..241H)
-    cite: CDS/VizieR, catalogue II/366
-    cite: Shappee, B. J., et al. 2014, ApJ 788, 48 (2014ApJ...788...48S)
-    cite: Jayasinghe, T., et al. 2018, MNRAS 477, 3145 (2018MNRAS.477.3145J)
-    terms: Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF
-    and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's
-    default open licence; all must be cited, with CDS/VizieR.
-    text retrieved 2026-12-23 from: https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-sour
-    ce=I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021;
-    https://vizier.cfa.harvard.edu/ftp/cats/I/358/ReadMe;
-    https://vizier.cfa.harvard.edu/ftp/cats/II/366/ReadMe;
-    https://zenodo.org/records/3886372; https://archive.stsci.edu/hlsp/atlas-var;
-    https://asas-sn.osu.edu/variables; https://cds.unistra.fr/legals/
-  vsx: This research has made use of the International Variable Star Index (VSX)
-  database, operated at AAVSO, Cambridge, Massachusetts, USA.
-    cite: CDS/VizieR, catalogue B/vsx
-    cite: Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)
-    terms: VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO
-    allows its VSX material to be used for personal, non-commercial purposes only.
-    text retrieved 2026-12-19 from:
-    https://vsx.aavso.org/index.php?view=about.acknowledgments;
-    https://vsx.aavso.org/index.php?view=about.copyright;
-    https://cds.unistra.fr/legals/; VizieR's metadata for B/vsx
+DATA ACKNOWLEDGMENTS
+====================
+What the data providers ask you to credit if you publish.
 
+Gaia (gaia)
+-----------
+
+  Acknowledgment:
+    This work has made use of data from the European Space Agency (ESA) mission Gaia
+    (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and
+    Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium).
+    Funding for the DPAC has been provided by national institutions, in particular the
+    institutions participating in the Gaia Multilateral Agreement.
+
+  Please cite:
+    - Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia
+      mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
+    - Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data
+      Release 3. Summary of the content and survey properties", A&A 674, A1,
+      doi:10.1051/0004-6361/202243940
+
+  Terms of use, in brief (our summary):
+    Gaia data is licensed under CC BY-NC 3.0 IGO: credit is required and the licence
+    does not cover commercial use, which is governed by ESA's ESDC terms.
+
+  Credits copied on 2026-12-18 from:
+    - https://gea.esac.esa.int/archive/documentation/GDR3/Miscellaneous/sec_credit_and_citation_instructions/
+    - https://www.cosmos.esa.int/web/gaia-users/license
+
+Known-variable catalogs (known_variables)
+-----------------------------------------
+
+  Acknowledgment:
+    This work has made use of data from the European Space Agency (ESA) mission Gaia
+    (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and
+    Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium).
+    Funding for the DPAC has been provided by national institutions, in particular the
+    institutions participating in the Gaia Multilateral Agreement.
+
+  Please cite:
+    - CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358
+    - Gaia Collaboration 2023, A&A 674, A20 (2023A&A...674A..20D)
+    - Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. 2016, "The Gaia
+      mission", A&A 595, A1, doi:10.1051/0004-6361/201629272
+    - Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. 2023, "Gaia Data
+      Release 3. Summary of the content and survey properties", A&A 674, A1,
+      doi:10.1051/0004-6361/202243940
+    - CDS/VizieR, catalogue J/ApJS/249/18, doi:10.26093/cds/vizier.22490018
+    - Chen, X., et al. 2020, ApJS 249, 18 (2020ApJS..249...18C)
+    - CDS/VizieR, catalogue J/AJ/156/241, doi:10.26093/cds/vizier.51560241
+    - Heinze, A. N., et al. 2018, AJ 156, 241 (2018AJ....156..241H)
+    - CDS/VizieR, catalogue II/366
+    - Shappee, B. J., et al. 2014, ApJ 788, 48 (2014ApJ...788...48S)
+    - Jayasinghe, T., et al. 2018, MNRAS 477, 3145 (2018MNRAS.477.3145J)
+
+  Terms of use, in brief (our summary):
+    Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and
+    ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's
+    default open licence; all must be cited, with CDS/VizieR.
+
+  Credits copied on 2026-12-23 from:
+    - https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/358/vclassre+J/ApJS/249/18/table2+J/AJ/156/241/table4+II/366/catv2021
+    - https://vizier.cfa.harvard.edu/ftp/cats/I/358/ReadMe
+    - https://vizier.cfa.harvard.edu/ftp/cats/II/366/ReadMe
+    - https://zenodo.org/records/3886372
+    - https://archive.stsci.edu/hlsp/atlas-var
+    - https://asas-sn.osu.edu/variables
+    - https://cds.unistra.fr/legals/
+
+VSX (vsx)
+---------
+
+  Acknowledgment:
+    This research has made use of the International Variable Star Index (VSX) database,
+    operated at AAVSO, Cambridge, Massachusetts, USA.
+
+  Please cite:
+    - CDS/VizieR, catalogue B/vsx
+    - Watson, C., et al. 2006, SASS 25, 47 (2006SASS...25...47W)
+
+  Terms of use, in brief (our summary):
+    VSX data, read through CDS VizieR, must be cited with CDS/VizieR; AAVSO allows its
+    VSX material to be used for personal, non-commercial purposes only.
+
+  Credits copied on 2026-12-19 from:
+    - https://vsx.aavso.org/index.php?view=about.acknowledgments
+    - https://vsx.aavso.org/index.php?view=about.copyright
+    - https://cds.unistra.fr/legals/
+    - VizieR's metadata for B/vsx
+
+DISCLAIMER
+==========
 varstar-preflight assists with checking a candidate; it does not decide. A clean report
 is not a discovery claim and does not mean a VSX submission will be accepted. A report
 with failures is something to possibly check further. Verify findings independently. You

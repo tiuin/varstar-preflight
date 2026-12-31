@@ -90,7 +90,7 @@ def test_offline_run_prints_summary_and_exits_0(
     assert code == EXIT_OK
     assert "overall WARN" in out
     assert "[OFFLINE_MISS]" in out
-    assert "Data acknowledgments" not in out  # nothing was used
+    assert "DATA ACKNOWLEDGMENTS" not in out  # nothing was used
     assert " ".join(DISCLAIMER.split()) in " ".join(out.split())
     assert err == ""
 

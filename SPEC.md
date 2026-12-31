@@ -852,7 +852,7 @@ The terminal summary also states:
 
 - **The Gaia release** used, flagged if it is experimental.
 - **Network use:** that the run was offline, or that it was online and which services it sent requests to (from the provenance `attempts`).
-- **Data credits:** the acknowledgments in `citations`, and each cited source's `terms`.
+- **Data credits:** the acknowledgments in `citations`, and each cited source's `terms`. Each source has its own headed block with labelled parts, references as a list, and web addresses never broken (TP-71).
 
 **Not produced**
 

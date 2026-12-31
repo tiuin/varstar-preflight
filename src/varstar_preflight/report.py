@@ -7,13 +7,15 @@ Formatting only. May import only ``varstar_preflight.models``. JSON is
 from __future__ import annotations
 
 import textwrap
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from varstar_preflight.models import (
     EXPERIMENTAL_GAIA_RELEASES,
     AuditReport,
+    Citation,
     Finding,
     GaiaRelease,
+    Source,
 )
 
 WIDTH = 88
@@ -27,6 +29,15 @@ _INDENT = " " * (2 + _SEVERITY_COLUMN + 1)
 # ESA's known-issues page for each experimental Gaia release (TP-09).
 GAIA_KNOWN_ISSUES_URL = {
     GaiaRelease.DR4: "https://www.cosmos.esa.int/web/gaia/dr4-known-issues",
+}
+
+
+# Headings in the acknowledgments; the source's report name follows each.
+SOURCE_TITLES = {
+    Source.GAIA: "Gaia",
+    Source.KNOWN_VARIABLES: "Known-variable catalogs",
+    Source.SKYBOT: "SkyBoT",
+    Source.VSX: "VSX",
 }
 
 
@@ -55,31 +66,52 @@ def format_summary(report: AuditReport) -> str:
     for finding in report.findings:
         lines.extend(_finding_lines(finding))
     if report.citations:
-        lines += ["", "Data acknowledgments:"]
-        for citation in report.citations:
-            lines += _wrap(f"{citation.source}: {citation.acknowledgment}", "  ")
-            for reference in citation.references:
-                lines += _wrap(f"cite: {reference}", "    ")
-            lines += _wrap(f"terms: {citation.terms}", "    ")
-            lines += _wrap(
-                f"text retrieved {citation.retrieved} from: "
-                + "; ".join(citation.retrieved_from),
-                "    ",
-            )
-            for credit in citation.via:
-                head = f"served via {credit.service}:"
-                if credit.acknowledgment is not None:
-                    head += f" {credit.acknowledgment}"
-                lines += _wrap(head, "    ", subsequent="      ")
-                for reference in credit.references:
-                    lines += _wrap(f"cite: {reference}", "      ")
-                lines += _wrap(
-                    f"text retrieved {credit.retrieved} from: "
-                    + "; ".join(credit.retrieved_from),
-                    "      ",
-                )
-    lines += ["", *_wrap(report.disclaimer, "")]
+        lines += ["", *_citation_lines(report.citations)]
+    lines += ["", *_title("DISCLAIMER"), *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
+
+
+def _citation_lines(citations: Sequence[Citation]) -> list[str]:
+    """What to credit, one headed block per source, each part labelled."""
+    lines = _title("DATA ACKNOWLEDGMENTS")
+    lines += _wrap("What the data providers ask you to credit if you publish.", "")
+    for citation in citations:
+        heading = f"{SOURCE_TITLES[citation.source]} ({citation.source})"
+        lines += ["", heading, "-" * len(heading)]
+        lines += _part("Acknowledgment", [citation.acknowledgment])
+        lines += _part("Please cite", citation.references, bullets=True)
+        lines += _part("Terms of use, in brief (our summary)", [citation.terms])
+        for credit in citation.via:
+            served = f"Served via {credit.service}"
+            if credit.acknowledgment is not None:
+                lines += _part(f"{served}: acknowledgment", [credit.acknowledgment])
+            lines += _part(f"{served}: please cite", credit.references, bullets=True)
+            lines += _part(
+                f"{served}: credits copied on {credit.retrieved} from",
+                credit.retrieved_from,
+                bullets=True,
+            )
+        lines += _part(
+            f"Credits copied on {citation.retrieved} from",
+            citation.retrieved_from,
+            bullets=True,
+        )
+    return lines
+
+
+def _title(text: str) -> list[str]:
+    return [text, "=" * len(text)]
+
+
+def _part(label: str, texts: Sequence[str], *, bullets: bool = False) -> list[str]:
+    """A labelled part of a block, or nothing when there is no text."""
+    if not texts:
+        return []
+    lines = ["", f"  {label}:"]
+    for text in texts:
+        first = "    - " if bullets else "    "
+        lines += _wrap(text, first, subsequent=" " * len(first))
+    return lines
 
 
 def format_terms_notice(terms: Mapping[str, str]) -> str:
@@ -136,10 +168,12 @@ def _finding_lines(finding: Finding) -> list[str]:
 
 
 def _wrap(text: str, indent: str, subsequent: str | None = None) -> list[str]:
+    """``text`` in lines of ``WIDTH``; a longer word, such as a URL, stays whole."""
     return textwrap.wrap(
         text,
         width=WIDTH,
         initial_indent=indent,
         subsequent_indent=indent if subsequent is None else subsequent,
         break_on_hyphens=False,
+        break_long_words=False,
     )

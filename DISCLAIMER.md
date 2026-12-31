@@ -4,7 +4,7 @@ varstar-preflight is free, open-source software, provided by its authors and con
 
 ## No warranty
 
-The software and everything it produces (reports, verdicts, plots, and any other output) are provided **"AS IS", without warranties or conditions of any kind**, express or implied, including, without limitation, any warranties or conditions of **merchantability, fitness for a particular purpose, title, non-infringement, accuracy, completeness, or availability**.
+The software and everything it produces (reports, verdicts, and any other output) are provided **"AS IS", without warranties or conditions of any kind**, express or implied, including, without limitation, any warranties or conditions of **merchantability, fitness for a particular purpose, title, non-infringement, accuracy, completeness, or availability**.
 
 In particular, nobody promises that varstar-preflight:
 

@@ -110,7 +110,7 @@ The folder stays installed, but each new terminal window needs it activated agai
 
 ## Updating
 
-The [releases page](https://github.com/tiuin/varstar-preflight/releases) lists the versions. Activate the folder and run the `pip install` line again with the new version number in the address.
+The [releases page](https://github.com/tiuin/varstar-preflight/releases) lists the versions, and the [changelog](../CHANGELOG.md) says what you need to know about each. Activate the folder and run the `pip install` line again with the new version number in the address.
 
 ## Removing it
 

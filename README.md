@@ -160,6 +160,7 @@ Each report lists, in `citations`, the sources whose data it used, with their cr
 ## Documentation
 
 - [`docs/`](docs/): the [installation page](docs/install.md), the [user guide](docs/guide.md) (concepts, the seven checks, verdicts and what to do about them, which inputs matter) and the [architecture](docs/architecture.md) (how the code is organized).
+- [CHANGELOG.md](CHANGELOG.md): what you need to know when you update.
 - [SPEC.md](SPEC.md): the authoritative rules. [EXAMPLES.md](EXAMPLES.md): a complete example report.
 - [DATA_SOURCES.md](DATA_SOURCES.md): each data provider's terms, credits and the pages read.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute; [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) hold the engineering rules.

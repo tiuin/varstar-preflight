@@ -219,6 +219,12 @@ def check_vsx_crossmatch(
             f'nearest entry {nearest.entry.name} at {nearest.nearest_arcsec:.1f}"'
         )
     reasons.append(target_note)
+    if matched is None and target_status is TargetStatus.NONE:
+        reasons.append(
+            "if there should be a star here, check the position you gave: RA in "
+            "degrees or in hours, the sign of Dec, and coord_epoch_mjd_utc if "
+            "the star moves fast"
+        )
     capped = stale_capped(severity, provenance)
     if capped is not severity:
         reasons.append("VSX or Gaia data came from an expired cache entry")

@@ -31,6 +31,8 @@ varstar-preflight checks one candidate variable star before you submit it to [VS
 
 The overall verdict is the worst of the seven, in the order `FAIL`, `MANUAL_REVIEW`, `WARN`, `NOT_CHECKED`, `PASS`. A report with any unchecked item is never overall `PASS`.
 
+**A complete submission can still show `NOT_CHECKED` overall**, and that is no fault of yours. A star without a period has nothing for `PERIOD_ALIAS` to check, and without `--peak-epoch-mjd-utc` the minor-planet check does not run. If those are the only unchecked items and they don't apply to your star, nothing was found against it.
+
 A `NOT_CHECKED` finding always gives a reason code:
 
 | Reason code | Cause | What to do |
@@ -50,7 +52,7 @@ The report lists them in this order. The first four share one step, finding the 
 **Finding the target.** The tool queries Gaia around your position and picks the nearest star within 2″, after moving every Gaia star along its proper motion to your position's epoch (`--coord-epoch-mjd-utc`, default J2000). The outcome is shown as `Gaia DR3 target:` in the summary (naming the release queried):
 
 - `RESOLVED`: one clear match.
-- `NONE`: no star within 2″. If a Gaia star without a proper motion lies a little further out, the reason names it: a fast-moving star can be there because Gaia measured it in 2016. Mira is an example. Compare the two yourself.
+- `NONE`: no star within 2″. If a Gaia star without a proper motion lies a little further out, the reason names it: a fast-moving star can be there because Gaia measured it in 2016. Mira is an example. Compare the two yourself. If VSX has nothing there either, the position may be mistyped, and the report says what to check: RA in degrees or in hours, the sign of Dec, and the epoch for a fast star.
 - `AMBIGUOUS`: a second star also within 1″ of your position.
 - `PM_UNKNOWN`: the match has no proper motion in Gaia.
 - `UNAVAILABLE`: Gaia could not be queried.

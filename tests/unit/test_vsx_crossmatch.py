@@ -262,6 +262,14 @@ def test_unresolved_target_without_match_needs_manual_review(
 ) -> None:
     finding = crossmatch(rows, (vsx_entry(0.0, 25.0),))
     assert finding.severity is Severity.MANUAL_REVIEW
+    # Only an empty position suggests a typing mistake.
+    assert ("check the position you gave" in (finding.reason or "")) is (rows == ())
+
+
+def test_star_in_vsx_but_not_in_gaia_gets_no_typing_hint() -> None:
+    finding = crossmatch((), (vsx_entry(0.5, 0.0),))
+    assert finding.severity is Severity.FAIL
+    assert "check the position you gave" not in (finding.reason or "")
     assert finding.metrics["sep_track_arcsec"] is None
 
 

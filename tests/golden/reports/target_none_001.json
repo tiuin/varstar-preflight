@@ -123,7 +123,7 @@
           "vsx_warn_arcsec": 16.0
         }
       },
-      "reason": "no VSX entry within 16.0\" of the input, but the target star could not be identified in Gaia, so its motion was not followed; target NONE: no Gaia source within 2.0\" of the input",
+      "reason": "no VSX entry within 16.0\" of the input, but the target star could not be identified in Gaia, so its motion was not followed; target NONE: no Gaia source within 2.0\" of the input; if there should be a star here, check the position you gave: RA in degrees or in hours, the sign of Dec, and coord_epoch_mjd_utc if the star moves fast",
       "reason_code": null,
       "severity": "MANUAL_REVIEW",
       "summary": "no VSX match, target not identified"

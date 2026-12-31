@@ -46,15 +46,15 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-**Progress:** 219 tests run by 2026-12-31. The two test days with a higher limit are over; the rest runs at the default daily limit, in this order: the 6 objects under [Not finished](#not-finished), the 15 online tests of orders 1 to 3 below (prepared, with expected results), then orders 4 and 5 (objects not chosen yet).
+**Progress:** 240 tests run by 2026-12-31: every group in the table above, and orders 1 to 3 below. Still to do: orders 4 and 5 (objects not chosen yet). The test days with a higher limit are over; the rest runs at the default daily limit.
 
 **Next: realistic use.** The groups above cover nearly every kind of object, but mostly famous stars, and random stars of one brightness range as candidates from one survey. The next groups test the tool the way people will use it. More famous variables, galaxies, quasars, pulsars, planets or nebulae would mostly repeat what is known.
 
 | Order | Group | Tests | Why it is worth testing |
 |-------|-------|-------|-------------------------|
-| 1 | Complete submissions: every field, references and a light curve | 5 | The checks were mostly tested one at a time. A user fills in everything at once, so this shows whether a good submission comes out clean and an incomplete one names exactly what is missing |
-| 2 | Typical user mistakes: wrong units, wrong date format, forgotten minus sign | 15 | New users will make them. The tool should stop or make the problem obvious; a confident wrong answer would be worse than none |
-| 3 | Awkward positions: both sides of RA 0h, the south celestial pole, the Galactic center, a fast star at today's position | 7 | Classic places for errors in sky calculations. Only the north pole has been tried |
+| 1 (done) | Complete submissions: every field, references and a light curve | 5 | The checks were mostly tested one at a time. A user fills in everything at once, so this shows whether a good submission comes out clean and an incomplete one names exactly what is missing |
+| 2 (done) | Typical user mistakes: wrong units, wrong date format, forgotten minus sign | 15 | New users will make them. The tool should stop or make the problem obvious; a confident wrong answer would be worse than none |
+| 3 (done) | Awkward positions: both sides of RA 0h, the south celestial pole, the Galactic center, a fast star at today's position | 7 | Classic places for errors in sky calculations. Only the north pole has been tried |
 | 4 | Little-known variables chosen at random, with position and period from another catalog than VSX | 50 | The known variables so far were hand-picked, with good data. Old entries with poor positions are where a duplicate could be missed or a correct period questioned. No miss in 50 means a true rate below about 6% |
 | 5 | Faint ordinary stars, magnitude 16 to 20, as ZTF, ATLAS and TESS candidates | 30 | The random stars so far were magnitude 13 to 16 and tested as ASAS-SN. Many new discoveries are fainter and come from the other surveys, whose blending radii differ |
 
@@ -220,23 +220,23 @@ GK Per's correct period got a `WARN` from `PERIOD_ALIAS`, rightly: it is very cl
 
 Over both samples, none of 42 random stars got a wrong VSX `FAIL`, so the true rate is probably below about 7%.
 
-### Leftovers of the night run: 2026-12-31, version 1.2.0, 13 objects
+### Leftovers of the night run: 2026-12-31, version 1.2.0 (the last 6 with TP-75 added), 19 objects
 
 | Object | In VSX found | Other results |
 |--------|--------------|---------------|
 | CF UMa, a very fast mover | yes | |
 | Epsilon Eri | yes | |
-| Beta Lyr, VV Cep, DY Peg | yes, all 3 | Correct period: `PASS` |
+| Beta Lyr, VV Cep, DY Peg, U Mon, MV Lyr | yes, all 5 | Correct period: `PASS` |
 | Chi Cyg | yes | Correct period: `PASS`; other catalogs `NOT_CHECKED`, as the mirror's answer lacked a table |
-| SU UMa | yes | Period: `MANUAL_REVIEW`, rightly: it was given with only 4 digits, too few to tell it from its one-month alias |
+| SU UMa, ZZ Cet | yes, both | Period: `MANUAL_REVIEW`, rightly: they were given with only 4 and 3 digits, too few to tell them from a one-month alias |
 | Faint star beside Capella | no, rightly | `PASS` in every catalog |
-| 5 random ordinary stars | no, rightly | `PASS` in the other catalogs, and for period, minor planets and magnitude limits; blending: 2 `FAIL`, 3 `WARN` |
+| 8 random ordinary stars | no, rightly | `PASS` in the other catalogs, and for period, minor planets and magnitude limits; blending: 2 `FAIL`, 5 `WARN`, 1 `PASS` |
 
-With these, none of 47 random stars got a wrong VSX `FAIL`: the true rate is probably below about 6%.
+That completes the random sample. None of 50 stars got a wrong VSX `FAIL`, so the true rate is probably below about 6%.
 
 ### User mistakes, offline part: 2026-12-31, version 1.2.0, 12 tests
 
-These need no catalog, or only cached answers. Three more (RA in hours typed as degrees, minus sign forgotten, RA and Dec swapped) need the services and are still to run.
+These need no catalog, or only cached answers. The three that need the services are in the next section.
 
 | Mistake | Result |
 |---------|--------|
@@ -252,9 +252,27 @@ These need no catalog, or only cached answers. Three more (RA in hours typed as 
 | A year given as the position's epoch | **Accepted** (finding 13) |
 | Period in hours instead of days | **`PASS`** from `PERIOD_ALIAS` (finding 14) |
 
-### Not finished
+### Realistic use, online part: 2026-12-31, version 1.2.0 plus TP-75, 15 tests
 
-ZZ Cet, U Mon, MV Lyr and 3 random ordinary stars.
+The expected results were written down before the run. All 15 as expected.
+
+| Test | Result |
+|------|--------|
+| **Complete submissions** | |
+| ASAS-SN, periodic, random star | `PASS` for all seven checks |
+| ZTF, not periodic, random star | `PASS` for six; `PERIOD_ALIAS` is `NOT_CHECKED`, and so is the overall verdict (finding 16) |
+| ASAS-SN, HW Vir | `FAIL`: already in VSX; nothing missing |
+| TESS, random star | Only a blending `WARN`, in the wide TESS radius |
+| Own observations, without an epoch and with 12 data points | `COMPLETENESS` names both, and nothing else |
+| **Awkward positions** | |
+| WZ Cas and R Cas, just east and west of RA 0h | In VSX: `FAIL` for both |
+| Ordinary star less than 2″ from RA 0h | Found in Gaia; no false match |
+| BQ Oct, beside the south celestial pole | In VSX: `FAIL` |
+| Ordinary star beside the Galactic center | Blending `FAIL`, rightly; `WARN` for a different variable 5″ away |
+| Barnard's Star at today's position, with the epoch | In VSX: `FAIL` |
+| The same without the epoch | `MANUAL_REVIEW` (finding 15) |
+| **User mistakes** | |
+| RA in hours typed as degrees; minus sign forgotten; RA and Dec swapped | `MANUAL_REVIEW` for all 3 (finding 15) |
 
 ## Findings
 
@@ -274,6 +292,8 @@ ZZ Cet, U Mon, MV Lyr and 3 random ordinary stars.
 | 12 | All | Both working VizieR mirrors served a VSX copy dated 2026-10-18, over two months old, while the README said "a few days" | Outside the tool, whose reports name the copy's date. Documented for users in the guide and README |
 | 13 | User mistakes | `--peak-epoch-mjd-utc` accepts a full Julian Date, and `--coord-epoch-mjd-utc` accepts a year such as 2016.0, which is read as a date in 1864. The checks then ran for the wrong date without saying so | Fixed: TP-75. Both are refused, and the message suggests the likely MJD |
 | 14 | User mistakes | A period typed in hours is 24 times too long. For a star in VSX, `PERIOD_ALIAS` still says `PASS`, without mentioning that VSX's period is very different | Fixed: TP-75. It now gives `WARN` and asks whether hours were meant; for any other difference, `PASS` names both periods |
+| 15 | User mistakes, Barnard's Star | A mistyped position, or a fast star without its epoch, gave `MANUAL_REVIEW`, but the reason only said that Gaia has no star there | Improved: TP-77. The report now says what to check in the position |
+| 16 | Complete ZTF submission | A complete submission with nothing wrong shows `NOT_CHECKED` overall, because a star without a period has no period to check | Working as designed; explained in the guide (TP-77) |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed. Later the same day CfA redirected every request to the same address, and CDS was down, so VSX data came only from IDIA.
 

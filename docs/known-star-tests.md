@@ -48,6 +48,18 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **Progress:** 194 tests run by 2026-12-31. Still to run, at the normal daily limit: the 19 objects listed under [Not finished](#not-finished).
 
+**Next: realistic use.** The groups above cover nearly every kind of object, but mostly famous stars, and random stars of one brightness range as candidates from one survey. The next groups test the tool the way people will use it. More famous variables, galaxies, quasars, pulsars, planets or nebulae would mostly repeat what is known.
+
+| Order | Group | Tests | Why it is worth testing |
+|-------|-------|-------|-------------------------|
+| 1 | Complete submissions: every field, references and a light curve | 5 | The checks were mostly tested one at a time. A user fills in everything at once, so this shows whether a good submission comes out clean and an incomplete one names exactly what is missing |
+| 2 | Typical user mistakes: wrong units, wrong date format, forgotten minus sign | 15 | New users will make them. The tool should stop or make the problem obvious; a confident wrong answer would be worse than none |
+| 3 | Awkward positions: both sides of RA 0h, the south celestial pole, the Galactic center, a fast star at today's position | 7 | Classic places for errors in sky calculations. Only the north pole has been tried |
+| 4 | Little-known variables chosen at random, with position and period from another catalog than VSX | 50 | The known variables so far were hand-picked, with good data. Old entries with poor positions are where a duplicate could be missed or a correct period questioned. No miss in 50 means a true rate below about 6% |
+| 5 | Faint ordinary stars, magnitude 16 to 20, as ZTF, ATLAS and TESS candidates | 30 | The random stars so far were magnitude 13 to 16 and tested as ASAS-SN. Many new discoveries are fainter and come from the other surveys, whose blending radii differ |
+
+Orders 1 to 3 come first: they need few requests and cover what a new user meets first. Order 4 has the best chance of finding a missed duplicate. Together they need about 300 VizieR requests, 3 to 4 days at the default limit.
+
 **What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 
 **Pace:** a test takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 tests. Solar-system tests can run on SkyBoT alone, which has its own limit of 50 requests a day. Never raise a service limit just to go faster. Exception, for two planned test days only: 250 VizieR requests a day, set in a config file outside the repository, with tests about 2 minutes apart (90 to 150 seconds, random). That is within the fixed bounds of SPEC §5.5, and the default for users stays 100.
@@ -208,6 +220,24 @@ GK Per's correct period got a `WARN` from `PERIOD_ALIAS`, rightly: it is very cl
 
 Over both samples, none of 42 random stars got a wrong VSX `FAIL`, so the true rate is probably below about 7%.
 
+### User mistakes, offline part: 2026-12-31, version 1.2.0, 12 tests
+
+These need no catalog, or only cached answers. Three more (RA in hours typed as degrees, minus sign forgotten, RA and Dec swapped) need the services and are still to run.
+
+| Mistake | Result |
+|---------|--------|
+| RA in sexagesimal degrees | Stopped; the message explains that RA is read as hours |
+| Comma as the decimal sign | Stopped |
+| Spaces in the position, without quotes | Stopped, but the message only says "unrecognized arguments" |
+| Brightest and faintest magnitude swapped | Stopped, with the reason |
+| MJD given as the ephemeris epoch | Stopped; the message asks for the full HJD |
+| Light curve with a JD column, or JD values in the MJD column | Stopped, with the line number (2 tests) |
+| Survey name in lower case | Stopped; the message lists the valid names |
+| Periodic star without a period | `COMPLETENESS` names what is missing |
+| Full JD given as the peak time | **Accepted** (finding 13) |
+| A year given as the position's epoch | **Accepted** (finding 13) |
+| Period in hours instead of days | **`PASS`** from `PERIOD_ALIAS` (finding 14) |
+
 ### Not finished
 
 - **VizieR did not answer (finding 11):** CF UMa, Epsilon Eri, Beta Lyr, VV Cep, the star beside Capella, 2 random stars.
@@ -229,6 +259,8 @@ Over both samples, none of 42 random stars got a wrong VSX `FAIL`, so the true r
 | 10 | Random star | `WARN` from two ATLAS entries that ATLAS itself calls dubious, 11″ away | Fixed: TP-69. Replayed from the cache, it now gives `PASS` and names them |
 | 11 | Several | IDIA, the only VizieR mirror still working, sometimes timed out. The checks said `NOT_CHECKED`, and VizieR was rested for 10 minutes | Improved: TP-70 asks the slow mirror once more, with a longer timeout. Tested with simulated servers only |
 | 12 | All | Both working VizieR mirrors served a VSX copy dated 2026-10-18, over two months old, while the README said "a few days" | Outside the tool, whose reports name the copy's date. Documented for users in the guide and README |
+| 13 | User mistakes | `--peak-epoch-mjd-utc` accepts a full Julian Date, and `--coord-epoch-mjd-utc` accepts a year such as 2016.0, which is read as a date in 1864. The checks then run for the wrong date without saying so | Open |
+| 14 | User mistakes | A period typed in hours is 24 times too long. For a star in VSX, `PERIOD_ALIAS` still says `PASS`, without mentioning that VSX's period is very different | Open |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed. Later the same day CfA redirected every request to the same address, and CDS was down, so VSX data came only from IDIA.
 

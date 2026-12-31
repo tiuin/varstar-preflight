@@ -5,8 +5,10 @@ VSX is not complete (VSX guidelines I, III.c), so besides VSX the candidate
 is looked up in four large catalogs of variable stars on VizieR. One cone of
 ``known_variables_radius_arcsec`` around the target's Gaia position (the
 catalogs' epochs, 2015-2019, are close to Gaia's 2016), or around the input
-position when Gaia gave no target. Any entry is a ``WARN``; none is a
-``PASS`` that says what was not searched: SIMBAD and the wider literature.
+position when Gaia gave no target. Any entry is a ``WARN``, except one the
+catalog itself doubts (ATLAS class ``dubious``), which is named but does not
+warn (TP-69). None is a ``PASS`` that says what was not searched: SIMBAD and
+the wider literature.
 """
 
 from __future__ import annotations
@@ -40,6 +42,10 @@ NOT_SEARCHED = (
     "(VSX guidelines I, III.c: VSX is not complete)"
 )
 LISTED_IN_REASON = 5
+# (catalog, class) of entries that "might not be a real variable" (ATLAS, Heinze
+# et al. 2018, table 2): over 90% of that catalog, of which its authors estimate
+# 2-10% vary.
+DOUBTED = frozenset({("J/AJ/156/241/table4", "dubious")})
 
 
 def check_known_variables(
@@ -59,20 +65,14 @@ def check_known_variables(
         sources=tuple(sorted(records, key=lambda r: r.source.value)),
     )
     where = f'within {radius_arcsec}" of {centre}'
-    if entries:
+    counted = [item for item in entries if not _doubted(item[1])]
+    doubted = [item for item in entries if _doubted(item[1])]
+    if counted:
         severity = Severity.WARN
-        listed = "; ".join(
-            _describe(sep, entry) for sep, entry in entries[:LISTED_IN_REASON]
-        )
-        more = (
-            f"; and {len(entries) - LISTED_IN_REASON} more"
-            if len(entries) > LISTED_IN_REASON
-            else ""
-        )
         reason = (
-            f"{len(entries)} known-variable catalog entr"
-            f"{'y' if len(entries) == 1 else 'ies'} {where}: {listed}{more}. If one "
-            "is this star, it is already published: cite that catalog, compare "
+            f"{len(counted)} known-variable catalog entr"
+            f"{'y' if len(counted) == 1 else 'ies'} {where}: {_listed(counted)}. "
+            "If one is this star, it is already published: cite that catalog, compare "
             "its type and period with yours, and check that VSX does not list "
             f"it under another name; {NOT_SEARCHED}"
         )
@@ -82,6 +82,17 @@ def check_known_variables(
         searched = ", ".join(LABELS.values())
         reason = f"no entry {where} in {searched}; {NOT_SEARCHED}"
         summary = "not in the known-variable catalogs searched"
+        if doubted:
+            reason = (
+                f"no entry {where} in {searched}, apart from doubtful ones; "
+                f"{NOT_SEARCHED}"
+            )
+            summary = "only doubtful entries in the catalogs searched"
+    if doubted:
+        reason += (
+            f"; {len(doubted)} that ATLAS itself calls dubious (may not be a real "
+            f"variable) did not count: {_listed(doubted)}"
+        )
     capped = stale_capped(severity, provenance)
     if capped is not severity:
         reason += "; the catalog data came from an expired cache entry"
@@ -130,6 +141,16 @@ def _merged(
         ),
         key=lambda item: (item[0], item[1].catalog, item[1].name),
     )
+
+
+def _doubted(entry: KnownVariable) -> bool:
+    return (entry.catalog, entry.variability_type) in DOUBTED
+
+
+def _listed(entries: Sequence[tuple[float, KnownVariable]]) -> str:
+    listed = "; ".join(_describe(sep, e) for sep, e in entries[:LISTED_IN_REASON])
+    more = len(entries) - LISTED_IN_REASON
+    return f"{listed}; and {more} more" if more > 0 else listed
 
 
 def _describe(sep: float, entry: KnownVariable) -> str:

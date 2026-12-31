@@ -185,11 +185,26 @@ def test_entries_warn_nearest_first_with_gaia_classes_merged() -> None:
         ("II/366/catv2021", "EW"),
         ("J/AJ/156/241/table4", "dubious"),
     ]
+    assert (found.reason or "").startswith("3 known-variable catalog entries")
+    assert "1 that ATLAS itself calls dubious" in (found.reason or "")
     assert found.metrics["n_entries"] == 4
     assert [round(e["sep_arcsec"], 1) for e in entries] == [0.0, 0.8, 3.0, 5.0]
     assert "SIMBAD" in (found.reason or "")
     sources = [r.source for r in found.provenance.sources]
     assert sources == [Source.GAIA, Source.KNOWN_VARIABLES]
+
+
+def test_only_dubious_atlas_entries_pass_and_are_named() -> None:
+    found = check((ATLAS,))
+    assert found.severity is Severity.PASS
+    assert found.metrics["n_entries"] == 1
+    assert "apart from doubtful ones" in (found.reason or "")
+    assert "TEST-ATLAS-0001 (dubious)" in (found.reason or "")
+
+
+def test_other_atlas_classes_still_warn() -> None:
+    entry = Known("J/AJ/156/241/table4", "TEST-ATLAS-0002", 0.0, 5.0, var_type="IRR")
+    assert check((entry,)).severity is Severity.WARN
 
 
 def test_no_entry_passes_but_says_what_was_not_searched() -> None:

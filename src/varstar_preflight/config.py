@@ -231,6 +231,7 @@ class Config(FrozenConfigModel):
     alias_orders_k: Annotated[tuple[PositiveInt, ...], Field(min_length=1)]
     # SSO_SKYBOT
     sso_radius_arcsec: Positive
+    sso_comet_radius_arcsec: Positive
     # COMPLETENESS
     min_lightcurve_points: PositiveInt
     # Data access
@@ -324,6 +325,7 @@ class Config(FrozenConfigModel):
             "vsx_search_radius_arcsec": self.vsx_search_radius_arcsec,
             "known_variables_radius_arcsec": self.known_variables_radius_arcsec,
             "sso_radius_arcsec": self.sso_radius_arcsec,
+            "sso_comet_radius_arcsec": self.sso_comet_radius_arcsec,
         }
         for survey, info in PerSurvey.model_fields.items():
             radii[f"psf_radius_arcsec.{info.alias or survey}"] = getattr(

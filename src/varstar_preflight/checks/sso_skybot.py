@@ -1,10 +1,12 @@
 """SSO_SKYBOT: was a known solar-system object there at the peak? (SPEC 3.2 #4, TP-17).
 
-One SkyBoT cone at the raw input position and ``peak_epoch_mjd_utc``. An
-object returned is a ``WARN`` unless it is too faint to matter in the declared
-survey's data; an empty answer is a ``PASS`` that means "no known object", not
-"no object". Separations are recomputed here from the
-returned positions, so they do not depend on the service's rounding.
+One SkyBoT cone at the raw input position and ``peak_epoch_mjd_utc``. It is
+wide, because SkyBoT can misplace a comet by arcminutes (TP-68); any other
+object counts only within the narrower ``sso_radius_arcsec``. An object there
+is a ``WARN`` unless it is too faint to matter in the declared survey's data;
+none is a ``PASS`` that means "no known object", not "no object".
+Separations are recomputed here from the returned positions, so they do not
+depend on the service's rounding.
 """
 
 from __future__ import annotations
@@ -26,7 +28,12 @@ from varstar_preflight.models import (
     stale_capped,
 )
 
-THRESHOLD_KEYS = ("sso_radius_arcsec", "timeout_s.skybot")
+THRESHOLD_KEYS = (
+    "sso_radius_arcsec",
+    "sso_comet_radius_arcsec",
+    "timeout_s.skybot",
+)
+COMET_CHECK = "for a sudden brightening also use JPL's Small-Body Identification Tool"
 
 
 def faint_limit_keys(survey: Survey) -> tuple[str, ...]:
@@ -51,6 +58,7 @@ def check_sso_skybot(
     dec_deg: float,
     epoch_mjd_utc: float,
     radius_arcsec: float,
+    comet_radius_arcsec: float,
     skybot: CatalogResult[SsoObject],
     faint_limit: float | None,
     thresholds: Mapping[str, ParameterValue],
@@ -59,19 +67,27 @@ def check_sso_skybot(
 
     ``None`` when no survey was declared: then every object counts. So does an
     object without a predicted magnitude, and every comet: an outburst can make
-    one far brighter than predicted.
+    one far brighter than predicted. Comets count out to
+    ``comet_radius_arcsec``, everything else to ``radius_arcsec``.
     """
+    measured = (
+        (separation_arcsec(ra_deg, dec_deg, obj.ra_deg, obj.dec_deg), obj)
+        for obj in skybot.rows
+    )
     objects = sorted(
         (
-            (separation_arcsec(ra_deg, dec_deg, obj.ra_deg, obj.dec_deg), obj)
-            for obj in skybot.rows
+            (sep, obj)
+            for sep, obj in measured
+            if sep <= (comet_radius_arcsec if obj.is_comet else radius_arcsec)
         ),
         key=lambda item: (item[0], item[1].name),
     )
     provenance = Provenance(thresholds=thresholds, sources=(skybot.record,))
-    where = f'within {radius_arcsec}" at MJD {epoch_mjd_utc} (UTC)'
+    epoch = f"at MJD {epoch_mjd_utc} (UTC)"
+    where = f'within {radius_arcsec}" (comets: {comet_radius_arcsec}") {epoch}'
     faint = [item for item in objects if _too_faint(item[1], faint_limit)]
     counted = [item for item in objects if not _too_faint(item[1], faint_limit)]
+    comets_missed = f"SkyBoT can misplace a comet by even more: {COMET_CHECK}"
     if counted:
         severity = Severity.WARN
         reason = (
@@ -80,19 +96,24 @@ def check_sso_skybot(
             "a moving object crossing the aperture can mimic an outburst or "
             "eclipse at that epoch"
         )
+        if any(sep > radius_arcsec for sep, _ in counted):
+            reason += (
+                "; SkyBoT's comet positions can be arcminutes off, so a comet "
+                f"listed far away may have been at your position: {COMET_CHECK}"
+            )
         summary = "known solar-system object nearby"
     elif faint:
         severity = Severity.PASS
         reason = (
             f"no known solar-system object {where} bright enough to matter; "
-            "unknown objects are not excluded"
+            f"unknown objects are not excluded, and {comets_missed}"
         )
         summary = "no known solar-system object bright enough to matter"
     else:
         severity = Severity.PASS
         reason = (
             f"no known solar-system object {where}; unknown or faint objects "
-            "are not excluded"
+            f"are not excluded, and {comets_missed}"
         )
         summary = "no known solar-system object"
     if faint:

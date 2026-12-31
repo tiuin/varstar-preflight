@@ -430,11 +430,12 @@ def _sso_finding(
             reason="peak_epoch_mjd_utc was not given, so there is no epoch to query",
             thresholds=thresholds,
         )
+    comet_radius = max(config.sso_radius_arcsec, config.sso_comet_radius_arcsec)
     skybot = data.skybot_cone(
         context,
         ra_deg=position.ra_deg,
         dec_deg=position.dec_deg,
-        radius_arcsec=config.sso_radius_arcsec,
+        radius_arcsec=comet_radius,
         epoch_mjd_utc=epoch,
     )
     if isinstance(skybot, Unavailable):
@@ -458,6 +459,7 @@ def _sso_finding(
         dec_deg=position.dec_deg,
         epoch_mjd_utc=epoch,
         radius_arcsec=config.sso_radius_arcsec,
+        comet_radius_arcsec=comet_radius,
         skybot=skybot,
         faint_limit=faint_limit,
         thresholds=thresholds,

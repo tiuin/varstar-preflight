@@ -215,7 +215,7 @@ Codes are part of the CLI contract: changing a meaning is a major version bump.
 - **Verdict tables** below are read top to bottom and the first matching row decides, unless the table says otherwise. The §3.1 rules apply on top: in particular, stale data caps `PASS` at `WARN`.
 - **Failed query** means timeout, 429, 5xx, another service error or an offline miss. The finding is then `NOT_CHECKED` with that query's `reason_code`.
 
-**Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `unknown_pm_note_mas_yr`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `aperture_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_agreement_factor`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
+**Thresholds** are named config keys with defaults and rationale in the packaged config (TP-40): `target_match_radius_arcsec`, `target_ambiguity_arcsec`, `max_pm_mas_yr`, `target_query_radius_cap_arcsec`, `unknown_pm_note_mas_yr`, `gaia_ref_epoch_jyear.<release>`, `high_pm_mas_yr`, `vsx_search_radius_arcsec`, `vsx_track_epoch_range_jyear`, `vsx_warn_arcsec`, `vsx_fail_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `aperture_radius_arcsec.<survey>`, `survey_bands.<survey>`, `survey_bright_mag.<survey>`, `survey_faint_mag.<survey>`, `flux_ratio_warn`, `flux_ratio_fail`, `max_plausible_fractional_variation`, `alias_rel_tol`, `alias_agreement_factor`, `alias_multiples`, `alias_window_periods_days`, `alias_orders_k`, `sso_radius_arcsec`, `sso_comet_radius_arcsec`, `min_lightcurve_points`, `ttl_days.<source>`, `timeout_s.<source>`, `max_attempts.<source>`, `backoff_base_s`, `total_budget_s.<source>`, `min_request_interval_s.<service>`, `cooldown_after_rate_limit_s.<service>`, `cooldown_after_error_s.<service>`, `daily_request_budget.<service>`, `mirrors.<service>`, `allow_stale_offline`, `cache_coord_precision_deg`.
 
 #### Target resolution (shared by checks 1, 2, 3, 7)
 
@@ -412,7 +412,9 @@ If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be t
 
 **Needs:** `peak_epoch_mjd_utc`.
 
-**Query:** IMCCE SkyBoT cone at the input position and epoch `peak_epoch_mjd_utc`, radius `sso_radius_arcsec`, strict `timeout_s.skybot`.
+**Query:** IMCCE SkyBoT cone at the input position and epoch `peak_epoch_mjd_utc`, strict `timeout_s.skybot`. Radius: the larger of `sso_radius_arcsec` and `sso_comet_radius_arcsec`.
+
+**Radius cut (TP-68):** a comet counts within that whole cone, because SkyBoT can misplace one by arcminutes. Any other object counts only within `sso_radius_arcsec`; farther ones are left out of the report.
 
 | Situation | Verdict |
 |-----------|---------|
@@ -420,18 +422,19 @@ If `P` agrees with `P_vsx` within `alias_rel_tol` but not closely enough to be t
 | Query failed | `NOT_CHECKED` |
 | Any object that counts | `WARN` |
 | Only objects too faint to matter | `PASS`; `reason` names them |
-| Empty response | `PASS`: "no known SSO", not "no SSO" |
+| No object within its radius | `PASS`: "no known SSO", not "no SSO" |
 | `PASS` from a stale cached answer | `WARN` instead |
 
 - **Too faint to matter (TP-64):** with a `survey` given, an object whose predicted V magnitude is fainter than `survey_faint_mag.<survey> - 2.5 log10(flux_ratio_warn)` does not count. It has less than `flux_ratio_warn` (at most 1 here) of the flux of the faintest star the survey is useful for. With the defaults this is 2.5 mag beyond the survey's faint limit; the difference between V and the survey's band is ignored.
 - **Comets always count**, whatever their predicted magnitude: an outburst can make one far brighter than predicted.
-- Every other object SkyBoT returns counts, including one without a magnitude, and all of them when no `survey` is given. There is no second radius cut.
+- Every other object within its radius counts, including one without a magnitude, and all of them when no `survey` is given.
+- **What `reason` must say:** on a `PASS`, and when a comet beyond `sso_radius_arcsec` counts, that SkyBoT can misplace comets, and to check with JPL's Small-Body Identification Tool.
 - `sep_arcsec` is recomputed from the returned position.
 - A numbered object is named `(<number>) <name>`; a comet by its full designation, e.g. `62P/Tsuchinshan`.
 - SkyBoT covers asteroids, planets, their moons, and comets. Glare from a bright planet beyond `sso_radius_arcsec` is not detected.
-- **Stated simplifications:** positions are geocentric, so an object closer than about 0.3 au can appear more than 30″ away for a ground observer; and SkyBoT's position is taken as given, although for a comet it can be off by arcminutes. Either can turn a real object into a `PASS`.
+- **Stated simplifications:** positions are geocentric, so an object closer than about 0.3 au can appear more than 30″ away for a ground observer; and SkyBoT's position is taken as given, although a comet can be off by more than `sso_comet_radius_arcsec`. Either can turn a real object into a `PASS`.
 
-**Metrics:** `objects`, every object returned, as records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`, ties by name. `vmag` is null when SkyBoT gives none, which for a comet it writes as 0.0.
+**Metrics:** `objects`, every object within its radius, too faint or not, as records `{name, sep_arcsec, vmag}` sorted by `sep_arcsec`, ties by name. `vmag` is null when SkyBoT gives none, which for a comet it writes as 0.0.
 
 #### 5. `COMPLETENESS`
 
@@ -529,16 +532,17 @@ Never `FAIL`.
 | ASAS-SN variables | `II/366/catv2021` |
 
 - **Centre:** the target's Gaia catalog position when target resolution gave a target (`RESOLVED`, `PM_UNKNOWN`), otherwise the raw input position; `reason` names the centre. Nothing is propagated: the catalogs' epochs, 2015-2019, are near Gaia's 2016.
-- **Radius:** `known_variables_radius_arcsec`. Every entry returned counts (no second cut).
+- **Radius:** `known_variables_radius_arcsec`. No second cut.
 - **Positions** are VizieR's computed `_RAJ2000`/`_DEJ2000`.
+- **Doubtful entries (TP-69):** an ATLAS entry of class `dubious` ("star might not be a real variable"; over 90% of that catalog) does not count. `reason` names it, and it stays in the metrics.
 - **Merging:** entries with the same catalog identifier are merged. Gaia lists a source once per classifier; their classes are joined with `/`.
 
 | Situation | Verdict |
 |-----------|---------|
 | Query failed | `NOT_CHECKED` |
-| Any entry | `WARN` |
-| No entry | `PASS` |
-| No entry, from a stale cached answer | `WARN` instead of `PASS` |
+| Any entry that counts | `WARN` |
+| No entry, or only doubtful ones | `PASS` |
+| No entry that counts, from a stale cached answer | `WARN` instead of `PASS` |
 
 **What `reason` must say**
 
@@ -547,7 +551,7 @@ Never `FAIL`.
 
 **Metrics**
 
-- `n_entries`.
+- `n_entries`: all entries, doubtful ones included.
 - `entries`: records `{catalog, name, sep_arcsec, variability_type, period_days}` sorted by `sep_arcsec`, then catalog, then name. `catalog` is the VizieR table. `period_days` is null where the table gives none: Gaia, and ATLAS, which gives three fits.
 
 Provenance: the target query's record and the catalog query's.
@@ -800,7 +804,7 @@ Every request passes through limits shared by all varstar-preflight processes of
 | `cooldown_after_rate_limit_s` | >= 600 s |
 | `cooldown_after_error_s` | >= 300 s |
 | `daily_request_budget` | <= 500 |
-| Every configured query radius: `target_query_radius_cap_arcsec`, `vsx_search_radius_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `sso_radius_arcsec` | <= 600″ |
+| Every configured query radius: `target_query_radius_cap_arcsec`, `vsx_search_radius_arcsec`, `known_variables_radius_arcsec`, `psf_radius_arcsec.<survey>`, `sso_radius_arcsec`, `sso_comet_radius_arcsec` | <= 600″ |
 
 The user's `radius_arcsec` is bounded in the input schema. The bounds are constants in `varstar_preflight.config`; the defaults (stricter) are in the packaged config.
 

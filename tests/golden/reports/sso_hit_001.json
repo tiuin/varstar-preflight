@@ -76,7 +76,7 @@
       "via": []
     }
   ],
-  "config_hash": "5eba0574353b8bc7128c73ca15e9b4253ec2dbbd8349481b5979303ace631e3f",
+  "config_hash": "92b5d0cee5016d9677cded9885454aa70869086e9543ba988764d52a327864a6",
   "disclaimer": "varstar-preflight assists with checking a candidate; it does not decide. A clean report is not a discovery claim and does not mean a VSX submission will be accepted. A report with failures is something to possibly check further. Verify findings independently. You and the VSX moderators have the final word on decisions, using your own judgement. varstar-preflight is a linter/checking assistant tool intended to be useful before actual submissions.",
   "findings": [
     {
@@ -267,7 +267,7 @@
               "dec_deg": 5.5,
               "epoch_mjd_utc": 61000.25,
               "ra_deg": 15.25,
-              "radius_arcsec": 30.0
+              "radius_arcsec": 600.0
             },
             "query_timestamp_utc": "2026-11-30T00:00:00Z",
             "release_or_snapshot": "skybot",
@@ -275,11 +275,12 @@
           }
         ],
         "thresholds": {
+          "sso_comet_radius_arcsec": 600.0,
           "sso_radius_arcsec": 30.0,
           "timeout_s.skybot": 30.0
         }
       },
-      "reason": "2 known solar-system object(s) within 30.0\" at MJD 61000.25 (UTC): (900001) MOCK_OBJ_0001 (12.0\"), MOCK_OBJ_0002 (25.0\"); a moving object crossing the aperture can mimic an outburst or eclipse at that epoch",
+      "reason": "2 known solar-system object(s) within 30.0\" (comets: 600.0\") at MJD 61000.25 (UTC): (900001) MOCK_OBJ_0001 (12.0\"), MOCK_OBJ_0002 (25.0\"); a moving object crossing the aperture can mimic an outburst or eclipse at that epoch",
       "reason_code": null,
       "severity": "WARN",
       "summary": "known solar-system object nearby"

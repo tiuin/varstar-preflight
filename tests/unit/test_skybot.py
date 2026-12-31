@@ -8,6 +8,7 @@ cache and retry client with a scripted transport and a fake clock.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -16,6 +17,7 @@ from tests.fakes import (
     NOW,
     OFFLINE,
     ONLINE,
+    EmptyOfflineCache,
     Sent,
     Step,
     client,
@@ -23,6 +25,7 @@ from tests.fakes import (
     rows,
     unavailable,
 )
+from varstar_preflight import audit
 from varstar_preflight.adapters.cache import DiskCache, ResponseError
 from varstar_preflight.adapters.http_client import HttpResponse, TransportTimeout
 from varstar_preflight.adapters.skybot import SkybotAdapter, parse_skybot_text
@@ -244,6 +247,7 @@ def sso(
         dec_deg=DEC,
         epoch_mjd_utc=60000.0,
         radius_arcsec=30.0,
+        comet_radius_arcsec=600.0,
         skybot=CatalogResult[SsoObject](rows=objects, record=record),
         faint_limit=faint_limit,
         thresholds={},
@@ -313,6 +317,26 @@ def test_a_faint_comet_still_warns() -> None:
     assert finding.severity is Severity.WARN
 
 
+def test_a_comet_counts_far_out_but_an_asteroid_does_not() -> None:
+    finding = sso((obj("ROCK", 60.0, 9.0), obj("COMET", 400.0, is_comet=True)))
+    assert finding.severity is Severity.WARN
+    assert [o["name"] for o in finding.metrics["objects"]] == ["COMET"]  # type: ignore[index, union-attr]
+    assert "Small-Body Identification Tool" in (finding.reason or "")
+
+
+def test_objects_beyond_their_radius_pass() -> None:
+    finding = sso((obj("ROCK", 60.0, 9.0), obj("COMET", 700.0, is_comet=True)))
+    assert finding.severity is Severity.PASS
+    assert finding.metrics == {"objects": ()}
+    assert "can misplace a comet" in (finding.reason or "")
+
+
+def test_a_comet_close_by_needs_no_position_warning() -> None:
+    finding = sso((obj("COMET", 5.0, is_comet=True),))
+    assert finding.severity is Severity.WARN
+    assert "arcminutes off" not in (finding.reason or "")
+
+
 def test_bright_object_warns_and_faint_ones_are_kept_apart() -> None:
     finding = sso((obj("FAINT", 5.0, 24.8), obj("BRIGHT", 9.0, 18.0)), faint_limit=23.5)
     assert finding.severity is Severity.WARN
@@ -327,3 +351,19 @@ def test_stale_answer_with_only_faint_objects_is_capped_at_warn() -> None:
         (obj("FAINT", 5.0, 24.8),), CacheStatus.STALE_OFFLINE, faint_limit=23.5
     )
     assert finding.severity is Severity.WARN
+
+
+# --- Wiring in audit() -------------------------------------------------------
+
+
+def test_one_query_covers_the_comet_radius() -> None:
+    class Spy(EmptyOfflineCache):
+        radius: float | None = None
+
+        def skybot_cone(self, context: QueryContext, **kwargs: Any) -> Any:
+            self.radius = kwargs["radius_arcsec"]
+            return super().skybot_cone(context, **kwargs)
+
+    services = Spy(CONFIG)
+    audit(RA, DEC, peak_epoch_mjd_utc=60000.0, offline=True, now=NOW, services=services)
+    assert services.radius == CONFIG.sso_comet_radius_arcsec == 600.0

@@ -75,7 +75,7 @@ Metric `matched_only_after_propagation` is true when the match was found only by
 VSX is not complete, so a star missing from VSX may still be published. This check searches four large catalogs of variable stars on VizieR, within 16″ of the target's Gaia position (or of your position when there is no Gaia target): Gaia DR3 variability, ZTF periodic variables, ATLAS variables, and ASAS-SN variables.
 
 - `WARN`: at least one entry; the metric `entries` lists each with its catalog, name, distance, type and period. If one is your star, it is already published: cite that catalog, compare its type and period with yours, and check that VSX does not list it under another name.
-- `PASS`: none of the four lists it.
+- `PASS`: none of the four lists it, or only ATLAS does and calls it "dubious" itself. ATLAS gives that label to over 90% of its entries, and most of those are not real variables. The reason names them, so you can still look.
 
 Either way, SIMBAD and the wider literature are not searched: check them yourself.
 
@@ -101,10 +101,10 @@ The metric `alias_candidates` lists the periods your signal could really have if
 
 ### 5. `SSO_SKYBOT`: was it an asteroid?
 
-Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known asteroids, comets, planets and moons within 30″ of your position at that moment.
+Needs `--peak-epoch-mjd-utc`, the time of a single bright event. Asks IMCCE's SkyBoT for known asteroids, planets and moons within 30″ of your position at that moment, and comets within 10′, because its comet positions can be off by arcminutes.
 
 - `WARN`: at least one known object was there; the metric `objects` lists them with distance and magnitude.
-- `PASS`: none found at the predicted positions, or only ones far too faint to affect your survey's data, which the reason names. That needs `--survey`; without it every object counts. Comets always count, because they can suddenly become much brighter than predicted. An unknown object is still possible.
+- `PASS`: none found at the predicted positions, or only ones far too faint to affect your survey's data, which the reason names. That needs `--survey`; without it every object counts. Comets always count, because they can suddenly become much brighter than predicted. If a comet is listed far from your position, check where it really was with the JPL tool under [Known issues](#known-issues). An unknown object is still possible.
 
 Use it for transients and flares; it does not apply to a regular variable. It can miss comets and near-Earth asteroids: see [Known issues](#known-issues).
 
@@ -161,7 +161,7 @@ This can hide a real problem behind a normal-looking result:
 
 | Issue | Effect | What to do |
 | --- | --- | --- |
-| Minor-planet positions can be off, for comets by arcminutes, and are calculated for the centre of the Earth | `SSO_SKYBOT` can say `PASS` although a comet, or an asteroid passing close to Earth, was there | For a sudden brightening, also use JPL's [Small-Body Identification Tool](https://ssd.jpl.nasa.gov/tools/sb_ident.html) for your site and time |
+| Minor-planet positions can be off, for a few comets by more than the 10′ searched, and are calculated for the centre of the Earth | `SSO_SKYBOT` can say `PASS` although a comet, or an asteroid passing close to Earth, was there | For a sudden brightening, also use JPL's [Small-Body Identification Tool](https://ssd.jpl.nasa.gov/tools/sb_ident.html) for your site and time |
 
 ## What to give
 

@@ -123,6 +123,12 @@ alias_orders_k = [1]
 # typical ephemeris uncertainty of numbered asteroids.
 sso_radius_arcsec = 30.0
 
+# Search radius for comets, whose SkyBoT positions can be arcminutes off: in
+# the live tests of 2026-12-30, compared with JPL Horizons, two of five comets
+# were 1' and 6' off and one more than 10' (TP-62, TP-68). This is the largest
+# query radius allowed, so a comet can still be missed.
+sso_comet_radius_arcsec = 600.0
+
 # --- COMPLETENESS (SPEC 3.2) -------------------------------------------------
 
 # Fewer light-curve rows than this is too little to support a submission.

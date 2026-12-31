@@ -2,6 +2,17 @@
 
 What you need to know when you update, newest first. The [releases page](https://github.com/tiuin/varstar-preflight/releases) has the full notes for each version, and the [installation page](docs/install.md#updating) explains how to update.
 
+## 2.0.0 (2026-12-31)
+
+**Impossible dates are now refused.** Correct commands work as before. The version is 2.0.0 because some input that 1.x accepted now stops with an explanation:
+- `--peak-epoch-mjd-utc`, `--coord-epoch-mjd-utc` and the light curve's times must be real MJDs. A full Julian Date, a year or a TESS time (BTJD) is refused, and the message suggests the right value. (Full Julian Dates in a light curve were already refused.) The guide has a new section, [Using TESS data](docs/guide.md#using-tess-data).
+- **If you used such a date with 1.x, run that check again:** it was made for the wrong date.
+
+**Results that can differ from 1.2.0**
+- **Period aliases:** a period 24 or 1440 times the VSX one gives `WARN`: it was probably typed in hours or minutes.
+
+**For programs that read the JSON report:** `schema_version` is now 3.0.0. No field was removed or renamed.
+
 ## 1.2.0 (2026-12-31)
 
 **Know this:** VizieR's copy of VSX is normally a few weeks behind the live index. On 2026-12-31 it was over two months old (dated 2026-10-18), possibly because of the CDS outage. A star added to VSX since then can get a wrong `PASS`, so search the [live VSX](https://vsx.aavso.org) before you submit.

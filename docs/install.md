@@ -29,11 +29,11 @@ You need Python 3.11 or newer, an internet connection, and about 200 MB of disk 
 3. Install the tool and check that it runs:
 
    ```bash
-   pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v1.2.0.zip
+   pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v2.0.0.zip
    varstar-preflight --version
    ```
 
-   The last line prints `varstar-preflight 1.2.0`.
+   The last line prints `varstar-preflight 2.0.0`.
 
 Now [check your first star](#your-first-star).
 
@@ -67,7 +67,7 @@ Now [check your first star](#your-first-star).
 4. Install the tool and check that it runs:
 
    ```powershell
-   pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v1.2.0.zip
+   pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v2.0.0.zip
    varstar-preflight --version
    ```
 

@@ -38,7 +38,7 @@ varstar-preflight covers only part of what VSX asks for. Before your first submi
 
 ## Status
 
-Version 1.2.0, on GitHub only (not on PyPI or conda-forge). All seven checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, known-variable catalogs, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
+Version 2.0.0, on GitHub only (not on PyPI or conda-forge). All seven checks work. Runs are offline by default and use only cached data, so on a fresh install the catalog checks (VSX, known-variable catalogs, Gaia blending, minor planets) report `NOT_CHECKED` until you run with `--online` (`offline=False` in the library).
 
 Not yet complete, pending CDS: SIMBAD is not searched yet, and CDS's recommended citation sentences are not yet confirmed. CDS's servers in Strasbourg have been down since a security incident in November 2026; VizieR's mirrors still answer, so the VSX and known-variable checks work. Both items will be completed once CDS is reachable again ([DATA_SOURCES.md](DATA_SOURCES.md), BACKLOG TP-45 and TP-03).
 
@@ -51,7 +51,7 @@ In short, on Linux or macOS with Python 3.11 or newer:
 ```bash
 python3 -m venv ~/varstar-preflight
 source ~/varstar-preflight/bin/activate      # again in each new terminal
-pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v1.2.0.zip
+pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v2.0.0.zip
 ```
 
 To work on the code, install from a clone with the pinned development tools:

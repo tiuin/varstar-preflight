@@ -42,28 +42,26 @@ Version 1.1.0, on GitHub only (not on PyPI or conda-forge). All seven checks wor
 
 Not yet complete, pending CDS: SIMBAD is not searched yet, and CDS's recommended citation sentences are not yet confirmed. CDS's servers in Strasbourg have been down since a security incident in November 2026; VizieR's mirrors still answer, so the VSX and known-variable checks work. Both items will be completed once CDS is reachable again ([DATA_SOURCES.md](DATA_SOURCES.md), BACKLOG TP-45 and TP-03).
 
-## Install from source
+## Install
 
-Requires Python 3.11 or newer.
+New to Python or the command line, or on Windows or macOS? Follow the step-by-step [installation page](docs/install.md). It ends with a first real check. Only Linux (Ubuntu) is tested so far.
+
+In short, on Linux or macOS with Python 3.11 or newer:
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install "git+https://github.com/tiuin/varstar-preflight.git@v1.1.0"
+python3 -m venv ~/varstar-preflight
+source ~/varstar-preflight/bin/activate      # again in each new terminal
+pip install https://github.com/tiuin/varstar-preflight/archive/refs/tags/v1.1.0.zip
 ```
 
-Or from a clone:
+To work on the code, install from a clone with the pinned development tools:
 
 ```bash
 git clone https://github.com/tiuin/varstar-preflight.git
 cd varstar-preflight
 python3 -m venv .venv
-.venv/bin/pip install -e .
-```
-
-For development, add the pinned tools:
-
-```bash
-.venv/bin/pip install -e . --group dev -c dev-constraints.txt
+source .venv/bin/activate
+pip install -e . --group dev -c dev-constraints.txt
 ```
 
 ## Quick start
@@ -161,7 +159,7 @@ Each report lists, in `citations`, the sources whose data it used, with their cr
 
 ## Documentation
 
-- [`docs/`](docs/): the [user guide](docs/guide.md) (concepts, the seven checks, verdicts and what to do about them, which inputs matter) and the [architecture](docs/architecture.md) (how the code is organized).
+- [`docs/`](docs/): the [installation page](docs/install.md), the [user guide](docs/guide.md) (concepts, the seven checks, verdicts and what to do about them, which inputs matter) and the [architecture](docs/architecture.md) (how the code is organized).
 - [SPEC.md](SPEC.md): the authoritative rules. [EXAMPLES.md](EXAMPLES.md): a complete example report.
 - [DATA_SOURCES.md](DATA_SOURCES.md): each data provider's terms, credits and the pages read.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute; [TESTING.md](TESTING.md) and [AGENTS.md](AGENTS.md) hold the engineering rules.

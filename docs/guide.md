@@ -1,6 +1,6 @@
 # varstar-preflight user guide
 
-This guide explains what varstar-preflight does and how to read its results. It sits between the [README](../README.md) (install and quick start) and the [specification](../SPEC.md) (the exact rules). Where this guide and the SPEC differ, the SPEC is right. Numbers quoted here are defaults; every one can be changed in a config file (see [Configuration](#configuration)).
+This guide explains what varstar-preflight does and how to read its results. To install it, see the [installation page](install.md). This guide sits between the [README](../README.md) (overview and quick start) and the [specification](../SPEC.md) (the exact rules). Where this guide and the SPEC differ, the SPEC is right. Numbers quoted here are defaults; every one can be changed in a config file (see [Configuration](#configuration)).
 
 ## Concepts
 

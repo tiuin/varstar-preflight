@@ -88,6 +88,7 @@ Gaps between the VSX submission guidelines and varstar-preflight (SPEC §3.2 #5,
 - [x] **TP-70:** When every mirror fails, ask the one that only timed out once more, with a longer timeout (new config key `slow_retry_timeout_s`; `total_budget_s` for VizieR raised from 120 to 240 s). In the live tests of 2026-12-31 one slow answer from the only working VizieR mirror, which was not last in the list and so had a single attempt, blocked every VSX check for 10 minutes
 - [x] **TP-71:** The data acknowledgments in the terminal summary are laid out for reading: a headed block per source, labelled parts, references and pages as lists, web addresses kept whole. Text and JSON unchanged
 - [x] **TP-72:** The terminal summary ends with one short credit per source by default; `--full-citations` prints the full acknowledgments and references (TP-71's layout). No licence is assumed for the ASAS-SN catalog any more: the terms text, in the JSON too, says that none seems to be stated
+- [x] **TP-73:** Installation page for beginners (`docs/install.md`): Linux, macOS and Windows steps, a first star, common problems, updating and removing; the README's install steps now activate the environment and need no Git. Only the Linux steps were tried; macOS and Windows are marked untested (TP-58)
 
 ## OPTIONAL (future)
 Mandatory is only what lints a candidate or makes the checks more accurate before submission (decided 2026-12-19). Everything below is nice to have, not needed for that, and is left for the future; an item moves back only if it turns out to affect checking accuracy.

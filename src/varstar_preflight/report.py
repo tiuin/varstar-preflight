@@ -40,11 +40,22 @@ SOURCE_TITLES = {
     Source.VSX: "VSX",
 }
 
+# The short credits: who made each source's data and which service sent it. The
+# terms are not repeated here: they come from ``citations`` (DATA_SOURCES.md).
+SHORT_CREDITS = {
+    Source.GAIA: "ESA/Gaia/DPAC, via {service}",
+    Source.KNOWN_VARIABLES: "Gaia, ZTF, ATLAS and ASAS-SN, via CDS/VizieR",
+    Source.SKYBOT: "LTE/IMCCE, Paris Observatory",
+    Source.VSX: "AAVSO, via CDS/VizieR",
+}
+_SERVICE_NAMES = {"vizier": "CDS/VizieR", "irsa": "NASA/IPAC IRSA"}
 
-def format_summary(report: AuditReport) -> str:
+
+def format_summary(report: AuditReport, *, full_citations: bool = False) -> str:
     """Plain-text summary for a terminal (SPEC 6), ending with the disclaimer.
 
-    Deterministic: the same report always gives the same text.
+    ``full_citations`` prints every acknowledgment and reference in place of
+    the short credits. Deterministic: the same report always gives the same text.
     """
     summary = report.input_summary
     position = summary.input.position
@@ -66,9 +77,37 @@ def format_summary(report: AuditReport) -> str:
     for finding in report.findings:
         lines.extend(_finding_lines(finding))
     if report.citations:
-        lines += ["", *_citation_lines(report.citations)]
+        credits = (
+            _citation_lines(report.citations)
+            if full_citations
+            else _short_credit_lines(report)
+        )
+        lines += ["", *credits]
     lines += ["", *_title("DISCLAIMER"), *_wrap(report.disclaimer, "")]
     return "\n".join(lines) + "\n"
+
+
+def _short_credit_lines(report: AuditReport) -> list[str]:
+    """One credit per source used, and where the full texts are."""
+    lines = _title("DATA CREDITS")
+    for citation in report.citations:
+        name = SOURCE_TITLES[citation.source]
+        if citation.source is Source.GAIA:
+            name = f"{name} {report.input_summary.input.gaia_release}"
+        served = [_SERVICE_NAMES.get(c.service, c.service) for c in citation.via]
+        credit = SHORT_CREDITS[citation.source].format(
+            service=" and ".join(served) or "the ESA Gaia archive"
+        )
+        lines += _wrap(f"{name}: {credit}", "  ", subsequent="    ")
+    lines.append("")
+    lines += _wrap(
+        "Each provider's own terms apply, and some allow only non-commercial use. "
+        "If you publish or share these results, the providers ask for full "
+        f"acknowledgments and citations. Terms and credits: {DATA_SOURCES_URL} "
+        "(or add --full-citations, or see the JSON report from --json)",
+        "  ",
+    )
+    return lines
 
 
 def _citation_lines(citations: Sequence[Citation]) -> list[str]:

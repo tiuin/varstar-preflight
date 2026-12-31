@@ -61,7 +61,9 @@ varstar-preflight --ra 187.25 --dec 12.5 \\
 {summary().rstrip()}
 ```
 
-The exit code is `1`, because a check failed.
+The exit code is `1`, because a check failed. For a publication, add
+`--full-citations`: it prints the providers' full acknowledgments and
+references in place of the short data credits.
 
 ## JSON report
 

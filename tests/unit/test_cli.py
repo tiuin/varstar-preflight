@@ -90,9 +90,19 @@ def test_offline_run_prints_summary_and_exits_0(
     assert code == EXIT_OK
     assert "overall WARN" in out
     assert "[OFFLINE_MISS]" in out
-    assert "DATA ACKNOWLEDGMENTS" not in out  # nothing was used
+    assert "DATA CREDITS" not in out  # nothing was used
     assert " ".join(DISCLAIMER.split()) in " ".join(out.split())
     assert err == ""
+
+
+def test_full_citations_option_is_passed_to_the_summary(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cli_module, "audit", lambda *args, **kwargs: report())
+    _, short, _ = run(capsys)
+    _, full, _ = run(capsys, "--full-citations")
+    assert "DATA CREDITS" in short and "DATA ACKNOWLEDGMENTS" not in short
+    assert "DATA ACKNOWLEDGMENTS" in full and "DATA CREDITS" not in full
 
 
 def test_json_is_written_and_valid(

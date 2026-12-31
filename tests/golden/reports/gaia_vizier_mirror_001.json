@@ -54,7 +54,7 @@
         "https://cds.unistra.fr/legals/"
       ],
       "source": "known_variables",
-      "terms": "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR.",
+      "terms": "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and no licence seems to be stated for the ASAS-SN catalog on the ASAS-SN or VizieR sites; all must be cited, with CDS/VizieR.",
       "via": []
     },
     {

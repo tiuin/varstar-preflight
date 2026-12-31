@@ -164,7 +164,7 @@ Read by an adapter (`varstar_preflight.adapters.lightcurve`), like all external 
 #### Command line
 
 - **Flags** are the kebab-case of the field names (`--period-days`, `--coord-epoch-mjd-utc`, `--radius-arcsec`, ...). A value of `--ra`/`--dec` may start with `-` (`--dec -45:40:40.8`).
-- **Output:** `--json PATH` writes the report (UTF-8, `\n` line endings on every platform). The terminal summary goes to stdout; logs and errors go to stderr (`-v` info, `-vv` debug).
+- **Output:** `--json PATH` writes the report (UTF-8, `\n` line endings on every platform). The terminal summary goes to stdout, with short data credits, or the full ones with `--full-citations` (§6); logs and errors go to stderr (`-v` info, `-vv` debug).
 - `python -m varstar_preflight` is the same command.
 
 **Exit codes** are derived from `overall_severity`:
@@ -852,7 +852,7 @@ The terminal summary also states:
 
 - **The Gaia release** used, flagged if it is experimental.
 - **Network use:** that the run was offline, or that it was online and which services it sent requests to (from the provenance `attempts`).
-- **Data credits:** the acknowledgments in `citations`, and each cited source's `terms`. Each source has its own headed block with labelled parts, references as a list, and web addresses never broken (TP-71).
+- **Data credits (TP-71, TP-72):** by default, one short credit per source in `citations`: who made the data and the service that sent it, then that each provider's terms apply, some for non-commercial use only, and where the terms and full credits are. With `--full-citations`, the acknowledgments, references and `terms` in `citations`: a headed block per source with labelled parts, references as a list, and web addresses never broken. The JSON report always has the full texts.
 
 **Not produced**
 

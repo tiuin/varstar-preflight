@@ -157,7 +157,7 @@ Real data is incomplete and sometimes wrong. The guide's [Quirks and assumptions
 
 The code is free to use under Apache-2.0, but the data it fetches is not covered by that license: Gaia, VSX and SkyBoT data stay under their providers' own terms and citation requirements, and several of them limit commercial use. You are responsible for following those terms. [DATA_SOURCES.md](DATA_SOURCES.md) gives each provider's terms, credit lines and pages, which are authoritative; see also [NOTICE](NOTICE).
 
-Each report lists, in `citations`, the sources whose data it used, with their credit lines and a one-line summary of their terms; the terminal summary and every `--online` run show those summaries too. This repository contains no catalog data: tests use synthetic data, and real-star test data is kept outside the repository.
+Each report lists, in `citations`, the sources whose data it used, with their credit lines and a one-line summary of their terms; the terminal summary shows a short credit for each, or the full texts with `--full-citations`, and every `--online` run shows the terms. If you publish or share results, use the full texts. This repository contains no catalog data: tests use synthetic data, and real-star test data is kept outside the repository.
 
 ## Documentation
 

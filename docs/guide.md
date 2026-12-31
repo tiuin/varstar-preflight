@@ -180,7 +180,7 @@ This can hide a real problem behind a normal-looking result:
 
 Times have fixed scales so that nothing is converted silently: `--coord-epoch-mjd-utc` and `--peak-epoch-mjd-utc` are Modified Julian Dates (UTC); `--ephemeris-epoch-hjd-utc` is a full Heliocentric Julian Date (UTC), as VSX expects. `varstar-preflight --help` lists every flag.
 
-Run options: `--json PATH` also writes the full report as JSON; `-v` (or `-vv`) logs more to stderr; `--offline` is the default and uses only the cache. The exit code tells scripts the overall result (README, [Reading a report](../README.md#reading-a-report)).
+Run options: `--json PATH` also writes the full report as JSON; `--full-citations` prints the data providers' full acknowledgments and references, which you need if you publish or share the results, instead of the short credits; `-v` (or `-vv`) logs more to stderr; `--offline` is the default and uses only the cache. The exit code tells scripts the overall result (README, [Reading a report](../README.md#reading-a-report)).
 
 ## Configuration
 

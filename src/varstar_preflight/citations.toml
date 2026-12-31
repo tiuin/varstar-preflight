@@ -65,7 +65,7 @@ retrieved_from = [
 
 [known_variables]
 verified = true
-terms = "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and the ASAS-SN catalog is taken to be under CDS's default open licence; all must be cited, with CDS/VizieR."
+terms = "Gaia variability data is CC BY-NC 3.0 IGO (not for commercial use); the ZTF and ATLAS catalogs are CC BY 4.0, and no licence seems to be stated for the ASAS-SN catalog on the ASAS-SN or VizieR sites; all must be cited, with CDS/VizieR."
 acknowledgment = "This work has made use of data from the European Space Agency (ESA) mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC has been provided by national institutions, in particular the institutions participating in the Gaia Multilateral Agreement."
 references = [
     "CDS/VizieR, catalogue I/358, doi:10.26093/cds/vizier.1358",

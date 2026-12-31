@@ -193,6 +193,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="also write the report as JSON",
     )
     run.add_argument(
+        "--full-citations",
+        action="store_true",
+        help="print the data providers' full acknowledgments and citations, "
+        "for a publication, instead of the short credits",
+    )
+    run.add_argument(
         "-v",
         "--verbose",
         action="count",
@@ -227,7 +233,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except Exception:
         logger.exception("internal error; please report it with the command used")
         return EXIT_INTERNAL_ERROR
-    sys.stdout.write(format_summary(report))
+    sys.stdout.write(format_summary(report, full_citations=args.full_citations))
     return exit_code(report)
 
 

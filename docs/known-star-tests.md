@@ -46,7 +46,7 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 
 **What the tool cannot tell:** no check asks whether the object is a star. A quasar, galaxy or supernova missing from VSX and the other catalogs may pass every catalog check. These tests show how often that happens. SIMBAD (BACKLOG TP-45) would help. Artificial satellites and image artefacts are not in any catalog the tool reads, so it cannot recognise them.
 
-**Progress:** 240 tests run by 2026-12-31: every group in the table above, and orders 1 to 3 below. Still to do: order 4 (objects not chosen yet) and order 5 (stars chosen, not run yet). The test days with a higher limit are over; the rest runs at the default daily limit.
+**Progress:** complete. 320 tests run by 2027-01-01: every group in the table above, and all five orders below.
 
 **Next: realistic use.** The groups above cover nearly every kind of object, but mostly famous stars, and random stars of one brightness range as candidates from one survey. The next groups test the tool the way people will use it. More famous variables, galaxies, quasars, pulsars, planets or nebulae would mostly repeat what is known.
 
@@ -55,8 +55,8 @@ A black hole itself cannot be seen or tested; its effects can. Cyg X-1 (a star o
 | 1 (done) | Complete submissions: every field, references and a light curve | 5 | The checks were mostly tested one at a time. A user fills in everything at once, so this shows whether a good submission comes out clean and an incomplete one names exactly what is missing |
 | 2 (done) | Typical user mistakes: wrong units, wrong date format, forgotten minus sign | 15 | New users will make them. The tool should stop or make the problem obvious; a confident wrong answer would be worse than none |
 | 3 (done) | Awkward positions: both sides of RA 0h, the south celestial pole, the Galactic center, a fast star at today's position | 7 | Classic places for errors in sky calculations. Only the north pole has been tried |
-| 4 | Little-known variables chosen at random, with position and period from another catalog than VSX | 50 | The known variables so far were hand-picked, with good data. Old entries with poor positions are where a duplicate could be missed or a correct period questioned. No miss in 50 means a true rate below about 6% |
-| 5 | Faint ordinary stars as ZTF, ATLAS and TESS candidates, chosen as described below | 30 | The random stars so far were magnitude 13 to 16 and tested as ASAS-SN. Many new discoveries are fainter and come from the other surveys, whose blending radii differ |
+| 4 (done) | Little-known variables chosen at random, with position and period from another catalog than VSX | 50 | The known variables so far were hand-picked, with good data. Old entries with poor positions are where a duplicate could be missed or a correct period questioned. No miss in 50 means a true rate below about 6% |
+| 5 (done) | Faint ordinary stars as ZTF, ATLAS and TESS candidates, chosen as described below | 30 | The random stars so far were magnitude 13 to 16 and tested as ASAS-SN. Many new discoveries are fainter and come from the other surveys, whose blending radii differ |
 
 Orders 1 to 3 come first: they need few requests and cover what a new user meets first. Order 4 has the best chance of finding a missed duplicate. Together they need about 300 VizieR requests, 3 to 4 days at the default limit.
 
@@ -76,7 +76,7 @@ Orders 1 to 3 come first: they need few requests and cover what a new user meets
 
 **What a clean result means:** if a random sample shows no errors, the true error rate is probably below about 3 divided by the sample size (95% confidence): 12% for 25 stars, 6% for 50. The ordinary stars are a random sample. The variable stars are hand-picked, so for them this is only a rough guide.
 
-**Pace:** a test takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 tests. Solar-system tests can run on SkyBoT alone, which has its own limit of 50 requests a day. Never raise a service limit just to go faster. Exception, for two planned test days only: 250 VizieR requests a day, set in a config file outside the repository, with tests about 2 minutes apart (90 to 150 seconds, random). That is within the fixed bounds of SPEC §5.5, and the default for users stays 100.
+**Pace:** a test takes about three VizieR requests and 45 seconds. The default limit of 100 VizieR requests a day allows about 30 tests. Solar-system tests can run on SkyBoT alone, which has its own limit of 50 requests a day. Never raise a service limit just to go faster. Exceptions, for planned test days only (2026-12-30, 2026-12-31 and 2027-01-01): 250 VizieR requests a day, set in a config file outside the repository, with tests about 2 minutes apart (90 to 150 seconds, random). That is within the fixed bounds of SPEC §5.5, and the default for users stays 100.
 
 **Before a release:** run a fixed set of 15 to 20 objects covering the main groups. Repeat the full set only after a major change to the matching or the data sources.
 
@@ -288,6 +288,42 @@ The expected results were written down before the run. All 15 as expected.
 | **User mistakes** | |
 | RA in hours typed as degrees; minus sign forgotten; RA and Dec swapped | `MANUAL_REVIEW` for all 3 (finding 15) |
 
+### Little-known variables: 2027-01-01, version 2.0.0, 50 tests
+
+Chosen by rules fixed beforehand: 17 random points on the sky, and around each (within 2.5°) up to two random GCVS entries and one random ZTF or ASAS-SN entry with a period. That gave 34 from the GCVS, 12 from ASAS-SN and 4 from ZTF. Position and period were typed as those catalogs give them. Two entries turned out to be the same star in two catalogs; both were kept.
+
+| Check | Result |
+|-------|--------|
+| VSX | The right entry was named for all 50: 49 `FAIL`, 1 `WARN`. The `WARN` is for an ASAS-SN position 3″ from the VSX one, just outside the `FAIL` distance |
+| Period, 41 with one | `PASS` for all. 36 agree with VSX. For 3 (R Lep, FK Cir, FH Gru) the GCVS and VSX periods differ, and the report says so and asks which is right. For 2 there was no VSX period to compare with |
+| Period, 9 without one | `NOT_CHECKED`, as designed |
+| Other catalogs | 48 `WARN`, 1 `PASS`, 1 `NOT_CHECKED` (the mirror failed, finding 17) |
+| `PSF_CONTAMINATION` | 33 `PASS`, 6 `WARN`, 2 `FAIL`, 9 `MANUAL_REVIEW` |
+
+No duplicate was missed in 50, so the true rate of misses is probably below about 6%. The stars come from 17 small areas, and VSX took many of its entries from these same catalogs, so old positions that VSX has since corrected are tested, but stars VSX never had are not.
+
+### Faint ordinary stars: 2027-01-01, version 2.0.0, 30 tests
+
+Chosen as described in the plan, with the expected results written down first. The right Gaia star was named in all 30.
+
+| Check | Result |
+|-------|--------|
+| VSX | No wrong `FAIL`. 27 `PASS`. One star is in VSX: `FAIL`. One has a different variable 6″ away: `WARN`. One could not be told from a second Gaia star within 1″: `MANUAL_REVIEW` |
+| Other catalogs | 27 `PASS`, 3 `WARN`: the star in VSX, the star with a variable 6″ away, and one that Gaia lists as an active galaxy. VSX does not have that last one |
+| `PERIOD_ALIAS`, `SURVEY_MAG_LIMITS` | `PASS` for all |
+| `SSO_SKYBOT` | 22 `PASS`; 8 `NOT_CHECKED`, as SkyBoT had a fault twice |
+| `COMPLETENESS` | `WARN` for all, as optional fields were left out on purpose |
+
+| Blending | `PASS` | `WARN` | `FAIL` | `MANUAL_REVIEW` |
+|----------|--------|--------|--------|-----------------|
+| ZTF, 14 | 10 | 3 | 1 | 0 |
+| ATLAS, 10 | 8 | 2 | 0 | 0 |
+| TESS, 6 | 0 | 2 | 3 | 1 |
+
+A TESS candidate will rarely get a clean blending result: its radius is so wide that other stars nearly always fall inside. One prediction was wrong: a ZTF star away from the Milky Way got a `WARN`, rightly, for a brighter star 3″ away.
+
+With the 50 earlier random stars, none of 80 got a wrong VSX `FAIL`, so the true rate is probably below about 4%.
+
 ## Findings
 
 | # | Object | What happened | Status |
@@ -308,6 +344,7 @@ The expected results were written down before the run. All 15 as expected.
 | 14 | User mistakes | A period typed in hours is 24 times too long. For a star in VSX, `PERIOD_ALIAS` still says `PASS`, without mentioning that VSX's period is very different | Fixed: TP-75. It now gives `WARN` and asks whether hours were meant; for any other difference, `PASS` names both periods |
 | 15 | User mistakes, Barnard's Star | A mistyped position, or a fast star without its epoch, gave `MANUAL_REVIEW`, but the reason only said that Gaia has no star there | Improved: TP-77. The report now says what to check in the position |
 | 16 | Complete ZTF submission | A complete submission with nothing wrong shows `NOT_CHECKED` overall, because a star without a period has no period to check | Working as designed; explained in the guide (TP-77) |
+| 17 | Several variables | IDIA, the only VizieR mirror still working, sent answers without any table for a short while | Worked as designed: `NOT_CHECKED`, never `PASS`, and VizieR was left alone for a while. The three tests without a VSX answer were run again |
 
 Also seen in round 1: the CfA VizieR mirror once sent an answer the tool could not read. It switched to the IDIA mirror and rested CfA, as designed. Later the same day CfA redirected every request to the same address, and CDS was down, so VSX data came only from IDIA.
 
